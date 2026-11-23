@@ -225,3 +225,31 @@ describe("buildShopFilterPanelCategories", () => {
     expect(panel).toHaveLength(3);
   });
 });
+
+describe("storage shortcut tiles", () => {
+  const categories: ApiCategory[] = [
+    { id: 1, name: "Varenyky", products_count: 9 },
+    { id: 2, name: "Soups", products_count: 8 },
+  ];
+  const groups: ApiCategoryGroup[] = [
+    { id: 2, name: "Frozen", category_ids: [], products_count: 57, storage_filter: "frozen" },
+    { id: 5, name: "Pelmeni & Varenyky", category_ids: [1] },
+  ];
+
+  it("puts the Frozen tile first and marks it as a storage filter", () => {
+    const display = buildShopCarouselCategories(categories, groups);
+    expect(display[0]).toMatchObject({
+      name: "Frozen",
+      storageFilter: "frozen",
+      categoryGroupId: 2,
+      products_count: 57,
+    });
+    expect(display.filter((c) => c.storageFilter)).toHaveLength(1);
+  });
+
+  it("keeps storage groups out of the sidebar category tree", () => {
+    const rows = buildShopFilterPanelCategories(categories, groups);
+    expect(rows.some((r) => r.name === "Frozen")).toBe(false);
+    expect(rows.some((r) => r.name === "Pelmeni & Varenyky")).toBe(true);
+  });
+});

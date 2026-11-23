@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Heart, ShoppingBag } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
@@ -27,6 +27,8 @@ import ProductImageGallery from "@/components/product/ProductImageGallery";
 import ProductTrustStrip from "@/components/product/ProductTrustStrip";
 import ProductDetailsAccordion from "@/components/product/ProductDetailsAccordion";
 import MobileProductActionBar from "@/components/product/MobileProductActionBar";
+import StorageBadge from "@/components/product/StorageBadge";
+import VariantSwitch from "@/components/product/VariantSwitch";
 
 type LoadState = { kind: "idle" } | { kind: "not_found" } | { kind: "failed" };
 
@@ -71,6 +73,7 @@ function promoOffer(
 
 export default function ProductPage() {
   const params = useParams();
+  const router = useRouter();
   const { cart, addToCart, removeFromCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
@@ -358,6 +361,32 @@ export default function ProductPage() {
             >
               {product.name}
             </h1>
+
+            {product.variants && product.variants.length > 1 ? (
+              <div className="space-y-1.5">
+                <p
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Choose how you want it
+                </p>
+                <VariantSwitch
+                  variants={product.variants}
+                  selectedId={product.id}
+                  onSelect={(id) => router.replace(`/product/${id}/`, { scroll: false })}
+                  size="md"
+                  showPrices
+                  className="max-w-md"
+                />
+              </div>
+            ) : (
+              <StorageBadge
+                storage={product.storage}
+                label={product.storage_label}
+                size="md"
+                className="self-start"
+              />
+            )}
 
             {priceStr ? (
               <p className="text-3xl sm:text-4xl font-bold tabular-nums" style={{ color: "var(--accent)" }}>

@@ -46,7 +46,7 @@ export default function HeroProductPreview() {
 
   useEffect(() => {
     const qs = scopeProductsQueryString(
-      `limit=${HERO_PREVIEW_POOL_SIZE}&sort=created_at_desc`
+      `limit=${HERO_PREVIEW_POOL_SIZE}&sort=created_at_desc&collapse_variants=1`
     );
     fetch(`/api/products/?${qs}`)
       .then((r) => {

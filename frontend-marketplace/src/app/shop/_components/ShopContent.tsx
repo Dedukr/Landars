@@ -15,11 +15,14 @@ import OfferPills from "@/components/offers/OfferPills";
 import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
 import {
   type ShopListingFilters,
+  EMPTY_SHOP_FILTERS,
   SHOP_PRICE_MAX_UNLIMITED,
 } from "@/types/shop-filters";
 import { normalizeListResponse } from "@/components/shop/normalizeListResponse";
 import {
   parseShopCategoryParams,
+  parseShopShipsByPostParam,
+  parseShopStorageParam,
   shopCategoryGroupIdFromParams,
   buildShopListingHref,
 } from "@/lib/parseShopCategoryParams";
@@ -43,9 +46,10 @@ export default function ShopContent() {
   const urlParamsKey = searchParams.toString();
 
   const [filters, setFilters] = useState<ShopListingFilters>({
+    ...EMPTY_SHOP_FILTERS,
     categories: parseShopCategoryParams(searchParams),
-    price: [0, SHOP_PRICE_MAX_UNLIMITED],
-    inStock: false,
+    storage: parseShopStorageParam(searchParams),
+    shipsByPost: parseShopShipsByPostParam(searchParams),
   });
 
   const [search, setSearch] = useState(initialSearchFromUrl);
@@ -121,13 +125,17 @@ export default function ShopContent() {
 
     async function applyFromUrl() {
       let categoryIds = parseShopCategoryParams(params);
+      let storage = parseShopStorageParam(params);
 
       if (!categoryIds.length) {
         const groupId = shopCategoryGroupIdFromParams(params);
         if (groupId) {
           const groups = await fetchCategoryGroups();
           const group = groups.find((g) => g.id === groupId);
-          if (group?.category_ids?.length) {
+          if (group?.storage_filter === "frozen" || group?.storage_filter === "ready") {
+            // Old "Frozen products" links (?category_group=2) now mean the storage filter.
+            storage = storage || group.storage_filter;
+          } else if (group?.category_ids?.length) {
             categoryIds = [...group.category_ids];
           }
         }
@@ -137,6 +145,8 @@ export default function ShopContent() {
       setFilters((prev) => ({
         ...prev,
         categories: categoryIds,
+        storage,
+        shipsByPost: parseShopShipsByPostParam(params),
       }));
       setSearch(searchFromUrl);
     }
@@ -158,11 +168,7 @@ export default function ShopContent() {
       if (e.detail !== undefined) setSearch(e.detail);
     }
     function handleClearFilters() {
-      setFilters({
-        categories: [],
-        price: [0, SHOP_PRICE_MAX_UNLIMITED],
-        inStock: false,
-      });
+      setFilters(EMPTY_SHOP_FILTERS);
       setSearch("");
       router.replace("/shop/", { scroll: false });
     }
@@ -198,6 +204,8 @@ export default function ShopContent() {
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
+    filters.storage !== "" ||
+    filters.shipsByPost ||
     filters.price[0] > 0 ||
     filters.price[1] < SHOP_PRICE_MAX_UNLIMITED ||
     filters.inStock ||
@@ -210,20 +218,29 @@ export default function ShopContent() {
         buildShopListingHref({
           categoryIds: categoryGroupId ? undefined : categoryIds,
           categoryGroupId,
+          storage: filters.storage,
+          shipsByPost: filters.shipsByPost,
           q: search || undefined,
         }),
         { scroll: false }
       );
     },
-    [router, search]
+    [router, search, filters.storage, filters.shipsByPost]
+  );
+
+  /** "Frozen" shortcut tile: toggle the storage filter, keeping other filters. */
+  const handleStorageSelect = useCallback(
+    (storage: ShopListingFilters["storage"]) => {
+      setFilters((prev) => ({
+        ...prev,
+        storage: prev.storage === storage ? "" : storage,
+      }));
+    },
+    []
   );
 
   const resetAll = useCallback(() => {
-    setFilters({
-      categories: [],
-      price: [0, SHOP_PRICE_MAX_UNLIMITED],
-      inStock: false,
-    });
+    setFilters(EMPTY_SHOP_FILTERS);
     setSearch("");
     router.replace("/shop/", { scroll: false });
   }, [router]);
@@ -267,6 +284,8 @@ export default function ShopContent() {
               size="compact"
               mode="filter"
               activeCategoryIds={filters.categories}
+              activeStorage={filters.storage}
+              onStorageSelect={handleStorageSelect}
               onCategorySelect={handleCategorySelect}
               ariaLabel="Filter by category"
             />

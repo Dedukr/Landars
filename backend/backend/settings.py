@@ -412,9 +412,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Cart/order delivery: products in this category can qualify for post (Royal Mail) pricing.
-# Post delivery (Royal Mail) uses categories in this CategoryGroup (default: group #1).
+# LEGACY: post delivery is now Product.ships_by_post. This id is only read by the
+# 0064 backfill migration and the reorganize_catalog command (removes that group).
 POST_DELIVERY_CATEGORY_GROUP_ID = int(os.getenv("POST_DELIVERY_CATEGORY_GROUP_ID", "1"))
-# Food summary export: products in this CategoryGroup count as frozen (default: group #2).
+# LEGACY: frozen is now Product.storage. This id is only read by the reorganize_catalog
+# command, which turns that group into the storefront "Frozen" shortcut tile.
 FROZEN_CATEGORY_GROUP_ID = int(os.getenv("FROZEN_CATEGORY_GROUP_ID", "2"))
 # Jerky 5+1 promo: leaf ProductCategory of eligible products.
 # Default 0 = resolve by name (JERKY_PROMO_CATEGORY_NAME). Set a concrete id

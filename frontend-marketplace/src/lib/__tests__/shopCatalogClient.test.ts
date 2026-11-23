@@ -5,7 +5,7 @@ import {
 } from "@/lib/shopCatalogClient";
 import type { ApiCategoryGroup } from "@/lib/prepareHomeDisplayCategories";
 import type { ShopListingFilters } from "@/types/shop-filters";
-import { SHOP_PRICE_MAX_UNLIMITED } from "@/types/shop-filters";
+import { EMPTY_SHOP_FILTERS } from "@/types/shop-filters";
 
 const groups: ApiCategoryGroup[] = [
   {
@@ -16,11 +16,7 @@ const groups: ApiCategoryGroup[] = [
   },
 ];
 
-const baseFilters: ShopListingFilters = {
-  categories: [],
-  price: [0, SHOP_PRICE_MAX_UNLIMITED],
-  inStock: false,
-};
+const baseFilters: ShopListingFilters = { ...EMPTY_SHOP_FILTERS };
 
 describe("expandCategoryIdsForFilter", () => {
   it("returns each selected leaf id as-is (categories are flat, no expansion needed)", () => {
@@ -102,5 +98,28 @@ describe("buildShopProductsQueryString", () => {
     const params = new URLSearchParams(qs);
     expect(params.get("price_min")).toBe("5");
     expect(params.get("price_max")).toBe("20");
+  });
+});
+
+describe("buildShopProductsQueryString storage filters", () => {
+  const query = (filters: ShopListingFilters) =>
+    new URLSearchParams(
+      buildShopProductsQueryString({ filters, sort: "sales_desc", limit: 50, offset: 0 })
+    );
+
+  it("always asks for one card per frozen / ready-to-eat family", () => {
+    expect(query(baseFilters).get("collapse_variants")).toBe("1");
+  });
+
+  it("omits storage and post filters by default", () => {
+    const params = query(baseFilters);
+    expect(params.has("storage")).toBe(false);
+    expect(params.has("ships_by_post")).toBe(false);
+  });
+
+  it("sends the storage and post filters", () => {
+    const params = query({ ...baseFilters, storage: "frozen", shipsByPost: true });
+    expect(params.get("storage")).toBe("frozen");
+    expect(params.get("ships_by_post")).toBe("1");
   });
 });

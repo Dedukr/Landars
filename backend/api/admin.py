@@ -394,17 +394,33 @@ class ReviewImageInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ["name", "get_price", "get_vat_display", "sold_quantity", "sold_orders_count", "get_categories"]
-    list_filter = ["active", "categories", "vat"]
+    list_display = [
+        "name",
+        "storage",
+        "ships_by_post",
+        "get_price",
+        "get_vat_display",
+        "sold_quantity",
+        "sold_orders_count",
+        "get_categories",
+        "get_variant_family",
+    ]
+    list_editable = ["storage", "ships_by_post"]
+    list_filter = ["active", "storage", "ships_by_post", "categories", "vat"]
     filter_horizontal = ["categories"]
     search_fields = ["name"]
     ordering = ["name"]
+    autocomplete_fields = ["variant_of"]
     inlines = [ProductImageInline]
-    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at"]
+    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at", "get_variant_family"]
     fields = [
         "name",
         "description",
         "active",
+        "storage",
+        "ships_by_post",
+        "variant_of",
+        "get_variant_family",
         "base_price",
         "holiday_fee",
         "vat",
@@ -415,6 +431,18 @@ class ProductAdmin(admin.ModelAdmin):
         "sold_orders_count",
         "created_at",
     ]
+
+    @admin.display(description="Frozen / ready versions")
+    def get_variant_family(self, obj):
+        if not obj or not obj.pk:
+            return "—"
+        family = [p for p in obj.variant_family().order_by("storage", "id") if p.pk != obj.pk]
+        if not family:
+            return "—"
+        return ", ".join(
+            f"{p.get_storage_display()} #{p.pk}{'' if p.active else ' (inactive)'}"
+            for p in family
+        )
 
     class Media:
         js = ("admin/js/prevent_double_submit.js",)
@@ -577,7 +605,7 @@ class ProductCategoryAdmin(admin.ModelAdmin):
 @admin.register(CategoryGroup)
 class CategoryGroupAdmin(admin.ModelAdmin):
     form = CategoryGroupAdminForm
-    list_display = ["name", "description", "image_preview_list", "categories_count"]
+    list_display = ["name", "storage_filter", "description", "image_preview_list", "categories_count"]
     search_fields = ["name", "description"]
     ordering = ["name"]
     filter_horizontal = ["categories"]
@@ -585,6 +613,7 @@ class CategoryGroupAdmin(admin.ModelAdmin):
     fields = [
         "name",
         "description",
+        "storage_filter",
         "image_preview",
         "image_file",
         "image_url",
@@ -3406,15 +3435,14 @@ class OrderAdmin(admin.ModelAdmin):
         """
         Aggregate order line quantities into frozen vs ready product lists.
 
-        Frozen items are those in ``FROZEN_CATEGORY_GROUP_ID`` (CategoryGroup), not a
-        legacy ``Frozen Products`` category name.
+        Frozen items are products with ``storage == "frozen"``; everything else is ready
+        to eat.
         """
         from api.services.frozen_categories import product_has_frozen_category
 
         order_items = (
             OrderItem.objects.filter(order__in=queryset)
             .select_related("product")
-            .prefetch_related("product__categories")
         )
 
         frozen_summary = {}

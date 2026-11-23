@@ -141,6 +141,16 @@ export function buildShopProductsQueryString({
     }
   }
 
+  if (filters.storage) {
+    params.set("storage", filters.storage);
+  }
+  if (filters.shipsByPost) {
+    params.set("ships_by_post", "1");
+  }
+
+  // One card per frozen / ready-to-eat family; the card offers the other version.
+  params.set("collapse_variants", "1");
+
   return scopeProductsQueryString(params.toString());
 }
 

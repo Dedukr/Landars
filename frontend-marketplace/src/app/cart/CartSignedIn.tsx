@@ -8,15 +8,6 @@ import { useCartOptimized } from "@/hooks/useCartOptimized";
 import { useCartItems } from "@/hooks/useCartItems";
 import { useDeliveryFee } from "@/hooks/useDeliveryFee";
 import { useCartCalculations } from "@/hooks/useCartCalculations";
-import { normalizeListResponse } from "@/components/shop/normalizeListResponse";
-import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
-import { fetchCategoryGroups } from "@/lib/fetchCategoryGroups";
-import { findPostDeliveryCategoryGroup } from "@/lib/categoryGroups";
-import {
-  CATEGORY_FETCH_TIMEOUT_MS,
-  fetchWithTimeout,
-} from "@/utils/fetchWithTimeout";
-import type { ApiCategoryGroup } from "@/lib/prepareHomeDisplayCategories";
 import { httpClient } from "@/utils/httpClient";
 import { useSeason } from "@/contexts/SeasonContext";
 import OccasionPicker from "@/components/holiday/OccasionPicker";
@@ -87,30 +78,6 @@ export default function CartSignedIn() {
   const { syncFromCart } = useSeason();
   const [savedItems, setSavedItems] = useState<number[]>([]);
   const [cartData, setCartData] = useState<CartData | null>(null);
-  const [postDeliveryGroup, setPostDeliveryGroup] =
-    useState<ApiCategoryGroup | null>(null);
-  const [categoryRecords, setCategoryRecords] = useState<ShopCategoryRecord[]>(
-    []
-  );
-
-  useEffect(() => {
-    void (async () => {
-      const [groups, categoriesRes] = await Promise.all([
-        fetchCategoryGroups(),
-        fetchWithTimeout(
-          "/api/categories/",
-          { headers: { Accept: "application/json" } },
-          CATEGORY_FETCH_TIMEOUT_MS
-        ),
-      ]);
-      setPostDeliveryGroup(findPostDeliveryCategoryGroup(groups));
-      if (categoriesRes.ok) {
-        const data = await categoriesRes.json();
-        setCategoryRecords(normalizeListResponse<ShopCategoryRecord>(data));
-      }
-    })();
-  }, []);
-
   const fetchCartData = useCallback(async () => {
     try {
       const data = await httpClient.get<CartData>("/api/cart/");
@@ -175,8 +142,6 @@ export default function CartSignedIn() {
     discount,
     promoDiscount,
     holidayFee,
-    postDeliveryGroup,
-    categoryRecords,
   });
 
   const total = totalPrice;

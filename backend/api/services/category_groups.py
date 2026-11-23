@@ -27,11 +27,40 @@ def expand_category_ids_for_product_filter(category_ids: Iterable[int]) -> list[
     """
     Normalize a set of selected category ids for product filtering.
 
-    ``ProductCategory`` rows are flat leaves (no parent/child tree), so there is nothing to
-    expand — a selected id only ever matches itself. This function is kept (rather than
-    inlining ``sorted(set(...))`` at every call site) so callers don't need to know that
-    detail, and so a future re-introduction of grouping/expansion only needs to change this
-    one place.
+    ``ProductCategory`` rows are flat leaves (no parent/child tree), so a selected id
+    normally only matches itself. The one exception is a category that was merged into
+    another by the 2026-11 catalogue reorganisation (``reorganize_catalog``): old shop
+    links such as ``?categories=30`` are redirected to the surviving category — but only
+    while the old id no longer exists, so a fresh database can never be affected.
     """
+    from api.catalog_reorg_plan import CATEGORY_MERGES
+
     ids: set[int] = {int(i) for i in category_ids if i is not None}
+    merged = {i for i in ids if i in CATEGORY_MERGES}
+    if merged:
+        from api.models import ProductCategory
+
+        existing = set(
+            ProductCategory.objects.filter(id__in=merged).values_list("id", flat=True)
+        )
+        for old_id in merged - existing:
+            ids.discard(old_id)
+            ids.add(CATEGORY_MERGES[old_id])
     return sorted(ids)
+
+
+def storage_filter_for_group(group_id: int) -> str:
+    """
+    Storage value (``"frozen"`` / ``"ready"``) when the group is a storage shortcut tile,
+    else ``""``.
+    """
+    from api.models import CategoryGroup
+
+    if not group_id:
+        return ""
+    value = (
+        CategoryGroup.objects.filter(pk=int(group_id))
+        .values_list("storage_filter", flat=True)
+        .first()
+    )
+    return value or ""

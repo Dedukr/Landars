@@ -69,6 +69,7 @@ export function ShopSearchBar({
           sort: "name_asc",
           limit: "8",
           offset: "0",
+          collapse_variants: "1",
         }).toString()
       );
       const res = await fetch(`/api/products/?${qs}`);

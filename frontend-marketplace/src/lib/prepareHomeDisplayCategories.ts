@@ -21,6 +21,15 @@ export interface HomeDisplayCategory {
   isCategoryGroup?: boolean;
   /** Set when ``isCategoryGroup`` — used for ``?category_group=`` shop links. */
   categoryGroupId?: number;
+  /** Storage shortcut tile (e.g. "Frozen"): links to ``/shop/?storage=<value>``. */
+  storageFilter?: ProductStorage;
+}
+
+/** ``Product.storage`` values from the API. */
+export type ProductStorage = "frozen" | "ready";
+
+export function isProductStorage(value: unknown): value is ProductStorage {
+  return value === "frozen" || value === "ready";
 }
 
 export interface ApiCategoryGroup {
@@ -31,6 +40,8 @@ export interface ApiCategoryGroup {
   category_ids: number[];
   category_names?: string[];
   products_count?: number;
+  /** Set on storage shortcut groups (e.g. "Frozen"); such groups have no categories. */
+  storage_filter?: string;
 }
 
 const sortByNameDesc = (a: { name: string }, b: { name: string }) =>
@@ -159,7 +170,26 @@ export function buildShopCarouselCategories(
     (tile) => tile.isCategoryGroup
   );
 
-  return [...groupTiles, ...categoryTiles].sort(sortByNameDesc);
+  // Storage shortcut tiles ("Frozen") lead the row, ahead of the name-sorted tiles.
+  return [
+    ...buildStorageTiles(groups),
+    ...[...groupTiles, ...categoryTiles].sort(sortByNameDesc),
+  ];
+}
+
+/** One tile per storage shortcut group (``storage_filter`` set), e.g. "Frozen". */
+export function buildStorageTiles(groups: ApiCategoryGroup[]): HomeDisplayCategory[] {
+  return groups
+    .filter((g) => isProductStorage(g.storage_filter))
+    .map((g) => ({
+      id: shopFilterGroupParentId(g.id),
+      name: g.name,
+      image_url: g.image_url ?? null,
+      products_count: g.products_count ?? null,
+      isCategoryGroup: true,
+      categoryGroupId: g.id,
+      storageFilter: g.storage_filter as ProductStorage,
+    }));
 }
 
 /**

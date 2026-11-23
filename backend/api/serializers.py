@@ -40,6 +40,7 @@ class CategoryGroupSerializer(serializers.ModelSerializer):
             "category_ids",
             "category_names",
             "products_count",
+            "storage_filter",
         ]
 
     def get_category_ids(self, obj):
@@ -539,6 +540,8 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
     # Computed from Jerky ProductCategory membership (not Product.promo_group DB field).
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
+    storage_label = serializers.CharField(source="get_storage_display", read_only=True)
+    variants = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -556,6 +559,11 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
             "sold_orders_count",
             "promo_group",
             "promo",
+            "storage",
+            "storage_label",
+            "ships_by_post",
+            "variant_of",
+            "variants",
         ]
         read_only_fields = [
             "id",
@@ -564,7 +572,15 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
             "sold_orders_count",
             "promo_group",
             "promo",
+            "variant_of",
+            "variants",
         ]
+
+    def get_variants(self, obj):
+        """Frozen / ready-to-eat versions of this dish (empty when there is only one)."""
+        from api.services.product_variants import variants_for_product
+
+        return variants_for_product(obj)
 
     def get_categories(self, obj):
         """Return the product's own (leaf) category names."""
@@ -652,6 +668,8 @@ class ProductListSerializer(serializers.ModelSerializer):
     # Computed from Jerky ProductCategory membership (not Product.promo_group DB field).
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
+    storage_label = serializers.CharField(source="get_storage_display", read_only=True)
+    variants = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -668,7 +686,22 @@ class ProductListSerializer(serializers.ModelSerializer):
             # Needed so the client-side (guest) cart can mirror the promo maths.
             "promo_group",
             "promo",
+            "storage",
+            "storage_label",
+            # Cart decides post vs courier delivery from this.
+            "ships_by_post",
+            "variant_of",
+            "variants",
         ]
+
+    def get_variants(self, obj):
+        """Frozen / ready-to-eat versions (list view passes a page-wide map in context)."""
+        variant_map = self.context.get("variant_map")
+        if variant_map is not None:
+            return variant_map.get(obj.id, [])
+        from api.services.product_variants import variants_for_product
+
+        return variants_for_product(obj)
 
     def get_primary_image(self, obj):
         """Get only the primary image URL."""

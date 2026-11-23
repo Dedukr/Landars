@@ -26,7 +26,6 @@ from api.cache_utils import (
     CATEGORY_GROUPS_LIST_CACHE_KEY,
     bump_products_cache_generation,
 )
-from api.services.post_delivery_categories import invalidate_post_delivery_category_cache
 from api.services.product_sales import (
     collect_product_ids_for_order,
     schedule_product_sales_rebuild,
@@ -152,8 +151,7 @@ def product_category_invalidate_list_cache(sender, instance, **kwargs):
 
 @receiver(post_save, sender=CategoryGroup, dispatch_uid="api.category_group_cache_clear")
 @receiver(post_delete, sender=CategoryGroup, dispatch_uid="api.category_group_delete_cache_clear")
-def category_group_invalidate_post_delivery_cache(sender, instance, **kwargs):
-    invalidate_post_delivery_category_cache(instance.pk)
+def category_group_invalidate_list_caches(sender, instance, **kwargs):
     invalidate_category_list_caches()
     invalidate_product_list_caches()
 
@@ -167,6 +165,5 @@ def category_group_categories_changed(sender, instance, action, **kwargs):
     if action in ("post_add", "post_remove", "post_clear") and isinstance(
         instance, CategoryGroup
     ):
-        invalidate_post_delivery_category_cache(instance.pk)
         invalidate_category_list_caches()
         invalidate_product_list_caches()

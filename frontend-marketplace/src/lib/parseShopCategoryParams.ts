@@ -1,3 +1,5 @@
+import type { ShopStorageFilter } from "@/types/shop-filters";
+
 /** Parse category filters from shop URL query params. */
 export function parseShopCategoryParams(
   searchParams: Pick<URLSearchParams, "get">
@@ -61,10 +63,27 @@ export function buildShopCategoryHref(options: {
   return "/shop/";
 }
 
+/** ``?storage=frozen`` / ``?storage=ready`` from the shop URL ("" when absent). */
+export function parseShopStorageParam(
+  searchParams: Pick<URLSearchParams, "get">
+): ShopStorageFilter {
+  const raw = searchParams.get("storage")?.trim().toLowerCase();
+  return raw === "frozen" || raw === "ready" ? raw : "";
+}
+
+/** ``?ships_by_post=1`` from the shop URL. */
+export function parseShopShipsByPostParam(
+  searchParams: Pick<URLSearchParams, "get">
+): boolean {
+  return searchParams.get("ships_by_post") === "1";
+}
+
 /** Shop URL with category filter and optional search query. */
 export function buildShopListingHref(options: {
   categoryIds?: number[];
   categoryGroupId?: number;
+  storage?: ShopStorageFilter;
+  shipsByPost?: boolean;
   q?: string;
 }): string {
   const params = new URLSearchParams();
@@ -75,6 +94,8 @@ export function buildShopListingHref(options: {
     if (ids.length === 1) params.set("category", String(ids[0]));
     else if (ids.length > 1) params.set("categories", ids.join(","));
   }
+  if (options.storage) params.set("storage", options.storage);
+  if (options.shipsByPost) params.set("ships_by_post", "1");
   const q = options.q?.trim();
   if (q) params.set("q", q);
   const qs = params.toString();

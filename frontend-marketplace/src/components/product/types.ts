@@ -9,6 +9,17 @@ export interface ProductPromo {
   badge?: string;
 }
 
+/** ``Product.storage`` from the API. */
+export type ProductStorage = "frozen" | "ready";
+
+/** One version (frozen / ready to eat) of a dish, from the API ``variants`` list. */
+export interface ProductVariantOption {
+  id: number;
+  storage: ProductStorage;
+  storage_label: string;
+  price: string;
+}
+
 /** Product shape from GET /api/products/:id/ (aligned with shop listing where possible). */
 export interface ProductDetail {
   id: number;
@@ -25,6 +36,13 @@ export interface ProductDetail {
   sold_orders_count?: number;
   promo_group?: string;
   promo?: ProductPromo | null;
+  storage?: ProductStorage;
+  storage_label?: string;
+  ships_by_post?: boolean;
+  /** Main product id when this is the secondary version of a dish. */
+  variant_of?: number | null;
+  /** All active versions of the dish (empty when there is only one). */
+  variants?: ProductVariantOption[];
   category?: {
     id: number;
     name: string;

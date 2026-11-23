@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import (
+    Count,
     DecimalField,
     ExpressionWrapper,
     F,
@@ -148,13 +149,25 @@ class ProductList(APIView):
         from api.services.category_groups import (
             category_ids_for_group,
             expand_category_ids_for_product_filter,
+            storage_filter_for_group,
+        )
+
+        from api.services.product_variants import (
+            collapse_variant_families,
+            parse_storage_param,
         )
 
         filter_category_ids: list[int] = []
+        storage_values = parse_storage_param(request.query_params.get("storage"))
 
         category_group = request.query_params.get("category_group")
         if category_group and category_group.isdigit():
-            filter_category_ids.extend(category_ids_for_group(int(category_group)))
+            group_storage = storage_filter_for_group(int(category_group))
+            if group_storage:
+                # Storage shortcut group (e.g. "Frozen"): filter by storage, not categories.
+                storage_values = storage_values or [group_storage]
+            else:
+                filter_category_ids.extend(category_ids_for_group(int(category_group)))
 
         categories = request.query_params.get("categories")
         if categories:
@@ -173,12 +186,23 @@ class ProductList(APIView):
             else:
                 products = products.none()
 
+        if storage_values:
+            products = products.filter(storage__in=storage_values)
+
+        if request.query_params.get("ships_by_post") == "1":
+            products = products.filter(ships_by_post=True)
+
         # Exclude specific products
         exclude = request.query_params.get("exclude")
         if exclude:
             exclude_ids = [int(pid) for pid in exclude.split(",") if pid.isdigit()]
             if exclude_ids:
                 products = products.exclude(id__in=exclude_ids)
+                if request.query_params.get("collapse_variants") == "1":
+                    # Recommendations: don't offer the other version of an excluded dish.
+                    from api.services.product_variants import family_ids_for
+
+                    products = products.exclude(id__in=family_ids_for(exclude_ids))
 
         search = request.query_params.get("search")
         if search:
@@ -197,6 +221,11 @@ class ProductList(APIView):
             products = products.filter(calculated_price__gte=price_min)
         if price_max:
             products = products.filter(calculated_price__lte=price_max)
+
+        # One card per frozen / ready-to-eat family. Storefront listings, search and
+        # recommendations opt in; carts and wishlists need every product so they don't.
+        if request.query_params.get("collapse_variants") == "1":
+            products = collapse_variant_families(products)
 
         # Stock filtering is disabled since Stock model is commented out
         # in_stock = request.query_params.get("in_stock")
@@ -244,9 +273,13 @@ class ProductList(APIView):
         )  # Default to start from beginning
 
         # Apply pagination
-        products = products[offset : offset + limit]
+        products = list(products[offset : offset + limit])
 
-        serializer = ProductListSerializer(products, many=True)
+        from api.services.product_variants import build_variant_map
+
+        serializer = ProductListSerializer(
+            products, many=True, context={"variant_map": build_variant_map(products)}
+        )
 
         # Prepare response data
         response_data = {
@@ -733,18 +766,26 @@ class CategoryGroupList(APIView):
             all_cat_ids.extend(c.id for c in group.categories.all())
         products_count = products_count_by_category_id(list(set(all_cat_ids)))
 
+        from api.models import Product
+
+        storage_counts = {
+            row["storage"]: row["n"]
+            for row in Product.objects.filter(active=True)
+            .values("storage")
+            .annotate(n=Count("id"))
+        }
+
         data = []
         for group in groups:
+            if group.storage_filter:
+                count = storage_counts.get(group.storage_filter, 0)
+            else:
+                count = sum(
+                    products_count.get(c.id, 0) for c in group.categories.all()
+                )
             row = CategoryGroupSerializer(
                 group,
-                context={
-                    "products_count": {
-                        group.id: sum(
-                            products_count.get(cid, 0)
-                            for cid in group.categories.values_list("id", flat=True)
-                        )
-                    }
-                },
+                context={"products_count": {group.id: count}},
             ).data
             data.append(row)
 

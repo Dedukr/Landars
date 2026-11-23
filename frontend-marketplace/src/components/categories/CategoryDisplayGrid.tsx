@@ -63,6 +63,10 @@ export interface CategoryDisplayGridProps {
   size?: CategoryCardSize;
   mode?: "link" | "filter";
   activeCategoryIds?: number[];
+  /** Active storage filter ("frozen" / "ready"), highlights the matching shortcut tile. */
+  activeStorage?: string;
+  /** Filter mode: storage shortcut tile clicked (toggles the storage filter). */
+  onStorageSelect?: (storage: "frozen" | "ready") => void;
   onCategorySelect?: (categoryIds: number[], categoryGroupId?: number) => void;
   ariaLabel?: string;
   className?: string;
@@ -75,6 +79,8 @@ export default function CategoryDisplayGrid({
   size = "default",
   mode = "link",
   activeCategoryIds = [],
+  activeStorage = "",
+  onStorageSelect,
   onCategorySelect,
   ariaLabel = "Browse categories",
   className,
@@ -180,8 +186,13 @@ export default function CategoryDisplayGrid({
       category={cat}
       size={size}
       mode={mode}
-      isActive={isCategoryCardActive(cat, activeCategoryIds)}
+      isActive={
+        cat.storageFilter
+          ? cat.storageFilter === activeStorage
+          : isCategoryCardActive(cat, activeCategoryIds)
+      }
       onSelect={onCategorySelect}
+      onStorageSelect={onStorageSelect}
       className={cardClassName}
     />
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { ShopProductCard } from "@/components/shop/ShopProductCard";
@@ -21,17 +21,43 @@ function ShopProductTile({
   const { cart, addToCart, removeFromCart } = useCart();
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
 
-  const cartItem = cart.find((item) => item.productId === product.id);
-  const inWishlist = isInWishlist(product.id);
+  // Frozen / ready-to-eat family: the card can switch between versions. Start on a
+  // version that is already in the basket, else the one the API listed.
+  const variants = product.variants;
+  const [pickedId, setPickedId] = useState<number | null>(null);
+  const selectedId = useMemo(() => {
+    if (pickedId != null) return pickedId;
+    if (variants && variants.length > 1 && !cart.some((i) => i.productId === product.id)) {
+      const inCart = variants.find((v) => cart.some((i) => i.productId === v.id));
+      if (inCart) return inCart.id;
+    }
+    return product.id;
+  }, [pickedId, variants, cart, product.id]);
+
+  const shown = useMemo<ShopCatalogProduct>(() => {
+    if (selectedId === product.id) return product;
+    const variant = variants?.find((v) => v.id === selectedId);
+    if (!variant) return product;
+    return {
+      ...product,
+      id: variant.id,
+      price: variant.price,
+      storage: variant.storage,
+      storage_label: variant.storage_label,
+    };
+  }, [selectedId, product, variants]);
+
+  const cartItem = cart.find((item) => item.productId === shown.id);
+  const inWishlist = isInWishlist(shown.id);
 
   const handleWishlistToggle = useCallback(() => {
     if (!user) {
       onRequireSignIn("wishlist");
       return;
     }
-    if (inWishlist) removeFromWishlist(product.id);
-    else addToWishlist(product.id);
-  }, [user, inWishlist, removeFromWishlist, addToWishlist, product.id, onRequireSignIn]);
+    if (inWishlist) removeFromWishlist(shown.id);
+    else addToWishlist(shown.id);
+  }, [user, inWishlist, removeFromWishlist, addToWishlist, shown.id, onRequireSignIn]);
 
   const handleAddToCart = useCallback(
     (e?: React.MouseEvent) => {
@@ -41,9 +67,9 @@ function ShopProductTile({
         onRequireSignIn("cart");
         return;
       }
-      addToCart(product.id, 1);
+      addToCart(shown.id, 1);
     },
-    [user, addToCart, product.id, onRequireSignIn]
+    [user, addToCart, shown.id, onRequireSignIn]
   );
 
   const handleRemoveFromCart = useCallback(
@@ -51,20 +77,21 @@ function ShopProductTile({
       e?.preventDefault?.();
       e?.stopPropagation?.();
       if (!user) return;
-      removeFromCart(product.id);
+      removeFromCart(shown.id);
     },
-    [user, removeFromCart, product.id]
+    [user, removeFromCart, shown.id]
   );
 
   return (
     <ShopProductCard
-      product={product}
+      product={shown}
       user={user}
       cartItemQuantity={cartItem?.quantity ?? 0}
       inWishlist={inWishlist}
       onWishlistToggle={handleWishlistToggle}
       onAddToCart={handleAddToCart}
       onRemoveFromCart={handleRemoveFromCart}
+      onVariantSelect={setPickedId}
     />
   );
 }

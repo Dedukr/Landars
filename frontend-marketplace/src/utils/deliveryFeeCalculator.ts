@@ -4,15 +4,9 @@
  * `POST_DELIVERY_SENDCLOUD_MARKUP_PERCENT` (default 20%) — see
  * `ShippingService.get_delivery_fee_by_weight` / checkout quotes.
  *
- * Post-delivery eligibility uses CategoryGroup #1 (``POST_DELIVERY_CATEGORY_GROUP_ID``).
+ * Post delivery applies only when every product in the basket has ``ships_by_post``
+ * (the same rule the API uses at checkout).
  */
-
-import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
-import {
-  allProductsMatchCategoryGroup,
-  categoryGroupNameSet,
-} from "@/lib/categoryGroups";
-import type { ApiCategoryGroup } from "@/lib/prepareHomeDisplayCategories";
 
 export const FREE_HOME_DELIVERY_THRESHOLD = 200;
 export const HOME_DELIVERY_FEE = 10;
@@ -27,6 +21,8 @@ export interface CartProduct {
   weightKg?: number;
   /** Promo group flag from the API (e.g. `jerky_5_1`); empty when not in a promo. */
   promoGroup?: string;
+  /** Product can be sent by post (API ``ships_by_post``). */
+  shipsByPost?: boolean;
 }
 
 export interface DeliveryFeeCalculation {
@@ -62,9 +58,7 @@ function estimatedParcelWeightKg(products: CartProduct[]): number {
  * Post delivery: actual fee comes from the API at checkout (Sendcloud + markup).
  */
 export function calculateDeliveryFee(
-  products: CartProduct[],
-  postDeliveryGroup?: ApiCategoryGroup | null,
-  categoryRecords?: ShopCategoryRecord[]
+  products: CartProduct[]
 ): DeliveryFeeCalculation {
   const totalWeight = estimatedParcelWeightKg(products);
 
@@ -80,14 +74,8 @@ export function calculateDeliveryFee(
   let dependsOnCourier = false;
   let overweight = false;
 
-  const nameSet = postDeliveryGroup
-    ? categoryGroupNameSet(postDeliveryGroup, categoryRecords)
-    : new Set<string>();
-
   const allPostDelivery =
-    postDeliveryGroup &&
-    nameSet.size > 0 &&
-    allProductsMatchCategoryGroup(products, nameSet);
+    products.length > 0 && products.every((p) => p.shipsByPost === true);
 
   if (allPostDelivery) {
     isHomeDelivery = false;

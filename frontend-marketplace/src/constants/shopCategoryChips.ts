@@ -1,7 +1,7 @@
 /** Featured shop/home categories: API name substring → display label (order matters). */
 export const SHOP_FEATURED_CATEGORIES = [
-  { matcher: "dumpling", label: "Dumplings" },
-  { matcher: "lard", label: "Lard" },
+  { matcher: "pelmeni", label: "Pelmeni" },
+  { matcher: "pork fat", label: "Pork Fat (Salo)" },
   { matcher: "meat snack", label: "Meat Snacks" },
   { matcher: "soup", label: "Soups" },
   { matcher: "varenyky", label: "Varenyky" },

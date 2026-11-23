@@ -7,6 +7,9 @@ import ShopProductImage from "@/components/shop/ShopProductImage";
 import { Button } from "@/components/ui/Button";
 import { AddToCartButton } from "@/components/ui/AddToCartButton";
 import { SeasonPriceNote } from "@/components/holiday/SeasonCardDecor";
+import StorageBadge from "@/components/product/StorageBadge";
+import VariantSwitch from "@/components/product/VariantSwitch";
+import type { ProductStorage, ProductVariantOption } from "@/components/product/types";
 
 export interface ShopProductDto {
   id: number;
@@ -20,6 +23,11 @@ export interface ShopProductDto {
   stock_quantity?: number;
   sold_quantity?: number;
   sold_orders_count?: number;
+  storage?: ProductStorage;
+  storage_label?: string;
+  ships_by_post?: boolean;
+  variant_of?: number | null;
+  variants?: ProductVariantOption[];
 }
 
 function collectImageUrls(product: ShopProductDto): string[] {
@@ -46,6 +54,8 @@ interface ShopProductCardProps {
   onWishlistToggle: () => void;
   onAddToCart: (e?: React.MouseEvent) => void;
   onRemoveFromCart: (e?: React.MouseEvent) => void;
+  /** Switch the card to another version (frozen / ready to eat) of the dish. */
+  onVariantSelect?: (productId: number) => void;
 }
 
 function ShopProductCard({
@@ -56,6 +66,7 @@ function ShopProductCard({
   onWishlistToggle,
   onAddToCart,
   onRemoveFromCart,
+  onVariantSelect,
 }: ShopProductCardProps) {
   const urls = collectImageUrls(product);
   const mainImage = urls[0] ?? null;
@@ -125,6 +136,11 @@ function ShopProductCard({
         aria-label={`View ${product.name}`}
       >
         <ShopProductImage src={mainImage} alt={product.name} />
+        <StorageBadge
+          storage={product.storage}
+          label={product.storage_label}
+          className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-[1] shadow-sm"
+        />
         <div className="absolute inset-x-0 bottom-0 hidden sm:flex flex-wrap gap-1.5 px-3 pb-3 pt-6 bg-gradient-to-t from-black/50 to-transparent opacity-95 pointer-events-none">
           {categoryLabel && (
             <span
@@ -175,6 +191,15 @@ function ShopProductCard({
             <div className="mb-2 sm:mb-4" aria-hidden />
           )}
         </Link>
+
+        {onVariantSelect && product.variants && product.variants.length > 1 ? (
+          <VariantSwitch
+            variants={product.variants}
+            selectedId={product.id}
+            onSelect={onVariantSelect}
+            className="mb-2 sm:mb-3"
+          />
+        ) : null}
 
         <div
           className="mt-auto flex flex-col gap-2 sm:gap-3 pt-2 border-t"

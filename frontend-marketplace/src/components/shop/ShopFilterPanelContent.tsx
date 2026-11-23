@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { type ShopListingFilters, SHOP_PRICE_MAX_UNLIMITED } from "@/types/shop-filters";
+import {
+  type ShopListingFilters,
+  type ShopStorageFilter,
+  SHOP_PRICE_MAX_UNLIMITED,
+} from "@/types/shop-filters";
 import { Button } from "@/components/ui/Button";
 import { isShopFilterGroupHeaderRow } from "@/lib/prepareHomeDisplayCategories";
 
@@ -13,6 +17,12 @@ export interface ShopCategoryRecord {
   products_count?: number | null;
   top_seller_sold_quantity?: number | null;
 }
+
+const STORAGE_OPTIONS: Array<{ value: ShopStorageFilter; label: string }> = [
+  { value: "", label: "All products" },
+  { value: "frozen", label: "Frozen" },
+  { value: "ready", label: "Ready to eat" },
+];
 
 interface ShopFilterPanelContentProps {
   filters: ShopListingFilters;
@@ -28,6 +38,7 @@ export function ShopFilterPanelContent({
   categoriesLoading,
 }: ShopFilterPanelContentProps) {
   const [collapseCategory, setCollapseCategory] = useState(true);
+  const [collapseStorage, setCollapseStorage] = useState(true);
   const [collapsePrice, setCollapsePrice] = useState(true);
   const [minStr, setMinStr] = useState(
     filters.price[0] > 0 ? String(filters.price[0]) : ""
@@ -198,6 +209,56 @@ export function ShopFilterPanelContent({
 
   return (
     <div className="space-y-6">
+      <div>
+        <button
+          type="button"
+          className="w-full flex justify-between items-center font-semibold text-sm mb-2 py-1 rounded-lg hover:opacity-90 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          style={{ color: "var(--foreground)" }}
+          onClick={() => setCollapseStorage((v) => !v)}
+          aria-expanded={collapseStorage}
+        >
+          Frozen or ready to eat
+          <span className="text-xs font-normal opacity-70">{collapseStorage ? "Hide" : "Show"}</span>
+        </button>
+        {collapseStorage && (
+          <fieldset className="flex flex-col gap-0.5 pl-1 py-1">
+            <legend className="sr-only">Frozen or ready to eat</legend>
+            {STORAGE_OPTIONS.map((option) => (
+              <label
+                key={option.value || "all"}
+                className="flex items-center gap-2.5 cursor-pointer py-1.5 text-sm"
+              >
+                <input
+                  type="radio"
+                  name="shop-storage"
+                  className="shrink-0"
+                  style={{ accentColor: "var(--primary)" }}
+                  checked={filters.storage === option.value}
+                  onChange={() =>
+                    setFilters((prev) => ({ ...prev, storage: option.value }))
+                  }
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+            <label className="flex items-center gap-2.5 cursor-pointer py-1.5 mt-1 text-sm">
+              <input
+                type="checkbox"
+                className="rounded shrink-0"
+                style={{ accentColor: "var(--primary)" }}
+                checked={filters.shipsByPost}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, shipsByPost: e.target.checked }))
+                }
+              />
+              <span>Can be sent by post</span>
+            </label>
+          </fieldset>
+        )}
+      </div>
+
+      <div className="h-px" style={{ background: "var(--sidebar-border)" }} role="presentation" />
+
       <div>
         <button
           type="button"

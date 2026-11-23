@@ -25,12 +25,17 @@ export interface CachedListingProduct {
     paid_per_group?: number;
     badge?: string;
   } | null;
+  /** "frozen" | "ready" (API ``storage``). */
+  storage?: string;
+  storage_label?: string;
+  /** Product can be sent by post — decides post vs home delivery in the cart. */
+  ships_by_post?: boolean;
 }
 
 export type ListingProductCacheScope = "cart" | "wishlist";
 
 function cacheKey(scope: ListingProductCacheScope, userId: number): string {
-  return `${scope}_products_v1_${userId}`;
+  return `${scope}_products_v2_${userId}`;
 }
 
 export function readListingProductsCache(

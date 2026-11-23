@@ -14,6 +14,7 @@ interface Product {
   /** Computed marker from list/detail API when Jerky-group eligible. */
   promo_group?: string;
   promo?: { group?: string } | null;
+  ships_by_post?: boolean;
 }
 
 interface CartItem {
@@ -31,6 +32,7 @@ interface CartCalculations {
     categories: string[];
     quantity: number;
     promoGroup: string;
+    shipsByPost: boolean;
   }>;
   /** Local promo estimate; server promo values take precedence when available. */
   promo: JerkyPromoResult;
@@ -57,6 +59,7 @@ export const useCartCalculations = (
       // Prefer API ``promo.group`` (category-group eligibility); fall back to
       // computed ``promo_group`` for older cached listing rows.
       promoGroup: product.promo?.group || product.promo_group || "",
+      shipsByPost: product.ships_by_post === true,
     }));
 
     const promo = computeJerkyPromo(

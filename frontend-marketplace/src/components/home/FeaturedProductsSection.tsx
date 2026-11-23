@@ -59,6 +59,7 @@ export default function FeaturedProductsSection({
         limit: String(limit),
         offset: "0",
         sort,
+        collapse_variants: "1",
       }).toString()
     );
     fetch(`/api/products/?${qs}`)

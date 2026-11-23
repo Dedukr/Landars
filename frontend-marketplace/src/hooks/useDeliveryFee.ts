@@ -1,7 +1,5 @@
 "use client";
 import { useMemo } from "react";
-import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
-import type { ApiCategoryGroup } from "@/lib/prepareHomeDisplayCategories";
 import {
   calculateDeliveryFee,
   getDeliveryFeeBreakdown,
@@ -17,8 +15,6 @@ interface UseDeliveryFeeProps {
   promoDiscount?: number;
   /** Holiday rate in money (Christmas / New Year baskets). */
   holidayFee?: number;
-  postDeliveryGroup?: ApiCategoryGroup | null;
-  categoryRecords?: ShopCategoryRecord[];
 }
 
 interface UseDeliveryFeeReturn {
@@ -33,8 +29,6 @@ export function useDeliveryFee({
   discount = 0,
   promoDiscount = 0,
   holidayFee = 0,
-  postDeliveryGroup = null,
-  categoryRecords,
 }: UseDeliveryFeeProps): UseDeliveryFeeReturn {
   const deliveryCalculation = useMemo(() => {
     if (products.length === 0) {
@@ -51,12 +45,8 @@ export function useDeliveryFee({
       };
     }
 
-    return calculateDeliveryFee(
-      products,
-      postDeliveryGroup,
-      categoryRecords
-    );
-  }, [products, postDeliveryGroup, categoryRecords]);
+    return calculateDeliveryFee(products);
+  }, [products]);
 
   const deliveryBreakdown = useMemo(() => {
     return getDeliveryFeeBreakdown(deliveryCalculation);

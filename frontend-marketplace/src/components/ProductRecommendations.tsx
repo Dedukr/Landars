@@ -121,6 +121,8 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         const batchParams = new URLSearchParams();
         batchParams.append("limit", pageSize.toString());
         batchParams.append("offset", offset.toString());
+        // One card per frozen / ready-to-eat dish; excluded products drop their whole family.
+        batchParams.append("collapse_variants", "1");
         if (excludeIdsToUse.length > 0) {
           batchParams.append("exclude", excludeIdsToUse.join(","));
         }

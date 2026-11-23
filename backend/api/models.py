@@ -85,6 +85,17 @@ class CategoryGroup(models.Model):
         blank=True,
         verbose_name="Child categories",
     )
+    storage_filter = models.CharField(
+        max_length=16,
+        blank=True,
+        default="",
+        choices=[("frozen", "Frozen"), ("ready", "Ready to eat")],
+        help_text=(
+            "Optional. When set, this group is a storefront shortcut tile (e.g. 'Frozen') "
+            "that lists every product with this storage type instead of its child "
+            "categories. Leave child categories empty for such groups."
+        ),
+    )
 
     class Meta:
         verbose_name = "Category group"
@@ -153,6 +164,12 @@ class Product(models.Model):
 
         JERKY_5_1 = "jerky_5_1", "Jerky 5+1 (buy 5 get 1 free)"
 
+    class Storage(models.TextChoices):
+        """How the product is sold/kept. Drives the kitchen summary and storefront filter."""
+
+        FROZEN = "frozen", "Frozen"
+        READY = "ready", "Ready to eat"
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
     active = models.BooleanField(
@@ -161,6 +178,34 @@ class Product(models.Model):
         help_text="If disabled, the product is hidden from the storefront and API listings.",
     )
     categories = models.ManyToManyField(ProductCategory, related_name="products")
+    storage = models.CharField(
+        max_length=16,
+        choices=Storage.choices,
+        default=Storage.READY,
+        db_index=True,
+        help_text="Frozen or ready to eat. Shown as a badge and used for the kitchen summary.",
+    )
+    ships_by_post = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text=(
+            "Can be sent by post (Royal Mail). A basket made only of such products "
+            "gets post delivery pricing."
+        ),
+    )
+    variant_of = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="variants",
+        limit_choices_to={"variant_of__isnull": True},
+        help_text=(
+            "Link a frozen / ready-to-eat version of the same dish to its main product. "
+            "The shop shows one card with a Frozen / Ready to eat switch. Each version "
+            "keeps its own price, weight and order history."
+        ),
+    )
     base_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -232,6 +277,65 @@ class Product(models.Model):
         ]
 
     def __str__(self):
+        return self.name
+
+    def clean(self):
+        super().clean()
+        if not self.variant_of_id:
+            return
+        if self.pk and self.variant_of_id == self.pk:
+            raise ValidationError({"variant_of": "A product cannot be a variant of itself."})
+        main = self.variant_of
+        if main.variant_of_id:
+            raise ValidationError(
+                {"variant_of": "Pick the main product (it is itself a variant of another product)."}
+            )
+        if self.pk and self.variants.exists():
+            raise ValidationError(
+                {"variant_of": "This product already has its own variants, so it must stay a main product."}
+            )
+        siblings = Product.objects.filter(
+            models.Q(pk=main.pk) | models.Q(variant_of_id=main.pk)
+        ).exclude(pk=self.pk)
+        if siblings.filter(storage=self.storage).exists():
+            raise ValidationError(
+                {"variant_of": "That product already has a version with the same storage type."}
+            )
+
+    @property
+    def variant_root_id(self) -> int | None:
+        """Id of the family's main product (``self`` when not a variant)."""
+        return self.variant_of_id or self.pk
+
+    def variant_family(self):
+        """Every product of this product's frozen / ready-to-eat family, self included."""
+        root = self.variant_root_id
+        return Product.objects.filter(models.Q(pk=root) | models.Q(variant_of_id=root))
+
+    def has_variants(self) -> bool:
+        """True when this product belongs to a family of two or more versions."""
+        if self.variant_of_id:
+            return True
+        if not self.pk:
+            return False
+        cache = getattr(self, "_prefetched_objects_cache", {})
+        if "variants" in cache:
+            return bool(cache["variants"])
+        return self.variants.exists()
+
+    @property
+    def display_name(self) -> str:
+        """
+        Name for order lines, invoices and notifications.
+
+        Product names carry no "Frozen"/"Chilled" prefix, so the storage type is appended
+        when it matters: always for frozen products, and for ready-to-eat products that
+        also exist as a frozen version.
+        """
+        if self.storage == self.Storage.FROZEN:
+            return f"{self.name} (Frozen)"
+        if self.has_variants():
+            return f"{self.name} ({self.Storage(self.storage).label})"
         return self.name
 
     @property
@@ -1162,7 +1266,7 @@ class OrderItem(models.Model):
         # Only populate snapshots if they're empty (fallback for non-form saves)
         if self.product:
             if not self.item_name:
-                self.item_name = self.product.name
+                self.item_name = self.product.display_name
             if self.item_price is None:
                 self.item_price = self.product.price
 

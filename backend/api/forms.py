@@ -477,7 +477,7 @@ class OrderItemInlineForm(forms.ModelForm):
         if instance.product:
             if not instance.pk:
                 # New order item - populate snapshots from product
-                instance.item_name = instance.product.name
+                instance.item_name = instance.product.display_name
                 instance.item_price = instance.product.price
             else:
                 # Existing order item - check if product was changed
@@ -488,11 +488,11 @@ class OrderItemInlineForm(forms.ModelForm):
                     
                     # Only update snapshots if product_id actually changed in the form
                     if original_product_id != new_product_id:
-                        instance.item_name = instance.product.name
+                        instance.item_name = instance.product.display_name
                         instance.item_price = instance.product.price
                 except OrderItem.DoesNotExist:
                     # Shouldn't happen, but handle gracefully
-                    instance.item_name = instance.product.name
+                    instance.item_name = instance.product.display_name
                     instance.item_price = instance.product.price
         
         if commit:
@@ -718,4 +718,4 @@ class CategoryGroupAdminForm(SingleImageModelForm):
 
     class Meta:
         model = CategoryGroup
-        fields = ["name", "description", "image_url", "categories"]
+        fields = ["name", "description", "storage_filter", "image_url", "categories"]

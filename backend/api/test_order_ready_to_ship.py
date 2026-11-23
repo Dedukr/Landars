@@ -5,16 +5,15 @@ from django.contrib.admin.sites import site
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.exceptions import ValidationError
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, TestCase
 
 from api.admin import OrderAdmin, mark_orders_ready_to_ship
-from api.models import CategoryGroup, Order, OrderItem, Product, ProductCategory
+from api.models import Order, OrderItem, Product, ProductCategory
 from api.services.order_ready_to_ship import validate_ready_to_ship
 
 User = get_user_model()
 
 
-@override_settings(POST_DELIVERY_CATEGORY_GROUP_ID=99)
 class ReadyToShipPostDeliveryValidationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -23,12 +22,10 @@ class ReadyToShipPostDeliveryValidationTests(TestCase):
         )
         cls.post_category = ProductCategory.objects.create(name="Post sausages")
         cls.other_category = ProductCategory.objects.create(name="Fresh meat")
-        cls.post_group = CategoryGroup.objects.create(pk=99, name="Post delivery")
-        cls.post_group.categories.add(cls.post_category)
-
         cls.post_product = Product.objects.create(
             name="Smoked Sausage",
             base_price=Decimal("10.00"),
+            ships_by_post=True,
         )
         cls.post_product.categories.add(cls.post_category)
 

@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getPrimaryProductImageUrl } from "@/lib/productImageUrl";
 import { getAuthUrl } from "@/utils/authHelpers";
+import StorageBadge from "@/components/product/StorageBadge";
 
 interface Product {
   id: number;
@@ -18,6 +19,8 @@ interface Product {
   primary_image?: string | null;
   description?: string;
   categories?: string[];
+  storage?: string;
+  storage_label?: string;
 }
 
 interface CartItemCardProps {
@@ -127,14 +130,17 @@ const CartItemCard = memo<CartItemCardProps>(
                 >
                   {product.name || "Product"}
                 </Link>
-                {product.categories && product.categories.length > 0 && (
-                  <p
-                    className="text-xs mt-0.5"
-                    style={{ color: "var(--muted-foreground)" }}
-                  >
-                    {product.categories[0]}
-                  </p>
-                )}
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <StorageBadge storage={product.storage} label={product.storage_label} />
+                  {product.categories && product.categories.length > 0 && (
+                    <span
+                      className="text-xs"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
+                      {product.categories[0]}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="text-right shrink-0 ml-2">

@@ -60,6 +60,7 @@ export default function ProductPreviewSection({
         limit: String(limit),
         offset: String(offset),
         sort,
+        collapse_variants: "1",
       }).toString()
     );
     fetch(`/api/products/?${qs}`)
