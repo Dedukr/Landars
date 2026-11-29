@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { memo, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,7 +33,15 @@ export interface Review {
 }
 
 interface ProductReviewBlockProps {
+  /** The version being viewed; a new review is attached to it. */
   productId: number;
+  /**
+   * Identifies the list of reviews shown. Reviews belong to the whole card (every
+   * filling / size / frozen / ready version), so the page passes the card's id and the
+   * list is not reloaded when the visitor only moves to another version of it.
+   * Defaults to ``productId``.
+   */
+  reviewsKey?: string | number;
 }
 
 const STAR_COLOR = "#f59e0b"; // amber-500
@@ -90,7 +98,7 @@ function getInitials(name: string): string {
     .toUpperCase() || "?";
 }
 
-export default function ProductReviewBlock({ productId }: ProductReviewBlockProps) {
+function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();
@@ -103,24 +111,33 @@ export default function ProductReviewBlock({ productId }: ProductReviewBlockProp
   const [formComment, setFormComment] = useState("");
   const [photos, setPhotos] = useState<ReviewPhotoDraft[]>([]);
 
+  const productIdRef = useRef(productId);
+  useEffect(() => {
+    productIdRef.current = productId;
+  }, [productId]);
+
+  const listKey = reviewsKey ?? productId;
+
   const fetchReviews = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
-      const data = await fetch(`/api/products/${productId}/reviews/`, { credentials: "include" }).then((r) =>
-        r.ok ? r.json() : []
-      );
+      const data = await fetch(`/api/products/${productIdRef.current}/reviews/`, {
+        credentials: "include",
+      }).then((r) => (r.ok ? r.json() : []));
       setReviews(Array.isArray(data) ? data : []);
     } catch {
       setReviews([]);
     } finally {
       setLoading(false);
     }
-  }, [productId]);
+  }, []);
 
+  // Only a different card needs its list (and the spinner); moving between versions
+  // of one card keeps the reviews on screen untouched.
   useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
+    setLoading(true);
+    void fetchReviews();
+  }, [listKey, fetchReviews]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -454,3 +471,5 @@ export default function ProductReviewBlock({ productId }: ProductReviewBlockProp
     </section>
   );
 }
+
+export default memo(ProductReviewBlock);

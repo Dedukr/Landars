@@ -10,13 +10,14 @@ from api.models import Product, ProductCategory, ProductImage
 def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
     """
     Number of storefront **cards** per category: products on the same card (fillings,
-    sizes, frozen / ready versions of one dish) count once.
+    sizes, frozen / ready versions of one dish) count once. Only active products count,
+    so a shelf's number always matches what its listing shows.
     """
     if not category_ids:
         return {}
     cards: dict[int, set[tuple[str, int]]] = {cid: set() for cid in category_ids}
     rows = (
-        Product.objects.filter(categories__id__in=category_ids)
+        Product.objects.filter(categories__id__in=category_ids, active=True)
         .values_list("categories__id", "id", "family_id")
         .distinct()
     )

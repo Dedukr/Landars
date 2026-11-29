@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Package } from "lucide-react";
 
 interface ProductImageGalleryProps {
@@ -9,10 +9,13 @@ interface ProductImageGalleryProps {
   productName: string;
 }
 
-export default function ProductImageGallery({
+function ProductImageGallery({
   imageUrls,
   productName,
 }: ProductImageGalleryProps) {
+  // The gallery stays mounted when the page moves to another version of the same
+  // card; only the photos inside it are replaced (keyed by this signature).
+  const signature = imageUrls.join("\n");
   const [selected, setSelected] = useState(0);
   const safeIndex = imageUrls.length ? Math.min(selected, imageUrls.length - 1) : 0;
   const mainSrc = imageUrls[safeIndex];
@@ -53,6 +56,10 @@ export default function ProductImageGallery({
     };
   }, []);
 
+  useEffect(() => {
+    setSelected(0);
+  }, [signature]);
+
   if (imageUrls.length === 0) {
     return (
       <div
@@ -86,10 +93,11 @@ export default function ProductImageGallery({
           }}
         >
           <Image
+            key={signature}
             src={mainSrc}
             alt={productName}
             fill
-            className="object-cover"
+            className="object-cover animate-swap-in"
             sizes="(max-width: 1024px) 100vw, 50vw"
             priority
           />
@@ -109,9 +117,10 @@ export default function ProductImageGallery({
         }}
       >
         <div
+          key={signature}
           ref={scrollRef}
           onScroll={onScroll}
-          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-thin"
+          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-thin animate-swap-in"
           style={{ WebkitOverflowScrolling: "touch" }}
           role="region"
           aria-roledescription="carousel"
@@ -179,7 +188,8 @@ export default function ProductImageGallery({
       </div>
 
       <div
-        className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-thin -mx-1 px-1"
+        key={signature}
+        className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-thin -mx-1 px-1 animate-swap-in"
         role="tablist"
         aria-label="Product images"
       >
@@ -209,3 +219,5 @@ export default function ProductImageGallery({
     </div>
   );
 }
+
+export default memo(ProductImageGallery);

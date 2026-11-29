@@ -8,29 +8,15 @@ import {
   buildShopCarouselCategories,
   type HomeDisplayCategory,
 } from "@/lib/prepareHomeDisplayCategories";
-import {
-  CATEGORY_FETCH_TIMEOUT_MS,
-  fetchWithTimeout,
-} from "@/utils/fetchWithTimeout";
+import { fetchCategories } from "@/lib/fetchCategories";
 
 export default function CategoryGrid() {
   const [categories, setCategories] = useState<HomeDisplayCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      fetchWithTimeout(
-        "/api/categories/",
-        { headers: { Accept: "application/json" } },
-        CATEGORY_FETCH_TIMEOUT_MS
-      ).then((r) => {
-        if (!r.ok) throw new Error("Failed to fetch categories");
-        return r.json();
-      }),
-      fetchCategoryGroups(),
-    ])
-      .then(([data, groups]) => {
-        const list = Array.isArray(data) ? data : (data.results ?? []);
+    Promise.all([fetchCategories(), fetchCategoryGroups()])
+      .then(([list, groups]) => {
         setCategories(buildShopCarouselCategories(list, groups));
       })
       .catch(() => setCategories([]))

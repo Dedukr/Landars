@@ -5,6 +5,7 @@ import { ChevronRight, Package } from "lucide-react";
 import HomeProductCard from "./HomeProductCard";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import ShelfSection from "@/components/home/ShelfSection";
+import { fetchJsonCached } from "@/lib/jsonCache";
 
 interface Product {
   id: number;
@@ -63,17 +64,21 @@ export default function ProductPreviewSection({
         collapse_variants: "1",
       }).toString()
     );
-    fetch(`/api/products/?${qs}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("fetch failed");
-        return r.json();
-      })
-      .then((data: PaginatedResponse | Product[]) => {
+    const controller = new AbortController();
+    fetchJsonCached<PaginatedResponse | Product[]>(`/api/products/?${qs}`, {
+      signal: controller.signal,
+    })
+      .then((data) => {
         const results = Array.isArray(data) ? data : data.results ?? [];
         setProducts(results.slice(0, limit));
+        setLoading(false);
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setError(true);
+        setLoading(false);
+      });
+    return () => controller.abort();
   }, [limit, offset, sort]);
 
   if (hideWhenEmpty && !loading && !error && products.length === 0) {

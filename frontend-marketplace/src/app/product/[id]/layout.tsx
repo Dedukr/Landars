@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import type { ProductDetail } from "@/components/product/types";
 import { collectProductImageUrls } from "@/components/product/collectProductImageUrls";
-import { getServerApiOriginForProductFetch } from "@/lib/serverProductMetadataFetch";
+import { fetchProductForServer } from "@/lib/serverProduct";
 
 const SITE = "Landar's Food";
 
@@ -17,21 +16,6 @@ function isAbsoluteUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
 
-async function fetchProductForMetadata(id: string): Promise<ProductDetail | null> {
-  const origin = getServerApiOriginForProductFetch();
-  const url = `${origin}/api/products/${encodeURIComponent(id)}/`;
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 120 },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as ProductDetail;
-  } catch {
-    return null;
-  }
-}
-
 type LayoutProps = {
   children: ReactNode;
   params: Promise<{ id: string }>;
@@ -39,7 +23,7 @@ type LayoutProps = {
 
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params;
-  const product = await fetchProductForMetadata(id);
+  const { product } = await fetchProductForServer(id);
 
   if (!product?.name) {
     return {

@@ -130,6 +130,10 @@ def order_schedule_sales_on_status_change(sender, instance, **kwargs):
 @receiver(post_delete, sender=ProductImage, dispatch_uid="api.product_image_delete_cache_invalidate")
 def product_invalidate_list_cache(sender, instance, **kwargs):
     invalidate_product_list_caches()
+    if sender is Product:
+        # Shelf and section counts ("Salads 13") come from the category lists, which are
+        # cached for an hour: a product switched on or off must show up in them too.
+        invalidate_category_list_caches()
 
 
 @receiver(pre_delete, sender=ReviewImage, dispatch_uid="api.review_image_r2_delete")
@@ -214,6 +218,18 @@ def product_adopt_family_categories(sender, instance, **kwargs):
 
     sync_product_promo(instance)
     if sync_product_categories(instance):
+        invalidate_category_list_caches()
+
+
+@receiver(
+    m2m_changed,
+    sender=Product.categories.through,
+    dispatch_uid="api.product_categories_cache_clear",
+)
+def product_categories_invalidate_caches(sender, instance, action, **kwargs):
+    """Shelf membership shows in every listing, search and card: refresh them."""
+    if action in ("post_add", "post_remove", "post_clear"):
+        invalidate_product_list_caches()
         invalidate_category_list_caches()
 
 

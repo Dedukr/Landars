@@ -29,6 +29,17 @@ http {
     reset_timedout_connection on;
     client_max_body_size      10m;
 
+    # Compress text responses (catalogue JSON compresses ~8x, which is most of the
+    # bytes on the shop and product pages). Next.js already gzips its own assets and
+    # nginx leaves anything that arrives with a Content-Encoding alone. Auth and
+    # payment endpoints opt out below (https-app.conf).
+    gzip              on;
+    gzip_comp_level   5;
+    gzip_min_length   1024;
+    gzip_proxied      any;
+    gzip_vary         on;
+    gzip_types        application/json application/javascript text/css text/plain image/svg+xml;
+
     # Docker embedded DNS: re-resolve backend/frontend after container recreate.
     resolver 127.0.0.11 valid=10s ipv6=off;
 

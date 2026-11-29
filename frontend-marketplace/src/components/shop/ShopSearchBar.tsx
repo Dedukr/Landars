@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState, useRef, useId, useCallback } from "react";
+import React, { useState, useRef, useId, useCallback, useEffect } from "react";
 import { Search, X } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { cn } from "@/lib/utils";
+import { fetchJsonCached } from "@/lib/jsonCache";
 
 interface ProductSearchResponse {
-  results: Array<{ id: number; name: string }>;
+  results: Array<{ id: number; name: string; family?: { name: string } | null }>;
 }
+
+const SUGGESTION_DEBOUNCE_MS = 180;
 
 interface ShopSearchBarProps {
   search: string;
@@ -30,6 +33,15 @@ export function ShopSearchBar({
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const suggestionPickRef = useRef(false);
   const fetchSeqRef = useRef(0);
+  const suggestionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingSuggestions = useCallback(() => {
+    if (suggestionTimerRef.current) clearTimeout(suggestionTimerRef.current);
+    suggestionTimerRef.current = null;
+    fetchSeqRef.current += 1;
+  }, []);
+
+  useEffect(() => cancelPendingSuggestions, [cancelPendingSuggestions]);
 
   const closeSuggestions = useCallback(() => {
     setShowSuggestions(false);
@@ -38,6 +50,7 @@ export function ShopSearchBar({
 
   const applySuggestionAndSearch = useCallback(
     (s: string) => {
+      cancelPendingSuggestions();
       setSearch(s);
       setSuggestions([]);
       closeSuggestions();
@@ -45,24 +58,28 @@ export function ShopSearchBar({
         window.dispatchEvent(new CustomEvent("product-search", { detail: s }));
       }
     },
-    [setSearch, closeSuggestions]
+    [setSearch, closeSuggestions, cancelPendingSuggestions]
   );
 
-  async function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
     setSearch(value);
+    cancelPendingSuggestions();
+    const seq = fetchSeqRef.current;
+
     const isMobileViewport =
       typeof window !== "undefined" &&
       window.matchMedia("(max-width: 767px)").matches;
 
-    if (isMobileViewport) {
+    if (isMobileViewport || value.length <= 1) {
       setSuggestions([]);
       closeSuggestions();
       return;
     }
 
-    if (value.length > 1) {
-      const seq = ++fetchSeqRef.current;
+    // One request per pause in typing, not per keystroke; answers already seen (typing
+    // and deleting back and forth) come from the shared cache.
+    suggestionTimerRef.current = setTimeout(async () => {
       const qs = scopeProductsQueryString(
         new URLSearchParams({
           search: value,
@@ -72,20 +89,21 @@ export function ShopSearchBar({
           collapse_variants: "1",
         }).toString()
       );
-      const res = await fetch(`/api/products/?${qs}`);
-      if (seq !== fetchSeqRef.current) return;
-      if (res.ok) {
-        const data = (await res.json()) as ProductSearchResponse | Array<{ name: string }>;
+      try {
+        const data = await fetchJsonCached<ProductSearchResponse | ProductSearchResponse["results"]>(
+          `/api/products/?${qs}`
+        );
+        if (seq !== fetchSeqRef.current) return;
         const results = Array.isArray(data) ? data : data.results ?? [];
-        const names = results.map((p) => p.name);
+        // A card is named after its dish ("Pelmeni"), not after whichever filling is listed.
+        const names = [...new Set(results.map((p) => p.family?.name ?? p.name))];
         setSuggestions(names);
         setShowSuggestions(true);
         setActiveSuggestionIndex(names.length ? 0 : -1);
+      } catch {
+        /* suggestions are a convenience: stay silent on failure */
       }
-    } else {
-      setSuggestions([]);
-      closeSuggestions();
-    }
+    }, SUGGESTION_DEBOUNCE_MS);
   }
 
   function handleComboboxBlur(e: React.FocusEvent<HTMLDivElement>) {

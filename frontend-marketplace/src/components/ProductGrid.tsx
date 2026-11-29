@@ -6,6 +6,8 @@ import React, {
   useRef,
 } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import SignInPopup, { type SignInPopupVariant } from "./SignInPopup";
 import { Button } from "@/components/ui/Button";
 import { useInView } from "react-intersection-observer";
@@ -19,12 +21,18 @@ import {
   SHOP_INITIAL_SORT,
 } from "@/components/shop/shop-sort-options";
 import {
+  buildShopProductsQueryString,
   fetchShopProductsPage,
+  peekShopProductsPage,
   prefetchShopProductImages,
+  prefetchShopProductsPage,
   shopCategoryFilterIsEmpty,
   SHOP_PAGE_SIZE,
   type ShopCatalogProduct,
+  type ShopProductsPage,
+  type ShopProductsQuery,
 } from "@/lib/shopCatalogClient";
+import { shouldSkipPrefetch, whenIdle } from "@/lib/jsonCache";
 
 export type ShopListingMeta = {
   loading: boolean;
@@ -58,7 +66,10 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 
   const [products, setProducts] = useState<ShopCatalogProduct[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [listLoading, setListLoading] = useState(true);
+  // True while the first page of the *current* query is on its way. The previous
+  // query's cards stay on screen (dimmed) until it lands, so changing a filter swaps
+  // only the cards that differ instead of blanking the whole listing.
+  const [refreshing, setRefreshing] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState(search ?? "");
@@ -79,8 +90,40 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   }, []);
 
   const { user } = useAuth();
+  const { cart, addToCart, removeFromCart } = useCart();
+  const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const [signInPopupVariant, setSignInPopupVariant] =
     useState<SignInPopupVariant | null>(null);
+
+  // The basket and wishlist are read once here and handed to the tiles as shared lookups;
+  // each tile compares only its own product ids (see ``ShopProductTile``), so a change
+  // re-renders the tile it concerns instead of the whole listing. The action wrappers
+  // are stable and always call the latest context functions.
+  const quantityById = useMemo(
+    () => new Map(cart.map((item) => [item.productId, item.quantity] as const)),
+    [cart]
+  );
+  const wishlistIds = useMemo(() => new Set(wishlist), [wishlist]);
+  const actionsRef = useRef({ addToCart, removeFromCart, addToWishlist, removeFromWishlist });
+  useEffect(() => {
+    actionsRef.current = { addToCart, removeFromCart, addToWishlist, removeFromWishlist };
+  }, [addToCart, removeFromCart, addToWishlist, removeFromWishlist]);
+  const stableAddToCart = useCallback(
+    (id: number, quantity?: number) => actionsRef.current.addToCart(id, quantity),
+    []
+  );
+  const stableRemoveFromCart = useCallback(
+    (id: number) => actionsRef.current.removeFromCart(id),
+    []
+  );
+  const stableAddToWishlist = useCallback(
+    (id: number) => actionsRef.current.addToWishlist(id),
+    []
+  );
+  const stableRemoveFromWishlist = useCallback(
+    (id: number) => actionsRef.current.removeFromWishlist(id),
+    []
+  );
 
   const handleRequireSignIn = useCallback((variant: SignInPopupVariant) => {
     setSignInPopupVariant(variant);
@@ -102,77 +145,57 @@ const ProductGrid: React.FC<ProductGridProps> = ({
     [filters, categoryGroups]
   );
 
-  const listingQueryKey = useMemo(
-    () =>
-      JSON.stringify({
-        filters,
-        sort,
-        debouncedSearch,
-        categoryGroups,
-      }),
+  const firstPageQuery = useMemo<ShopProductsQuery>(
+    () => ({
+      filters,
+      sort,
+      search: debouncedSearch,
+      limit: SHOP_PAGE_SIZE,
+      offset: 0,
+      categoryGroups,
+    }),
     [filters, sort, debouncedSearch, categoryGroups]
   );
+
+  // What the API is actually asked for. Two filter states that resolve to the same
+  // request (for instance the category groups arriving after a ?category_group= link
+  // was already resolved) must not trigger a second fetch, so the effect below keys on
+  // this string rather than on the filter objects.
+  const queryKey = useMemo(
+    () => buildShopProductsQueryString(firstPageQuery),
+    [firstPageQuery]
+  );
+
+  const queryRef = useRef(firstPageQuery);
+  useEffect(() => {
+    queryRef.current = firstPageQuery;
+  }, [firstPageQuery]);
 
   useEffect(() => {
     productsLengthRef.current = products.length;
   }, [products.length]);
 
-  const loadPage = useCallback(
-    async (
-      offset: number,
-      options: { append: boolean; generation: number; signal?: AbortSignal }
-    ) => {
-      const page = await fetchShopProductsPage(
-        {
-          filters,
-          sort,
-          search: debouncedSearch,
-          limit: SHOP_PAGE_SIZE,
-          offset,
-          categoryGroups,
-        },
-        options.signal
-      );
-
-      if (options.generation !== fetchGenerationRef.current) return;
-
-      setTotalCount(page.count);
-      setProducts((prev) =>
-        options.append ? [...prev, ...page.results] : page.results
-      );
-      prefetchShopProductImages(page.results);
-    },
-    [filters, sort, debouncedSearch, categoryGroups]
-  );
-
-  useEffect(() => {
-    if (categoryFilterPending) return;
-
-    if (emptyCategoryFilter) {
-      invalidateListingFetch();
-      setProducts([]);
-      setTotalCount(0);
-      setListLoading(false);
-      setListError(null);
-      return;
-    }
-
-    const generation = invalidateListingFetch();
-    const controller = new AbortController();
-    listingAbortRef.current = controller;
-
-    setListLoading(true);
+  const showFirstPage = useCallback((page: ShopProductsPage) => {
+    setTotalCount(page.count);
+    setProducts(page.results);
     setListError(null);
+    setRefreshing(false);
+    prefetchShopProductImages(page.results);
+  }, []);
+
+  const clearListing = useCallback(() => {
     setProducts([]);
     setTotalCount(0);
+    setListError(null);
+    setRefreshing(false);
+  }, []);
 
-    void (async () => {
+  const loadFirstPage = useCallback(
+    async (query: ShopProductsQuery, generation: number, signal: AbortSignal) => {
       try {
-        await loadPage(0, {
-          append: false,
-          generation,
-          signal: controller.signal,
-        });
+        const page = await fetchShopProductsPage(query, signal);
+        if (generation !== fetchGenerationRef.current) return;
+        showFirstPage(page);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
         if (generation !== fetchGenerationRef.current) return;
@@ -180,12 +203,36 @@ const ProductGrid: React.FC<ProductGridProps> = ({
         setListError("Unable to load products.");
         setProducts([]);
         setTotalCount(0);
-      } finally {
-        if (generation === fetchGenerationRef.current) {
-          setListLoading(false);
-        }
+        setRefreshing(false);
       }
-    })();
+    },
+    [showFirstPage]
+  );
+
+  useEffect(() => {
+    if (categoryFilterPending) return;
+
+    const generation = invalidateListingFetch();
+
+    if (emptyCategoryFilter) {
+      clearListing();
+      return;
+    }
+
+    const query = queryRef.current;
+
+    // Seen a moment ago (or prefetched): swap in the same frame, no loading state.
+    const cachedPage = peekShopProductsPage(query);
+    if (cachedPage) {
+      showFirstPage(cachedPage);
+      return;
+    }
+
+    const controller = new AbortController();
+    listingAbortRef.current = controller;
+    setRefreshing(true);
+    setListError(null);
+    void loadFirstPage(query, generation, controller.signal);
 
     return () => {
       controller.abort();
@@ -194,17 +241,32 @@ const ProductGrid: React.FC<ProductGridProps> = ({
       }
     };
   }, [
-    listingQueryKey,
+    queryKey,
     categoryFilterPending,
     emptyCategoryFilter,
-    loadPage,
     invalidateListingFetch,
+    clearListing,
+    showFirstPage,
+    loadFirstPage,
   ]);
+
+  const loadMorePage = useCallback(
+    async (offset: number, generation: number, signal: AbortSignal) => {
+      const page = await fetchShopProductsPage(
+        { ...queryRef.current, offset },
+        signal
+      );
+      if (generation !== fetchGenerationRef.current) return;
+      setTotalCount(page.count);
+      setProducts((prev) => [...prev, ...page.results]);
+    },
+    []
+  );
 
   const hasMoreRemote = products.length < totalCount;
 
   const loadMore = useCallback(async () => {
-    if (listLoading || loadingMore || !hasMoreRemote || emptyCategoryFilter) {
+    if (refreshing || loadingMore || !hasMoreRemote || emptyCategoryFilter) {
       return;
     }
 
@@ -217,11 +279,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 
     setLoadingMore(true);
     try {
-      await loadPage(offset, {
-        append: true,
-        generation,
-        signal: controller.signal,
-      });
+      await loadMorePage(offset, generation, controller.signal);
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
       if (generation !== fetchGenerationRef.current) return;
@@ -234,13 +292,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
         setLoadingMore(false);
       }
     }
-  }, [
-    listLoading,
-    loadingMore,
-    hasMoreRemote,
-    emptyCategoryFilter,
-    loadPage,
-  ]);
+  }, [refreshing, loadingMore, hasMoreRemote, emptyCategoryFilter, loadMorePage]);
 
   const { ref: loadMoreRef, inView } = useInView({
     threshold: 0.1,
@@ -249,51 +301,39 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   });
 
   useEffect(() => {
-    if (inView && hasMoreRemote && !listLoading && !loadingMore) {
+    if (inView && hasMoreRemote && !refreshing && !loadingMore) {
       void loadMore();
     }
-  }, [inView, hasMoreRemote, listLoading, loadingMore, loadMore]);
+  }, [inView, hasMoreRemote, refreshing, loadingMore, loadMore]);
+
+  // The next page is fetched while the visitor is still reading the first one, so
+  // scrolling to the end of the grid finds it already in the cache.
+  useEffect(() => {
+    if (!hasMoreRemote || refreshing || loadingMore || shouldSkipPrefetch()) return;
+    return whenIdle(() =>
+      prefetchShopProductsPage({ ...queryRef.current, offset: productsLengthRef.current })
+    );
+  }, [hasMoreRemote, refreshing, loadingMore, products.length]);
 
   const retry = useCallback(() => {
     const generation = invalidateListingFetch();
 
     if (emptyCategoryFilter) {
-      setProducts([]);
-      setTotalCount(0);
-      setListLoading(false);
-      setListError(null);
+      clearListing();
       return;
     }
 
     const controller = new AbortController();
     listingAbortRef.current = controller;
-
-    setListLoading(true);
+    setRefreshing(true);
     setListError(null);
-    setProducts([]);
-    setTotalCount(0);
+    void loadFirstPage(queryRef.current, generation, controller.signal);
+  }, [emptyCategoryFilter, clearListing, loadFirstPage, invalidateListingFetch]);
 
-    void (async () => {
-      try {
-        await loadPage(0, {
-          append: false,
-          generation,
-          signal: controller.signal,
-        });
-      } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
-        if (generation !== fetchGenerationRef.current) return;
-        console.error("Error loading shop products:", err);
-        setListError("Unable to load products.");
-      } finally {
-        if (generation === fetchGenerationRef.current) {
-          setListLoading(false);
-        }
-      }
-    })();
-  }, [emptyCategoryFilter, loadPage, invalidateListingFetch]);
-
-  const isBlockingLoad = listLoading || categoryFilterPending;
+  const isBlockingLoad = refreshing || categoryFilterPending;
+  // Cards of the previous query stay up (dimmed) while the new first page loads.
+  const showSkeleton = isBlockingLoad && products.length === 0;
+  const isUpdating = isBlockingLoad && products.length > 0;
   const showBlockingError = Boolean(listError && !isBlockingLoad);
   const showEmpty = !isBlockingLoad && !showBlockingError && totalCount === 0;
 
@@ -325,9 +365,9 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   }
 
   return (
-    <section aria-label="Product catalogue">
+    <section aria-label="Product catalogue" aria-busy={isBlockingLoad}>
       <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-sm tabular-nums">
-        <p style={{ color: "var(--muted-foreground)" }}>
+        <p style={{ color: "var(--muted-foreground)" }} role="status" aria-live="polite">
           {isBlockingLoad ? (
             <span className="inline-flex items-center gap-2">
               <span
@@ -338,7 +378,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                 }}
                 aria-hidden
               />
-              Loading products…
+              {isUpdating ? "Updating…" : "Loading products…"}
             </span>
           ) : showBlockingError ? (
             <span style={{ color: "var(--destructive)" }}>Something went wrong.</span>
@@ -371,8 +411,13 @@ const ProductGrid: React.FC<ProductGridProps> = ({
       )}
 
       {!showBlockingError && (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-          {isBlockingLoad
+        <div
+          className={[
+            "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 transition-opacity duration-200",
+            isUpdating ? "opacity-50" : "opacity-100",
+          ].join(" ")}
+        >
+          {showSkeleton
             ? Array.from({ length: SKELETON_COUNT }).map((_, i) => (
                 <ShopProductCardSkeleton key={i} />
               ))
@@ -382,6 +427,12 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                   product={product}
                   user={user}
                   onRequireSignIn={handleRequireSignIn}
+                  quantityById={quantityById}
+                  wishlistIds={wishlistIds}
+                  addToCart={stableAddToCart}
+                  removeFromCart={stableRemoveFromCart}
+                  addToWishlist={stableAddToWishlist}
+                  removeFromWishlist={stableRemoveFromWishlist}
                 />
               ))}
         </div>
@@ -408,7 +459,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
         </div>
       )}
 
-      {!hasMoreRemote && products.length > 0 && !showBlockingError && (
+      {!hasMoreRemote && products.length > 0 && !showBlockingError && !isBlockingLoad && (
         <div className="flex justify-center py-8">
           <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
             You&apos;ve reached the end of the catalogue

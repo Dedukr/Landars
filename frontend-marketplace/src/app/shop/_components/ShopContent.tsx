@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import ProductGrid from "@/components/ProductGrid";
 import CategoryDisplayGrid from "@/components/categories/CategoryDisplayGrid";
 import { ShopShelfRow } from "@/components/shop/ShopShelfRow";
@@ -19,7 +19,6 @@ import {
   EMPTY_SHOP_FILTERS,
   SHOP_PRICE_MAX_UNLIMITED,
 } from "@/types/shop-filters";
-import { normalizeListResponse } from "@/components/shop/normalizeListResponse";
 import {
   parseShopCategoryParams,
   parseShopShipsByPostParam,
@@ -27,21 +26,28 @@ import {
   shopCategoryGroupIdFromParams,
   buildShopListingHref,
 } from "@/lib/parseShopCategoryParams";
-import { fetchCategoryGroups } from "@/lib/fetchCategoryGroups";
+import { fetchCategoryGroups, peekCategoryGroups } from "@/lib/fetchCategoryGroups";
+import { fetchCategories, peekCategories } from "@/lib/fetchCategories";
+import { replaceShopUrl } from "@/lib/shopUrl";
 import {
   buildShopCarouselCategories,
   buildShopFilterPanelCategories,
   type ApiCategory,
 } from "@/lib/prepareHomeDisplayCategories";
 import { prefetchCategoryImages } from "@/lib/shopCatalogClient";
-import {
-  CATEGORY_FETCH_TIMEOUT_MS,
-  fetchWithTimeout,
-} from "@/utils/fetchWithTimeout";
+
+// Typing in the search box re-renders ShopContent on every keystroke. These parts do not
+// depend on the text, so they are memoized and skipped while the visitor types.
+const MemoCategoryDisplayGrid = React.memo(CategoryDisplayGrid);
+const MemoShopShelfRow = React.memo(ShopShelfRow);
+const MemoShopDesktopFilterAside = React.memo(ShopDesktopFilterAside);
+
+function sameIds(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
 
 export default function ShopContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const initialSearchFromUrl = searchParams.get("q") ?? "";
   const urlParamsKey = searchParams.toString();
@@ -56,35 +62,32 @@ export default function ShopContent() {
   const [search, setSearch] = useState(initialSearchFromUrl);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  const [categories, setCategories] = useState<ShopCategoryRecord[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-  const previousSearchRef = useRef(search);
-
+  // Shelves and groups seen earlier in this tab are shown at once when the visitor
+  // comes back to the shop (no skeleton row, no repeat request).
+  const [categories, setCategories] = useState<ShopCategoryRecord[]>(
+    () => peekCategories() ?? []
+  );
   const [categoryGroups, setCategoryGroups] = useState<
     Awaited<ReturnType<typeof fetchCategoryGroups>>
-  >([]);
+  >(() => peekCategoryGroups() ?? []);
+  const [categoriesLoading, setCategoriesLoading] = useState(
+    () => peekCategories() === undefined || peekCategoryGroups() === undefined
+  );
+
+  const previousSearchRef = useRef(search);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadCategoryData() {
-      setCategoriesLoading(true);
       try {
-        const [categoriesRes, groups] = await Promise.all([
-          fetchWithTimeout(
-            "/api/categories/",
-            { headers: { Accept: "application/json" } },
-            CATEGORY_FETCH_TIMEOUT_MS
-          ),
+        const [categoryRecords, groups] = await Promise.all([
+          fetchCategories(),
           fetchCategoryGroups(),
         ]);
 
         if (cancelled) return;
-
-        if (!categoriesRes.ok) throw new Error("categories");
-        const categoriesData = await categoriesRes.json();
-        setCategories(normalizeListResponse<ShopCategoryRecord>(categoriesData));
+        setCategories(categoryRecords);
         setCategoryGroups(groups);
       } catch {
         if (!cancelled) {
@@ -143,12 +146,16 @@ export default function ShopContent() {
       }
 
       if (cancelled) return;
-      setFilters((prev) => ({
-        ...prev,
-        categories: categoryIds,
-        storage,
-        shipsByPost: parseShopShipsByPostParam(params),
-      }));
+      const shipsByPost = parseShopShipsByPostParam(params);
+      // Our own URL updates (below) echo back through the search params: keep the
+      // current state object when nothing differs so nothing downstream re-renders.
+      setFilters((prev) =>
+        sameIds(prev.categories, categoryIds) &&
+        prev.storage === storage &&
+        prev.shipsByPost === shipsByPost
+          ? prev
+          : { ...prev, categories: categoryIds, storage, shipsByPost }
+      );
       setSearch(searchFromUrl);
     }
 
@@ -171,7 +178,7 @@ export default function ShopContent() {
     function handleClearFilters() {
       setFilters(EMPTY_SHOP_FILTERS);
       setSearch("");
-      router.replace("/shop/", { scroll: false });
+      replaceShopUrl("/shop/");
     }
 
     window.addEventListener(
@@ -190,7 +197,7 @@ export default function ShopContent() {
         handleClearFilters as EventListener
       );
     };
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     const prev = previousSearchRef.current;
@@ -212,21 +219,32 @@ export default function ShopContent() {
     filters.inStock ||
     search.length > 0;
 
+  // The handler reads the latest search / filters through a ref so its identity never
+  // changes: otherwise every keystroke would give the memoized sections a new prop.
+  const urlContextRef = useRef({ search, storage: filters.storage, shipsByPost: filters.shipsByPost });
+  useEffect(() => {
+    urlContextRef.current = {
+      search,
+      storage: filters.storage,
+      shipsByPost: filters.shipsByPost,
+    };
+  }, [search, filters.storage, filters.shipsByPost]);
+
   const handleCategorySelect = useCallback(
     (categoryIds: number[], categoryGroupId?: number) => {
       setFilters((prev) => ({ ...prev, categories: categoryIds }));
-      router.replace(
+      const { search: q, storage, shipsByPost } = urlContextRef.current;
+      replaceShopUrl(
         buildShopListingHref({
           categoryIds: categoryGroupId ? undefined : categoryIds,
           categoryGroupId,
-          storage: filters.storage,
-          shipsByPost: filters.shipsByPost,
-          q: search || undefined,
-        }),
-        { scroll: false }
+          storage,
+          shipsByPost,
+          q: q || undefined,
+        })
       );
     },
-    [router, search, filters.storage, filters.shipsByPost]
+    []
   );
 
   /** "Frozen" shortcut tile: toggle the storage filter, keeping other filters. */
@@ -243,8 +261,8 @@ export default function ShopContent() {
   const resetAll = useCallback(() => {
     setFilters(EMPTY_SHOP_FILTERS);
     setSearch("");
-    router.replace("/shop/", { scroll: false });
-  }, [router]);
+    replaceShopUrl("/shop/");
+  }, []);
 
   return (
     <div className="min-h-screen pb-16 sm:pb-10" style={{ background: "var(--background)" }}>
@@ -279,7 +297,7 @@ export default function ShopContent() {
           }}
         >
           <div className="mb-6">
-            <CategoryDisplayGrid
+            <MemoCategoryDisplayGrid
               categories={displayCategories}
               loading={categoriesLoading}
               size="compact"
@@ -292,7 +310,7 @@ export default function ShopContent() {
             />
           </div>
 
-          <ShopShelfRow
+          <MemoShopShelfRow
             groups={categoryGroups}
             categories={categories}
             selectedIds={filters.categories}
@@ -308,7 +326,7 @@ export default function ShopContent() {
           />
 
           <div className="mt-4 flex flex-col md:flex-row md:items-start gap-8 lg:gap-10">
-            <ShopDesktopFilterAside
+            <MemoShopDesktopFilterAside
               filters={filters}
               setFilters={setFilters}
               categories={filterPanelCategories}

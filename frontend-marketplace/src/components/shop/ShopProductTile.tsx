@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
-import { useCart } from "@/contexts/CartContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { ShopProductCard } from "@/components/shop/ShopProductCard";
 import type { ShopCatalogProduct } from "@/lib/shopCatalogClient";
 import type { SignInPopupVariant } from "@/components/SignInPopup";
@@ -11,15 +9,33 @@ interface ShopProductTileProps {
   product: ShopCatalogProduct;
   user: { id: number } | null;
   onRequireSignIn: (variant: SignInPopupVariant) => void;
+  /** Basket quantity by product id. Shared by every tile; a tile reads only its own ids. */
+  quantityById: ReadonlyMap<number, number>;
+  /** Wishlisted product ids. Shared by every tile; a tile reads only its own ids. */
+  wishlistIds: ReadonlySet<number>;
+  /** Must be referentially stable: the grid passes wrappers around the latest context. */
+  addToCart: (productId: number, quantity?: number) => void;
+  removeFromCart: (productId: number) => void;
+  addToWishlist: (productId: number) => void;
+  removeFromWishlist: (productId: number) => void;
+}
+
+/** Every product id this tile can stand for (its listed version and the other versions). */
+function tileProductIds(product: ShopCatalogProduct): number[] {
+  return [product.id, ...(product.options?.map((o) => o.id) ?? [])];
 }
 
 function ShopProductTile({
   product,
   user,
   onRequireSignIn,
+  quantityById,
+  wishlistIds,
+  addToCart,
+  removeFromCart,
+  addToWishlist,
+  removeFromWishlist,
 }: ShopProductTileProps) {
-  const { cart, addToCart, removeFromCart } = useCart();
-  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
 
   // Card with several versions (filling / size / frozen / ready): start on one that is
   // already in the basket, else on the version the API listed first.
@@ -27,12 +43,12 @@ function ShopProductTile({
   const [pickedId, setPickedId] = useState<number | null>(null);
   const selectedId = useMemo(() => {
     if (pickedId != null) return pickedId;
-    if (options && options.length > 1 && !cart.some((i) => i.productId === product.id)) {
-      const inCart = options.find((o) => cart.some((i) => i.productId === o.id));
+    if (options && options.length > 1 && !quantityById.has(product.id)) {
+      const inCart = options.find((o) => quantityById.has(o.id));
       if (inCart) return inCart.id;
     }
     return product.id;
-  }, [pickedId, options, cart, product.id]);
+  }, [pickedId, options, quantityById, product.id]);
 
   // The product the card currently stands for: every price, photo, badge, basket and
   // wishlist action below belongs to this exact version.
@@ -57,8 +73,8 @@ function ShopProductTile({
     };
   }, [selectedId, product, options]);
 
-  const cartItem = cart.find((item) => item.productId === shown.id);
-  const inWishlist = isInWishlist(shown.id);
+  const cartQuantity = quantityById.get(shown.id) ?? 0;
+  const inWishlist = wishlistIds.has(shown.id);
 
   const handleWishlistToggle = useCallback(() => {
     if (!user) {
@@ -96,7 +112,7 @@ function ShopProductTile({
     <ShopProductCard
       product={shown}
       user={user}
-      cartItemQuantity={cartItem?.quantity ?? 0}
+      cartItemQuantity={cartQuantity}
       inWishlist={inWishlist}
       onWishlistToggle={handleWishlistToggle}
       onAddToCart={handleAddToCart}
@@ -106,4 +122,32 @@ function ShopProductTile({
   );
 }
 
-export default React.memo(ShopProductTile);
+/**
+ * Re-render only when something this tile shows changed. The basket and wishlist are
+ * shared by all tiles, so with a plain ``memo`` adding one item to the basket would
+ * re-render every card of the listing; here only the tile whose versions are affected
+ * (and a tile whose default version depends on the basket) does.
+ */
+function tilePropsEqual(prev: ShopProductTileProps, next: ShopProductTileProps): boolean {
+  if (
+    prev.product !== next.product ||
+    prev.user !== next.user ||
+    prev.onRequireSignIn !== next.onRequireSignIn ||
+    prev.addToCart !== next.addToCart ||
+    prev.removeFromCart !== next.removeFromCart ||
+    prev.addToWishlist !== next.addToWishlist ||
+    prev.removeFromWishlist !== next.removeFromWishlist
+  ) {
+    return false;
+  }
+  if (prev.quantityById === next.quantityById && prev.wishlistIds === next.wishlistIds) {
+    return true;
+  }
+  return tileProductIds(next.product).every(
+    (id) =>
+      prev.quantityById.get(id) === next.quantityById.get(id) &&
+      prev.wishlistIds.has(id) === next.wishlistIds.has(id)
+  );
+}
+
+export default React.memo(ShopProductTile, tilePropsEqual);

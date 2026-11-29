@@ -270,6 +270,52 @@ def _get_verified_purchase(user, product) -> bool:
     ).exists()
 
 
+def verified_review_ids(reviews) -> set[int]:
+    """
+    Ids of ``reviews`` whose author bought the reviewed dish (any version on its card,
+    or an order line with the same name) in a paid order — in a constant number of
+    queries, where :func:`_get_verified_purchase` costs two per review.
+    """
+    rows = [r for r in reviews if r.user_id and r.product_id and r.product is not None]
+    if not rows:
+        return set()
+
+    family_ids = {r.product.family_id for r in rows if r.product.family_id}
+    members: dict[int, set[int]] = {}
+    if family_ids:
+        for pid, fid in Product.objects.filter(family_id__in=family_ids).values_list(
+            "id", "family_id"
+        ):
+            members.setdefault(fid, set()).add(pid)
+
+    def card_ids(product) -> set[int]:
+        return members.get(product.family_id, {product.id}) if product.family_id else {product.id}
+
+    wanted_products = {pid for r in rows for pid in card_ids(r.product)}
+    wanted_names = {r.product.name for r in rows}
+    lines = OrderItem.objects.filter(
+        order__customer_id__in={r.user_id for r in rows},
+        order__status__in=SOLD_ORDER_STATUSES,
+    ).filter(Q(product_id__in=wanted_products) | Q(item_name__in=wanted_names))
+
+    bought: dict[int, set[int]] = {}
+    named: dict[int, set[str]] = {}
+    for user_id, product_id, item_name in lines.values_list(
+        "order__customer_id", "product_id", "item_name"
+    ):
+        if product_id:
+            bought.setdefault(user_id, set()).add(product_id)
+        if item_name:
+            named.setdefault(user_id, set()).add(item_name)
+
+    return {
+        r.id
+        for r in rows
+        if bought.get(r.user_id, set()) & card_ids(r.product)
+        or r.product.name in named.get(r.user_id, set())
+    }
+
+
 # ── Public display serializer ──────────────────────────────────────────────
 
 class ReviewPublicSerializer(serializers.ModelSerializer):
@@ -335,6 +381,11 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
         return " · ".join(part for part in parts if part)
 
     def get_is_verified_purchase(self, obj):
+        # List views pass the whole page's answer in ``context["verified_review_ids"]``
+        # (see ``verified_review_ids``); a lone review falls back to a direct lookup.
+        verified = self.context.get("verified_review_ids")
+        if verified is not None:
+            return obj.id in verified
         return _get_verified_purchase(getattr(obj, "user", None), getattr(obj, "product", None))
 
     class Meta:
@@ -605,9 +656,13 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
         ]
 
     def _card(self, obj) -> dict:
-        from api.services.product_families import options_for_product
+        # ``family`` and ``options`` both read the card; build it once per product.
+        memo = self.__dict__.setdefault("_card_memo", {})
+        if obj.pk not in memo:
+            from api.services.product_families import options_for_product
 
-        return options_for_product(obj)
+            memo[obj.pk] = options_for_product(obj)
+        return memo[obj.pk]
 
     def get_family(self, obj):
         """Card info when this product shares its page with other versions, else null."""

@@ -1,4 +1,5 @@
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { fetchJsonCached, HttpStatusError, peekJson, prefetchJson } from "@/lib/jsonCache";
 import type { ShopListingFilters } from "@/types/shop-filters";
 import { SHOP_PRICE_MAX_UNLIMITED } from "@/types/shop-filters";
 import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
@@ -154,40 +155,66 @@ export function buildShopProductsQueryString({
   return scopeProductsQueryString(params.toString());
 }
 
+function shopProductsUrl(query: ShopProductsQuery): string {
+  return `/api/products/?${buildShopProductsQueryString(query)}`;
+}
+
+function toPage(data: PaginatedProductsResponse, offset: number): ShopProductsPage {
+  const results = data.results ?? [];
+  const count = typeof data.count === "number" ? data.count : results.length;
+  return { results, count, hasMore: offset + results.length < count };
+}
+
+/**
+ * A page this visitor loaded a moment ago, available synchronously. Lets the listing
+ * swap to a filter it has already shown (or one that was prefetched) in the same frame.
+ */
+export function peekShopProductsPage(query: ShopProductsQuery): ShopProductsPage | null {
+  const data = peekJson<PaginatedProductsResponse>(shopProductsUrl(query));
+  return data ? toPage(data, query.offset) : null;
+}
+
+/** Warm the cache for a page the visitor is likely to ask for next. */
+export function prefetchShopProductsPage(query: ShopProductsQuery): void {
+  prefetchJson(shopProductsUrl(query));
+}
+
 /** Fetch one page of products from the API (server-side filter, sort, pagination). */
 export async function fetchShopProductsPage(
   query: ShopProductsQuery,
   signal?: AbortSignal
 ): Promise<ShopProductsPage> {
-  const qs = buildShopProductsQueryString(query);
-
-  const res = await fetch(`/api/products/?${qs}`, {
-    headers: { Accept: "application/json" },
-    signal,
-  });
-
-  if (!res.ok) {
-    throw new Error(`Failed to load products (${res.status})`);
+  try {
+    const data = await fetchJsonCached<PaginatedProductsResponse>(shopProductsUrl(query), {
+      signal,
+    });
+    return toPage(data, query.offset);
+  } catch (err) {
+    if (err instanceof HttpStatusError) {
+      throw new Error(`Failed to load products (${err.status})`);
+    }
+    throw err;
   }
-
-  const data = (await res.json()) as PaginatedProductsResponse;
-  const results = data.results ?? [];
-  const count = typeof data.count === "number" ? data.count : results.length;
-
-  return {
-    results,
-    count,
-    hasMore: query.offset + results.length < count,
-  };
 }
 
 /** Warm the browser image cache for visible thumbnails (once per URL). */
 const prefetchedImageUrls = new Set<string>();
 
-export function prefetchShopProductImages(products: ShopCatalogProduct[]): void {
+/**
+ * Photos are full-size originals (up to a few MB each), so only the first screenful is
+ * fetched ahead of time; everything below it is left to the cards' own lazy loading,
+ * which fetches a photo when it is about to scroll into view. Fetching all fifty
+ * photos of a page up front used to cost tens of megabytes before the visitor scrolled.
+ */
+export const SHOP_IMAGE_PREFETCH_COUNT = 8;
+
+export function prefetchShopProductImages(
+  products: ShopCatalogProduct[],
+  limit: number = SHOP_IMAGE_PREFETCH_COUNT
+): void {
   if (typeof window === "undefined") return;
 
-  for (const product of products) {
+  for (const product of products.slice(0, limit)) {
     const main = mainImageUrl(product);
     if (!main || prefetchedImageUrls.has(main)) continue;
 

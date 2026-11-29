@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { fetchJsonCached } from "@/lib/jsonCache";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Package, ShoppingBag } from "lucide-react";
@@ -27,7 +28,10 @@ interface Product {
 }
 
 interface ProductRecommendationsProps {
-  excludeProducts: Product[];
+  /** Products to leave out (their whole card is left out too). */
+  excludeProducts?: Product[];
+  /** Same as ``excludeProducts`` when only the ids are at hand. */
+  excludeIds?: number[];
   /** Max items shown; capped at 4 for this block. */
   limit?: number;
   title?: string;
@@ -55,8 +59,21 @@ function isOutOfStock(p: Product): boolean {
   return typeof p.stock_quantity === "number" && p.stock_quantity <= 0;
 }
 
+/** How many best-selling cards the suggestions are drawn from. */
+const RECOMMENDATION_POOL = 24;
+
+function pickRandom<T>(pool: T[], count: number): T[] {
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
+
 const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   excludeProducts = [],
+  excludeIds,
   limit = 4,
   title = "You might also like",
   subtitle = "Hand-picked suggestions from our catalogue.",
@@ -66,122 +83,56 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
 }) => {
   const itemCount = useMemo(() => Math.min(Math.max(limit, 1), 4), [limit]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
   const [showCartSignInPopup, setShowCartSignInPopup] = useState(false);
-  const lastFetchParams = useRef<string>("");
-  const hasFetchedRef = useRef<boolean>(false);
-  const initialExcludeIdsRef = useRef<string>("");
 
-  const excludeIdsString = useMemo(() => {
-    const ids = excludeProducts.map((p) => p.id).sort((a, b) => a - b);
-    return ids.join(",");
-  }, [excludeProducts]);
+  // Suggestions are chosen once per mount, from what was excluded at that moment:
+  // adding something to the basket while looking at them must not reshuffle them.
+  const currentExclude = useMemo(() => {
+    const ids = excludeIds ?? excludeProducts.map((p) => p.id);
+    return [...new Set(ids)].sort((a, b) => a - b).join(",");
+  }, [excludeIds, excludeProducts]);
+  const excludeOnMount = useRef(currentExclude);
+  const exclude = excludeOnMount.current;
 
   useEffect(() => {
-    if (!hasFetchedRef.current && excludeIdsString) {
-      initialExcludeIdsRef.current = excludeIdsString;
-    }
-  }, [excludeIdsString]);
+    const controller = new AbortController();
+    setIsLoading(true);
 
-  const fetchRecommendations = useCallback(async () => {
-    try {
-      if (hasFetchedRef.current && products.length > 0) {
-        return;
-      }
+    // One small request for the best sellers (a card per dish, the excluded dishes and
+    // all their versions left out), then a random few of them: the old code walked the
+    // whole catalogue, up to 1,000 products, to show four.
+    const params = new URLSearchParams({
+      limit: String(RECOMMENDATION_POOL),
+      offset: "0",
+      sort: "sales_desc",
+      collapse_variants: "1",
+    });
+    if (exclude) params.set("exclude", exclude);
 
-      setIsLoading(true);
-
-      const excludeIdsToUse = initialExcludeIdsRef.current
-        ? initialExcludeIdsRef.current.split(",").map(Number)
-        : excludeProducts.map((p) => p.id);
-
-      const params = new URLSearchParams();
-      params.append("limit", "500");
-      if (excludeIdsToUse.length > 0) {
-        params.append("exclude", excludeIdsToUse.join(","));
-      }
-
-      const currentParams = params.toString();
-      if (lastFetchParams.current === currentParams && products.length > 0) {
+    fetchJsonCached<{ results?: Product[] } | Product[]>(
+      `/api/products/?${scopeProductsQueryString(params.toString())}`,
+      { signal: controller.signal }
+    )
+      .then((data) => {
+        const pool = (Array.isArray(data) ? data : data.results ?? []).filter(
+          (product) => !(exclude ? exclude.split(",").map(Number) : []).includes(product.id)
+        );
+        setProducts(pickRandom(pool, itemCount));
         setIsLoading(false);
-        return;
-      }
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.error("Error fetching recommendations:", error);
+        setProducts([]);
+        setIsLoading(false);
+      });
 
-      lastFetchParams.current = currentParams;
-
-      let allProducts: Product[] = [];
-      let offset = 0;
-      const pageSize = 500;
-      let hasMore = true;
-
-      while (hasMore && allProducts.length < 1000) {
-        const batchParams = new URLSearchParams();
-        batchParams.append("limit", pageSize.toString());
-        batchParams.append("offset", offset.toString());
-        // One card per frozen / ready-to-eat dish; excluded products drop their whole family.
-        batchParams.append("collapse_variants", "1");
-        if (excludeIdsToUse.length > 0) {
-          batchParams.append("exclude", excludeIdsToUse.join(","));
-        }
-
-        const scopedParams = scopeProductsQueryString(batchParams.toString());
-        const response = await fetch(`/api/products/?${scopedParams}`);
-
-        if (response.ok) {
-          const data = await response.json();
-          const batchProducts = Array.isArray(data) ? data : data.results || [];
-
-          if (batchProducts.length === 0) {
-            hasMore = false;
-          } else {
-            allProducts = [...allProducts, ...batchProducts];
-            offset += pageSize;
-            if (batchProducts.length < pageSize) {
-              hasMore = false;
-            }
-          }
-        } else {
-          hasMore = false;
-        }
-      }
-
-      const filteredProducts = allProducts.filter(
-        (product: Product) => !excludeIdsToUse.includes(product.id)
-      );
-
-      const shuffledProducts = [...filteredProducts];
-      for (let pass = 0; pass < 5; pass++) {
-        for (let i = shuffledProducts.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffledProducts[i], shuffledProducts[j]] = [shuffledProducts[j], shuffledProducts[i]];
-        }
-      }
-
-      const selectedProducts: Product[] = [];
-      const availableIndices = shuffledProducts.map((_, index) => index);
-      const selectionCount = Math.min(itemCount, shuffledProducts.length);
-      for (let i = 0; i < selectionCount; i++) {
-        const randomIndex = Math.floor(Math.random() * availableIndices.length);
-        const productIndex = availableIndices.splice(randomIndex, 1)[0];
-        selectedProducts.push(shuffledProducts[productIndex]);
-      }
-
-      setProducts(selectedProducts);
-      hasFetchedRef.current = true;
-    } catch (error) {
-      console.error("Error fetching recommendations:", error);
-      setProducts([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [itemCount, excludeProducts, products.length]);
-
-  useEffect(() => {
-    fetchRecommendations();
-  }, [fetchRecommendations]);
+    return () => controller.abort();
+  }, [exclude, itemCount]);
 
   const handleAddToCart = useCallback(
     (productId: number) => {

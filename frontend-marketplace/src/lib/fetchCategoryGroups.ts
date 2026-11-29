@@ -43,6 +43,11 @@ async function fetchCategoryGroupsFromNetwork(): Promise<ApiCategoryGroup[]> {
   return groups;
 }
 
+/** Groups already loaded in this tab, or ``undefined`` (no request is made). */
+export function peekCategoryGroups(): ApiCategoryGroup[] | undefined {
+  return cached && isCacheFresh(cached) ? cached.data : undefined;
+}
+
 export async function fetchCategoryGroups(): Promise<ApiCategoryGroup[]> {
   if (cached && isCacheFresh(cached)) {
     return cached.data;

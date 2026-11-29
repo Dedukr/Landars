@@ -257,6 +257,27 @@ input[type="radio"] {
   animation: fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Content that was just swapped in place (another filling, another photo): opacity only,
+   so the surrounding layout never moves. */
+@keyframes swap-in {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-swap-in {
+  animation: swap-in 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-swap-in {
+    animation: none;
+  }
+}
+
 @keyframes fade-in-up {
   from {
     opacity: 0;

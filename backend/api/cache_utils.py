@@ -10,13 +10,16 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from django.core.cache import cache
+from django.http import HttpResponseNotModified
+from django.utils.cache import patch_cache_control
+from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
 PRODUCTS_CACHE_GEN_KEY = "products_list_gen"
-PRODUCTS_CACHE_VERSION = "v13"
+PRODUCTS_CACHE_VERSION = "v14"
 CATEGORIES_LIST_CACHE_KEY = "categories_list_v8"
 CATEGORY_GROUPS_LIST_CACHE_KEY = "category_groups_list_v4"
 
@@ -32,6 +35,11 @@ def products_list_cache_key(query_params) -> str:
     gen = get_products_cache_generation()
     query_hash = stable_query_hash(query_params)
     return f"products_{PRODUCTS_CACHE_VERSION}_{gen}_{query_hash}"
+
+
+def product_detail_cache_key(product_id: int | str) -> str:
+    gen = get_products_cache_generation()
+    return f"product_detail_{PRODUCTS_CACHE_VERSION}_{gen}_{int(product_id)}"
 
 
 def get_products_cache_generation() -> int:
@@ -112,3 +120,67 @@ def cache_get_or_compute(key: str, ttl: int, compute: Callable[[], T]) -> T:
             return cached
 
     return compute()
+
+
+# --- HTTP caching for public catalogue GETs ---------------------------------------------
+
+# Browsers may reuse a catalogue response for ``CATALOG_MAX_AGE`` seconds without asking,
+# then keep showing it for up to ``CATALOG_STALE_SECONDS`` more while revalidating in the
+# background, so moving around the shop (back button, a filter toggled twice, a product
+# opened twice) costs no request. A revalidation that finds nothing new is a bodyless 304.
+CATALOG_MAX_AGE = 30
+CATALOG_STALE_SECONDS = 300
+
+
+def catalog_etag(cache_key: str, ttl: int) -> str:
+    """
+    Validator for a cached catalogue payload.
+
+    Built from the cache key (which carries the products generation) plus a time bucket
+    as long as the server-side TTL, so a payload that was rebuilt after its TTL (sold
+    counters change without any product save) is never reported as unchanged.
+    """
+    bucket = int(time.time() // max(ttl, 1))
+    digest = hashlib.sha256(f"{cache_key}:{bucket}".encode()).hexdigest()[:20]
+    return f'W/"{digest}"'
+
+
+def _etag_matches(header: str | None, etag: str) -> bool:
+    if not header:
+        return False
+    return any(part.strip() == etag for part in header.split(","))
+
+
+def apply_catalog_cache_headers(response, etag: str | None = None):
+    patch_cache_control(
+        response,
+        public=True,
+        max_age=CATALOG_MAX_AGE,
+        stale_while_revalidate=CATALOG_STALE_SECONDS,
+    )
+    if etag:
+        response["ETag"] = etag
+    return response
+
+
+def cached_catalog_response(
+    request,
+    cache_key: str,
+    ttl: int,
+    compute: Callable[[], Any],
+):
+    """
+    Serve a public catalogue payload from the shared cache with HTTP validators.
+
+    ``compute`` returns the JSON-able payload, or ``None`` for "not found" (answered
+    with a 404 and never cached by the browser). A matching ``If-None-Match`` is
+    answered with 304 before anything is built or even read from the cache.
+    """
+    etag = catalog_etag(cache_key, ttl)
+    if _etag_matches(request.headers.get("If-None-Match"), etag):
+        return apply_catalog_cache_headers(HttpResponseNotModified(), etag)
+
+    payload = cache_get_or_compute(cache_key, ttl, compute)
+    if payload is None:
+        return Response({"error": "Product not found"}, status=404)
+    return apply_catalog_cache_headers(Response(payload), etag)

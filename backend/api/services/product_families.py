@@ -90,6 +90,48 @@ def representative_queryset(products: QuerySet) -> QuerySet:
     return Product.objects.filter(pk__in=ranked.values("pk"))
 
 
+def search_filter(term: str) -> Q:
+    """
+    Match for one search term (case-insensitive, partial): the product's name, its card's
+    name, its filling, its storage ("frozen" / "ready") or any shelf it sits on.
+
+    Shelves are matched through a subquery on the join table so a product on several
+    shelves is still one row (no ``distinct()``, which the card window query can't take).
+    """
+    from api.models import Product
+
+    match = (
+        Q(name__icontains=term)
+        | Q(family__name__icontains=term)
+        | Q(filling__icontains=term)
+        | Q(
+            pk__in=Product.categories.through.objects.filter(
+                productcategory__name__icontains=term
+            ).values("product_id")
+        )
+    )
+    storage = term.strip().lower()
+    if storage in Product.Storage.values:
+        match |= Q(storage=storage)
+    return match
+
+
+def search_relevance(terms: list[str]):
+    """
+    Ordering key for a search: ``0`` when every term is found in the product's own name
+    or its card's name (the dish itself), ``1`` when some term only matched a filling,
+    storage or shelf.
+    """
+    name_match = Q()
+    for term in terms:
+        name_match &= Q(name__icontains=term) | Q(family__name__icontains=term)
+    return Case(
+        When(name_match, then=Value(0)),
+        default=Value(1),
+        output_field=IntegerField(),
+    )
+
+
 def family_ids_for(product_ids: Iterable[int]) -> set[int]:
     """Every product id in the families of ``product_ids`` (the ids themselves included)."""
     from api.models import Product

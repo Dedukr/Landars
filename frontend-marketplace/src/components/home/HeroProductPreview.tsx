@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Package, ArrowRight } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { fetchJsonCached } from "@/lib/jsonCache";
 
 interface Product {
   id: number;
@@ -49,20 +50,21 @@ export default function HeroProductPreview() {
     const qs = scopeProductsQueryString(
       `limit=${HERO_PREVIEW_POOL_SIZE}&sort=created_at_desc&collapse_variants=1`
     );
-    fetch(`/api/products/?${qs}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("fetch failed");
-        return r.json();
-      })
+    const controller = new AbortController();
+    fetchJsonCached<{ results?: Product[] } | Product[]>(`/api/products/?${qs}`, {
+      signal: controller.signal,
+    })
       .then((data) => {
         const results = Array.isArray(data) ? data : data.results ?? [];
         setProducts(pickRandomItems(results, HERO_PREVIEW_COUNT));
         setLoaded(true);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         /* silently hide — hero still renders without product cards */
         setLoaded(true);
       });
+    return () => controller.abort();
   }, []);
 
   // Don't render anything until we know the fetch result

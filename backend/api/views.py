@@ -62,6 +62,7 @@ from .serializers import (
     ProductListSerializer,
     ProductReviewSerializer,
     ReviewPublicSerializer,
+    verified_review_ids,
     ReviewSerializer,
     ShopReviewCreateSerializer,
     ProductSerializer,
@@ -73,6 +74,9 @@ from .cache_utils import (
     CATEGORIES_LIST_CACHE_KEY,
     CATEGORY_GROUPS_LIST_CACHE_KEY,
     cache_get_or_compute,
+    apply_catalog_cache_headers,
+    cached_catalog_response,
+    product_detail_cache_key,
     products_list_cache_key,
 )
 from .validators import validate_image_file_extension
@@ -106,6 +110,9 @@ class CategoryUserThrottle(UserRateThrottle):
 #     return response
 
 
+PRODUCT_LIST_CACHE_TTL = 300
+PRODUCT_DETAIL_CACHE_TTL = 300
+
 _PRODUCT_LIST_IMAGE_PREFETCH = Prefetch(
     "images",
     queryset=ProductImage.objects.order_by("sort_order", "created_at"),
@@ -129,20 +136,18 @@ class ProductList(APIView):
             return self._build_product_list_response(request)
 
         cache_key = products_list_cache_key(request.query_params)
-        response_data = cache_get_or_compute(
+        return cached_catalog_response(
+            request,
             cache_key,
-            300,
+            PRODUCT_LIST_CACHE_TTL,
             lambda: self._build_product_list_response(request).data,
         )
-        return Response(response_data)
 
     def _build_product_list_response(self, request):
         """Build paginated product list payload (DB + serialization)."""
-        # Optimize database queries: prefetch categories/images to avoid N+1 in serializer
-        products = Product.objects.prefetch_related(
-            "categories",
-            _PRODUCT_LIST_IMAGE_PREFETCH,
-        ).filter(active=True)
+        # Prefetching happens once, right before pagination (see below): collapsing to one
+        # card per family builds a fresh queryset that would drop any earlier prefetch.
+        products = Product.objects.filter(active=True)
 
         # Filtering (categories, optional group shortcut, include subcategories)
         from api.services.category_groups import (
@@ -204,12 +209,16 @@ class ProductList(APIView):
                     products = products.exclude(id__in=family_ids_for(exclude_ids))
 
         search = request.query_params.get("search")
+        search_terms: list[str] = []
         if search:
-            # Use partial matching so normal typing (prefix/infix) returns results.
-            # Require all terms to appear somewhere in the product name.
-            terms = [t.strip() for t in search.split() if t.strip()]
-            for term in terms:
-                products = products.filter(name__icontains=term)
+            from api.services.product_families import search_filter
+
+            # Partial matching so normal typing (prefix/infix) returns results. Every
+            # term must hit the product's name, its card's name, its filling or one of
+            # its shelves, so "pelmeni" finds "Dumplings stuffed with Beef".
+            search_terms = [t.strip() for t in search.split() if t.strip()]
+            for term in search_terms:
+                products = products.filter(search_filter(term))
 
         # Annotate with calculated price (base_price + holiday_fee) for filtering and sorting
         products = products.annotate(calculated_price=F("base_price") + F("holiday_fee"))
@@ -226,7 +235,16 @@ class ProductList(APIView):
         # they don't. The representative is the SKU that matched the filters best.
         collapse = request.query_params.get("collapse_variants") == "1"
         if collapse:
-            products = representative_queryset(products)
+            # Collapsing returns a fresh queryset, so the price annotation is added back
+            # for the price sorts below (they used to fail with a 500 on collapsed lists).
+            products = representative_queryset(products).annotate(
+                calculated_price=F("base_price") + F("holiday_fee")
+            )
+
+        if search_terms:
+            from api.services.product_families import search_relevance
+
+            products = products.annotate(search_rank=search_relevance(search_terms))
 
         # Stock filtering is disabled since Stock model is commented out
         # in_stock = request.query_params.get("in_stock")
@@ -271,6 +289,12 @@ class ProductList(APIView):
                 .distinct()
             )
 
+        if search_terms:
+            # Dishes whose own or card name matches come before ones that only match
+            # through a filling or shelf; the chosen sort orders each group.
+            chosen = list(products.query.order_by) or list(products.model._meta.ordering)
+            products = products.order_by("search_rank", *chosen)
+
         # Get total count before pagination
         total_count = products.count()
 
@@ -282,8 +306,13 @@ class ProductList(APIView):
             request.query_params.get("offset", 0)
         )  # Default to start from beginning
 
-        # Apply pagination
-        products = list(products[offset : offset + limit])
+        # Apply pagination. Categories and images are loaded for the page in one query
+        # each; without this the serializer issues two to three queries per card.
+        products = list(
+            products.prefetch_related("categories", _PRODUCT_LIST_IMAGE_PREFETCH)[
+                offset : offset + limit
+            ]
+        )
 
         from api.services.product_families import build_options_map
 
@@ -331,14 +360,19 @@ class ProductDetail(APIView):
         return [IsAuthenticated(), IsAdminUser()]
 
     def get(self, request, product_id):
-        """Retrieve a single product by ID with all images."""
-        product = self.get_object(product_id)
-        if product:
-            serializer = ProductSerializer(product)
-            return Response(serializer.data)
-        return Response(
-            {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+        """Retrieve a single product by ID with all images (shared cache + validators)."""
+        return cached_catalog_response(
+            request,
+            product_detail_cache_key(product_id),
+            PRODUCT_DETAIL_CACHE_TTL,
+            lambda: self._detail_payload(product_id),
         )
+
+    def _detail_payload(self, product_id):
+        product = self.get_object(product_id)
+        if product is None:
+            return None
+        return ProductSerializer(product).data
 
     def put(self, request, product_id):
         """Update a product by replacing it entirely, including images."""
@@ -383,7 +417,8 @@ class ProductDetail(APIView):
         try:
             return (
                 Product.objects.filter(active=True)
-                .prefetch_related("images")
+                .select_related("family")
+                .prefetch_related("images", "categories")
                 .get(id=product_id)
             )
         except Product.DoesNotExist:
@@ -421,7 +456,12 @@ class ProductReviewListCreate(APIView):
             .select_related("user", "product")
             .prefetch_related("images")
         )
-        serializer = ReviewPublicSerializer(reviews, many=True)
+        reviews = list(reviews)
+        serializer = ReviewPublicSerializer(
+            reviews,
+            many=True,
+            context={"verified_review_ids": verified_review_ids(reviews)},
+        )
         return Response(serializer.data)
 
     def post(self, request, product_id):
@@ -590,7 +630,11 @@ class ReviewHighlightsView(APIView):
         # ── Final list: featured block first, curated mix after ───────────
         combined = featured + sampled
 
-        serializer = ReviewPublicSerializer(combined, many=True)
+        serializer = ReviewPublicSerializer(
+            combined,
+            many=True,
+            context={"verified_review_ids": verified_review_ids(combined)},
+        )
         return Response(serializer.data)
 
 
@@ -726,7 +770,7 @@ class CategoryList(APIView):
             3600,
             lambda: self._build_category_list_data(),
         )
-        return Response(response_data)
+        return apply_catalog_cache_headers(Response(response_data))
 
     def _build_category_list_data(self):
         categories = list(ProductCategory.objects.all())
@@ -766,7 +810,7 @@ class CategoryGroupList(APIView):
             3600,
             self._build_category_group_list_data,
         )
-        return Response(response_data)
+        return apply_catalog_cache_headers(Response(response_data))
 
     @staticmethod
     def _build_category_group_list_data():
