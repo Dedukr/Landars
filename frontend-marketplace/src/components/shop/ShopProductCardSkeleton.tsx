@@ -10,7 +10,7 @@ export function ShopProductCardSkeleton() {
       }}
     >
       <div
-        className="aspect-[4/3] w-full shrink-0"
+        className="aspect-square w-full shrink-0"
         style={{ background: "var(--sidebar-bg)" }}
       />
       <div className="p-2.5 sm:p-4 flex flex-col flex-1 gap-2 sm:gap-3">

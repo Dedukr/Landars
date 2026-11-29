@@ -21,7 +21,7 @@ export default function ProductDetailSkeleton() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12">
           {/* Image skeleton */}
           <div
-            className="aspect-[4/3] lg:aspect-square rounded-2xl animate-pulse"
+            className="aspect-square w-full sm:max-w-[32rem] sm:mx-auto lg:max-w-none rounded-2xl animate-pulse"
             style={{ background: "var(--sidebar-bg)" }}
           />
 

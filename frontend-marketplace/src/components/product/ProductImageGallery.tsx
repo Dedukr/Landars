@@ -9,6 +9,13 @@ interface ProductImageGalleryProps {
   productName: string;
 }
 
+// The shop's photos are mostly portrait shots, so the frame is a square: it shows far
+// more of them than a landscape box would while still holding the wider ones. On a
+// tablet (one column) it stays a readable size instead of stretching across the page.
+const wrapperClass = "space-y-3 w-full mx-auto sm:max-w-[32rem] lg:max-w-none";
+const frameClass =
+  "relative w-full aspect-square rounded-2xl overflow-hidden border";
+
 function ProductImageGallery({
   imageUrls,
   productName,
@@ -63,7 +70,7 @@ function ProductImageGallery({
   if (imageUrls.length === 0) {
     return (
       <div
-        className="relative w-full aspect-[4/3] max-h-[min(48vh,420px)] sm:max-h-none sm:aspect-[4/3] lg:aspect-square rounded-2xl overflow-hidden flex flex-col items-center justify-center gap-2 border"
+        className={`${frameClass} mx-auto sm:max-w-[32rem] lg:max-w-none flex flex-col items-center justify-center gap-2`}
         style={{
           background: "var(--sidebar-bg)",
           borderColor: "var(--sidebar-border)",
@@ -78,12 +85,9 @@ function ProductImageGallery({
     );
   }
 
-  const frameClass =
-    "relative w-full aspect-[4/3] max-h-[min(48vh,420px)] sm:max-h-[min(56vh,480px)] lg:max-h-none lg:aspect-square rounded-2xl overflow-hidden border";
-
   if (imageUrls.length === 1) {
     return (
-      <div className="space-y-3">
+      <div className={wrapperClass}>
         <div
           className={frameClass}
           style={{
@@ -107,9 +111,9 @@ function ProductImageGallery({
   }
 
   return (
-    <div className="space-y-3">
+    <div className={wrapperClass}>
       <div
-        className={`${frameClass}`}
+        className={frameClass}
         style={{
           background: "var(--card-bg)",
           borderColor: "var(--sidebar-border)",

@@ -139,7 +139,7 @@ function ShopProductCard({
       <Link
         href={`/product/${product.id}/`}
         prefetch={false}
-        className="relative block shrink-0 aspect-[4/3] w-full outline-none bg-[var(--sidebar-bg)]"
+        className="relative block shrink-0 aspect-square w-full outline-none bg-[var(--sidebar-bg)]"
         aria-label={`View ${product.name}`}
       >
         <ShopProductImage src={mainImage} alt={product.name} />

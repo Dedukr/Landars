@@ -19,7 +19,7 @@ function WishlistCardSkeleton() {
         borderColor: "var(--sidebar-border)",
       }}
     >
-      <SkeletonBlock className="aspect-[4/3] w-full rounded-none" />
+      <SkeletonBlock className="aspect-square w-full rounded-none" />
       <div className="p-4 space-y-3 flex-1 flex flex-col">
         <SkeletonBlock className="h-4 w-[85%]" />
         <SkeletonBlock className="h-3 w-[66%]" />

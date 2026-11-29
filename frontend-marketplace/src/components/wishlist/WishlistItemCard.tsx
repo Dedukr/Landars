@@ -117,7 +117,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
         minHeight: "17rem",
       }}
     >
-      <div className="relative shrink-0 aspect-[4/3] w-full bg-[var(--sidebar-bg)]">
+      <div className="relative shrink-0 aspect-square w-full bg-[var(--sidebar-bg)]">
         <Link
           href={`/product/${product.id}/`}
           className="absolute inset-0 z-0 block outline-none bg-[var(--sidebar-bg)]"

@@ -44,7 +44,7 @@ function ShopSkeleton() {
                 background: "var(--card-bg)",
               }}
             >
-              <div className="aspect-[4/3] w-full" style={{ background: "var(--sidebar-bg)" }} />
+              <div className="aspect-square w-full" style={{ background: "var(--sidebar-bg)" }} />
               <div className="p-2.5 sm:p-4 space-y-2 sm:space-y-3">
                 <div className="h-3 sm:h-4 rounded w-3/4" style={{ background: "var(--sidebar-bg)" }} />
                 <div className="hidden sm:block h-3 rounded w-1/2" style={{ background: "var(--sidebar-bg)" }} />

@@ -175,7 +175,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
           {Array.from({ length: itemCount }).map((_, index) => (
             <div key={index} className="w-[42vw] max-w-[200px] shrink-0 md:max-w-none md:w-auto">
               <div
-                className="aspect-[4/3] rounded-2xl animate-pulse mb-3"
+                className="aspect-square rounded-2xl animate-pulse mb-3"
                 style={{ background: "var(--sidebar-bg)" }}
               />
               <div className="h-4 rounded animate-pulse mb-2" style={{ background: "var(--sidebar-border)" }} />
@@ -245,7 +245,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
             >
               <Link href={`/product/${product.id}/`} className="block shrink-0 outline-none">
                 <div
-                  className="relative aspect-[4/3] w-full bg-[var(--sidebar-bg)]"
+                  className="relative aspect-square w-full bg-[var(--sidebar-bg)]"
                   style={{ borderBottom: "1px solid var(--sidebar-border)" }}
                 >
                   {mainImage ? (

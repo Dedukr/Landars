@@ -54,7 +54,7 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
     >
       {/* Product image */}
       <div
-        className="relative h-44 overflow-hidden flex-shrink-0"
+        className="relative aspect-square w-full overflow-hidden flex-shrink-0"
         style={{ background: "var(--sidebar-bg)" }}
       >
         {imageUrl ? (
