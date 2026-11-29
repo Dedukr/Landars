@@ -157,12 +157,93 @@ class ProductImage(models.Model):
         super().delete(*args, **kwargs)
 
 
+class PromoGroup(models.TextChoices):
+    """Automatic multi-buy promotions a card / product can take part in."""
+
+    JERKY_5_1 = "jerky_5_1", "Jerky 5+1 (buy 5 get 1 free)"
+
+
+class ProductFamily(models.Model):
+    """
+    One storefront card / product page that groups several SKUs (``Product`` rows) of
+    the same dish: different fillings, sizes and frozen / ready-to-eat versions.
+
+    A family only groups and presents. Every sellable combination stays its own
+    ``Product`` (own price, weight, VAT, photos, description, order history), and the
+    cart, wishlist, orders, promotions, delivery and statistics keep working on SKUs.
+    """
+
+    name = models.CharField(
+        max_length=255,
+        help_text="Card / page title shown to customers, e.g. 'Pelmeni (Dumplings)'.",
+    )
+    description = models.TextField(
+        blank=True,
+        default="",
+        help_text="Shared description, used when a product has none of its own.",
+    )
+    image_url = ImageReferenceField(
+        max_length=500,
+        blank=True,
+        null=True,
+        help_text="Fallback photo for versions that have no photo of their own.",
+    )
+    filling_label = models.CharField(
+        max_length=40,
+        default="Filling",
+        help_text="Name of the main choice: Filling, Flavour, Meat, Cure, …",
+    )
+    size_label = models.CharField(
+        max_length=40,
+        default="Size",
+        help_text="Name of the size choice (only shown when sizes differ).",
+    )
+    categories = models.ManyToManyField(
+        ProductCategory,
+        related_name="product_families",
+        blank=True,
+        help_text=(
+            "Shelf(s) of the card. Normally exactly one; it is copied to every product "
+            "in the card automatically."
+        ),
+    )
+    promo_group = models.CharField(
+        max_length=32,
+        choices=PromoGroup.choices,
+        blank=True,
+        default="",
+        help_text=(
+            "Multi-buy promotion for the whole card (Jerky 5+1). Copied to every "
+            "product in the card automatically."
+        ),
+    )
+    default_product = models.ForeignKey(
+        "Product",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Version shown first when no filter applies. Empty = best seller.",
+    )
+    sold_quantity = models.PositiveIntegerField(default=0, db_index=True, editable=False)
+    sold_orders_count = models.PositiveIntegerField(default=0, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        verbose_name = "Product family (card)"
+        verbose_name_plural = "Product families (cards)"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def active_products(self):
+        return self.products.filter(active=True)
+
+
 # Product model
 class Product(models.Model):
-    class PromoGroup(models.TextChoices):
-        """Automatic multi-buy promotions a product can take part in."""
-
-        JERKY_5_1 = "jerky_5_1", "Jerky 5+1 (buy 5 get 1 free)"
+    PromoGroup = PromoGroup
 
     class Storage(models.TextChoices):
         """How the product is sold/kept. Drives the kitchen summary and storefront filter."""
@@ -193,18 +274,28 @@ class Product(models.Model):
             "gets post delivery pricing."
         ),
     )
-    variant_of = models.ForeignKey(
-        "self",
+    family = models.ForeignKey(
+        ProductFamily,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="variants",
-        limit_choices_to={"variant_of__isnull": True},
+        related_name="products",
         help_text=(
-            "Link a frozen / ready-to-eat version of the same dish to its main product. "
-            "The shop shows one card with a Frozen / Ready to eat switch. Each version "
-            "keeps its own price, weight and order history."
+            "Group this product with the other fillings / sizes / frozen and ready "
+            "versions of the same dish. The shop shows one card for the whole family."
         ),
+    )
+    filling = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="The choice within the family, e.g. 'Beef' or 'Potato & Fried Onion'.",
+    )
+    size = models.CharField(
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Size / pack within the family, e.g. 'Mini', '500 g'. Leave empty if none.",
     )
     base_price = models.DecimalField(
         max_digits=10,
@@ -256,10 +347,8 @@ class Product(models.Model):
         default="",
         db_index=True,
         help_text=(
-            "Deprecated — unused for eligibility. Jerky 5+1 is driven by membership "
-            "in the Jerky ProductCategory (see JERKY_PROMO_CATEGORY_ID / "
-            "JERKY_PROMO_CATEGORY_NAME). Field retained to avoid a migration; "
-            "safe to leave empty."
+            "Multi-buy promotion this product takes part in (Jerky 5+1). Products on a "
+            "card take it from the card (set it on the product family)."
         ),
     )
     # image = models.ImageField(
@@ -274,67 +363,73 @@ class Product(models.Model):
             models.Index(fields=["created_at"]),
             models.Index(fields=["active", "-created_at"]),
             models.Index(fields=["-sold_quantity", "id"]),
+            models.Index(fields=["family", "active"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["family", "filling", "size", "storage"],
+                condition=models.Q(family__isnull=False),
+                name="unique_product_option_per_family",
+            ),
         ]
 
     def __str__(self):
-        return self.name
+        return f"{self.name} · {self.get_storage_display()} · £{self.price} (#{self.pk})"
 
     def clean(self):
         super().clean()
-        if not self.variant_of_id:
+        if not self.family_id:
             return
-        if self.pk and self.variant_of_id == self.pk:
-            raise ValidationError({"variant_of": "A product cannot be a variant of itself."})
-        main = self.variant_of
-        if main.variant_of_id:
+        twins = Product.objects.filter(
+            family_id=self.family_id,
+            filling=self.filling,
+            size=self.size,
+            storage=self.storage,
+        )
+        if self.pk:
+            twins = twins.exclude(pk=self.pk)
+        if twins.exists():
             raise ValidationError(
-                {"variant_of": "Pick the main product (it is itself a variant of another product)."}
-            )
-        if self.pk and self.variants.exists():
-            raise ValidationError(
-                {"variant_of": "This product already has its own variants, so it must stay a main product."}
-            )
-        siblings = Product.objects.filter(
-            models.Q(pk=main.pk) | models.Q(variant_of_id=main.pk)
-        ).exclude(pk=self.pk)
-        if siblings.filter(storage=self.storage).exists():
-            raise ValidationError(
-                {"variant_of": "That product already has a version with the same storage type."}
+                "This family already has a product with the same filling, size and "
+                "storage type. Change one of them."
             )
 
-    @property
-    def variant_root_id(self) -> int | None:
-        """Id of the family's main product (``self`` when not a variant)."""
-        return self.variant_of_id or self.pk
-
-    def variant_family(self):
-        """Every product of this product's frozen / ready-to-eat family, self included."""
-        root = self.variant_root_id
-        return Product.objects.filter(models.Q(pk=root) | models.Q(variant_of_id=root))
-
-    def has_variants(self) -> bool:
-        """True when this product belongs to a family of two or more versions."""
-        if self.variant_of_id:
-            return True
-        if not self.pk:
+    def has_options(self) -> bool:
+        """True when this product shares its card with at least one other product."""
+        if not self.family_id:
             return False
-        cache = getattr(self, "_prefetched_objects_cache", {})
-        if "variants" in cache:
-            return bool(cache["variants"])
-        return self.variants.exists()
+        return Product.objects.filter(family_id=self.family_id).exclude(pk=self.pk).exists()
+
+    def _has_frozen_twin(self) -> bool:
+        """A frozen product with the same filling and size exists in the family."""
+        cached = getattr(self, "_frozen_twin_cache", None)
+        if cached is None:
+            cached = bool(
+                self.family_id
+                and Product.objects.filter(
+                    family_id=self.family_id,
+                    filling=self.filling,
+                    size=self.size,
+                    storage=self.Storage.FROZEN,
+                )
+                .exclude(pk=self.pk)
+                .exists()
+            )
+            self._frozen_twin_cache = cached
+        return cached
 
     @property
     def display_name(self) -> str:
         """
-        Name for order lines, invoices and notifications.
+        Name for order lines, invoices, kitchen lists and notifications.
 
         Product names carry no "Frozen"/"Chilled" prefix, so the storage type is appended
         when it matters: always for frozen products, and for ready-to-eat products that
-        also exist as a frozen version.
+        also exist as a frozen version (same filling and size).
         """
         if self.storage == self.Storage.FROZEN:
             return f"{self.name} (Frozen)"
-        if self.has_variants():
+        if self._has_frozen_twin():
             return f"{self.name} ({self.Storage(self.storage).label})"
         return self.name
 

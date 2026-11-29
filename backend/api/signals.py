@@ -18,6 +18,7 @@ from api.models import (
     OrderItem,
     Product,
     ProductCategory,
+    ProductFamily,
     ProductImage,
     ReviewImage,
 )
@@ -167,3 +168,70 @@ def category_group_categories_changed(sender, instance, action, **kwargs):
     ):
         invalidate_category_list_caches()
         invalidate_product_list_caches()
+
+
+# --- product families ----------------------------------------------------------------
+
+
+@receiver(post_save, sender=ProductFamily, dispatch_uid="api.product_family_cache_clear")
+@receiver(post_delete, sender=ProductFamily, dispatch_uid="api.product_family_delete_cache_clear")
+def product_family_invalidate_caches(sender, instance, **kwargs):
+    invalidate_product_list_caches()
+
+
+@receiver(post_save, sender=ProductFamily, dispatch_uid="api.product_family_promo_sync")
+def product_family_promo_changed(sender, instance, **kwargs):
+    """The card's promo group is the source of truth: copy it to every SKU."""
+    if kwargs.get("raw"):
+        return
+    from api.services.product_families import sync_family_promo
+
+    sync_family_promo(instance)
+
+
+@receiver(
+    m2m_changed,
+    sender=ProductFamily.categories.through,
+    dispatch_uid="api.product_family_categories_changed",
+)
+def product_family_categories_changed(sender, instance, action, reverse, **kwargs):
+    """Family categories are the source of truth: copy them to every SKU."""
+    if reverse or action not in ("post_add", "post_remove", "post_clear"):
+        return
+    from api.services.product_families import sync_family_categories
+
+    sync_family_categories(instance)
+    invalidate_category_list_caches()
+    invalidate_product_list_caches()
+
+
+@receiver(post_save, sender=Product, dispatch_uid="api.product_family_adopt_categories")
+def product_adopt_family_categories(sender, instance, **kwargs):
+    """A product joining a family takes the family's categories and promo group."""
+    if kwargs.get("raw") or not instance.family_id:
+        return
+    from api.services.product_families import sync_product_categories, sync_product_promo
+
+    sync_product_promo(instance)
+    if sync_product_categories(instance):
+        invalidate_category_list_caches()
+
+
+@receiver(
+    m2m_changed,
+    sender=Product.categories.through,
+    dispatch_uid="api.product_categories_follow_family",
+)
+def product_categories_follow_family(sender, instance, action, reverse, **kwargs):
+    """Manual category edits on a family SKU are reset to the family's categories."""
+    if (
+        reverse
+        or action not in ("post_add", "post_remove", "post_clear")
+        or not isinstance(instance, Product)
+        or not instance.family_id
+        or getattr(instance, "_syncing_categories", False)
+    ):
+        return
+    from api.services.product_families import sync_product_categories
+
+    sync_product_categories(instance)

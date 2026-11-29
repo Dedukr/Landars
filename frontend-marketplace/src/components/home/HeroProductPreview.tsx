@@ -13,6 +13,7 @@ interface Product {
   image_url?: string | null;
   images?: Array<string | { image_url: string }>;
   categories?: string[];
+  family?: { name: string } | null;
 }
 
 const HERO_PREVIEW_POOL_SIZE = 24;
@@ -130,7 +131,7 @@ export default function HeroProductPreview() {
                 className="text-xs font-semibold leading-tight line-clamp-2 mb-1"
                 style={{ color: "var(--foreground)" }}
               >
-                {product.name}
+                {product.family?.name ?? product.name}
               </p>
               {product.categories && product.categories.length > 0 && (
                 <span

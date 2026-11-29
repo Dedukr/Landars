@@ -19,6 +19,7 @@ interface Product {
   image_url?: string | null;
   images?: Array<string | { image_url: string }>;
   categories?: string[];
+  family?: { name: string } | null;
 }
 
 function getProductImage(p: Product): string | null {
@@ -214,7 +215,7 @@ export default function FeaturedProductsSection({
                         className="text-sm font-semibold leading-tight mb-1 line-clamp-2"
                         style={{ color: "var(--foreground)" }}
                       >
-                        {product.name}
+                        {product.family?.name ?? product.name}
                       </h3>
 
                       {/* Description */}

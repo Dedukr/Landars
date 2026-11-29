@@ -160,20 +160,16 @@ export function buildShopCarouselCategories(
   categories: ApiCategory[],
   groups: ApiCategoryGroup[] = []
 ): HomeDisplayCategory[] {
-  const categoryTiles: HomeDisplayCategory[] = categories.map((c) => ({ ...c }));
-
   if (groups.length === 0) {
-    return categoryTiles.sort(sortByNameDesc);
+    return categories.map((c) => ({ ...c })).sort(sortByNameDesc);
   }
 
-  const groupTiles = buildShopByCategoryDisplay(categories, groups).filter(
-    (tile) => tile.isCategoryGroup
-  );
-
-  // Storage shortcut tiles ("Frozen") lead the row, ahead of the name-sorted tiles.
+  // Sections lead the row (a shelf is picked from the chips under it, not from a tile);
+  // categories no section claims keep their own tile so nothing becomes unreachable.
+  // Storage shortcut tiles ("Frozen") come first.
   return [
     ...buildStorageTiles(groups),
-    ...[...groupTiles, ...categoryTiles].sort(sortByNameDesc),
+    ...buildShopByCategoryDisplay(categories, groups).sort(sortByNameDesc),
   ];
 }
 

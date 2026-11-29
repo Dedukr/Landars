@@ -10,7 +10,6 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import (
-    Count,
     DecimalField,
     ExpressionWrapper,
     F,
@@ -152,9 +151,9 @@ class ProductList(APIView):
             storage_filter_for_group,
         )
 
-        from api.services.product_variants import (
-            collapse_variant_families,
+        from api.services.product_families import (
             parse_storage_param,
+            representative_queryset,
         )
 
         filter_category_ids: list[int] = []
@@ -199,8 +198,8 @@ class ProductList(APIView):
             if exclude_ids:
                 products = products.exclude(id__in=exclude_ids)
                 if request.query_params.get("collapse_variants") == "1":
-                    # Recommendations: don't offer the other version of an excluded dish.
-                    from api.services.product_variants import family_ids_for
+                    # Recommendations: don't offer another version of an excluded dish.
+                    from api.services.product_families import family_ids_for
 
                     products = products.exclude(id__in=family_ids_for(exclude_ids))
 
@@ -222,10 +221,12 @@ class ProductList(APIView):
         if price_max:
             products = products.filter(calculated_price__lte=price_max)
 
-        # One card per frozen / ready-to-eat family. Storefront listings, search and
-        # recommendations opt in; carts and wishlists need every product so they don't.
-        if request.query_params.get("collapse_variants") == "1":
-            products = collapse_variant_families(products)
+        # One card per family (filling / size / frozen / ready). Storefront listings,
+        # search and recommendations opt in; carts and wishlists need every product so
+        # they don't. The representative is the SKU that matched the filters best.
+        collapse = request.query_params.get("collapse_variants") == "1"
+        if collapse:
+            products = representative_queryset(products)
 
         # Stock filtering is disabled since Stock model is commented out
         # in_stock = request.query_params.get("in_stock")
@@ -246,10 +247,19 @@ class ProductList(APIView):
             products = products.order_by("-created_at")
         elif sort == "created_at_asc":
             products = products.order_by("created_at")
-        elif sort == "sales_desc":
-            products = products.order_by("-sold_quantity", "-sold_orders_count", "id")
-        elif sort == "sales_asc":
-            products = products.order_by("sold_quantity", "sold_orders_count", "id")
+        elif sort in ("sales_desc", "sales_asc"):
+            # A card's sales are its family's total, so the order does not depend on
+            # which filling happens to be showing.
+            products = products.annotate(
+                card_sold=Coalesce(F("family__sold_quantity"), F("sold_quantity")),
+                card_orders=Coalesce(
+                    F("family__sold_orders_count"), F("sold_orders_count")
+                ),
+            )
+            if sort == "sales_desc":
+                products = products.order_by("-card_sold", "-card_orders", "id")
+            else:
+                products = products.order_by("card_sold", "card_orders", "id")
         elif sort == "category_asc":
             # Categories are flat leaves now (no parent tier to sort by first),
             # so sort purely by each product's lowest-alphabetical category name.
@@ -275,10 +285,10 @@ class ProductList(APIView):
         # Apply pagination
         products = list(products[offset : offset + limit])
 
-        from api.services.product_variants import build_variant_map
+        from api.services.product_families import build_options_map
 
         serializer = ProductListSerializer(
-            products, many=True, context={"variant_map": build_variant_map(products)}
+            products, many=True, context={"options_map": build_options_map(products)}
         )
 
         # Prepare response data
@@ -400,8 +410,14 @@ class ProductReviewListCreate(APIView):
             return Response(
                 {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
             )
+        # Reviews are shown for the whole card: every filling / size / frozen / ready
+        # version of the dish, each labelled with the version that was reviewed.
+        from api.services.product_families import family_ids_for
+
         reviews = (
-            product.reviews.filter(is_approved=True)
+            ProductReview.objects.filter(
+                product_id__in=family_ids_for([product.id]), is_approved=True
+            )
             .select_related("user", "product")
             .prefetch_related("images")
         )
@@ -768,12 +784,15 @@ class CategoryGroupList(APIView):
 
         from api.models import Product
 
-        storage_counts = {
-            row["storage"]: row["n"]
-            for row in Product.objects.filter(active=True)
-            .values("storage")
-            .annotate(n=Count("id"))
-        }
+        # Cards, not SKUs: fillings / sizes of one dish count once per storage type.
+        storage_cards: dict[str, set] = {}
+        for storage, product_id, family_id in Product.objects.filter(
+            active=True
+        ).values_list("storage", "id", "family_id"):
+            storage_cards.setdefault(storage, set()).add(
+                ("f", family_id) if family_id else ("p", product_id)
+            )
+        storage_counts = {k: len(v) for k, v in storage_cards.items()}
 
         data = []
         for group in groups:

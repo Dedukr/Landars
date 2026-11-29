@@ -66,6 +66,19 @@ def _flush_scheduled_product_sales_rebuild() -> None:
                 "category sales rebuild failed for product_ids=%s",
                 ids[:200],
             )
+        # ...and the family (card) totals used for sorting by sales.
+        try:
+            from api.services.product_families import (
+                family_ids_for_products,
+                rebuild_family_sales_counters,
+            )
+
+            rebuild_family_sales_counters(family_ids_for_products(ids))
+        except Exception:
+            logger.exception(
+                "family sales rebuild failed for product_ids=%s",
+                ids[:200],
+            )
 
 
 def product_ids_for_orders(order_ids: Iterable[int]) -> list[int]:
@@ -295,4 +308,11 @@ def rebuild_all_product_sales_counters() -> int:
         rebuild_category_sales_counters(cids)
     except Exception:
         logger.exception("failed to rebuild category sales counters")
+    try:
+        from api.models import ProductFamily
+        from api.services.product_families import rebuild_family_sales_counters
+
+        rebuild_family_sales_counters(ProductFamily.objects.values_list("id", flat=True))
+    except Exception:
+        logger.exception("failed to rebuild family sales counters")
     return len(pids)

@@ -411,19 +411,8 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# Cart/order delivery: products in this category can qualify for post (Royal Mail) pricing.
-# LEGACY: post delivery is now Product.ships_by_post. This id is only read by the
-# 0064 backfill migration and the reorganize_catalog command (removes that group).
-POST_DELIVERY_CATEGORY_GROUP_ID = int(os.getenv("POST_DELIVERY_CATEGORY_GROUP_ID", "1"))
-# LEGACY: frozen is now Product.storage. This id is only read by the reorganize_catalog
-# command, which turns that group into the storefront "Frozen" shortcut tile.
-FROZEN_CATEGORY_GROUP_ID = int(os.getenv("FROZEN_CATEGORY_GROUP_ID", "2"))
-# Jerky 5+1 promo: leaf ProductCategory of eligible products.
-# Default 0 = resolve by name (JERKY_PROMO_CATEGORY_NAME). Set a concrete id
-# once known (optional — name lookup works). Create/tag via admin or
-# ``manage.py backfill_jerky_promo``.
-JERKY_PROMO_CATEGORY_ID = int(os.getenv("JERKY_PROMO_CATEGORY_ID", "0"))
-JERKY_PROMO_CATEGORY_NAME = os.getenv("JERKY_PROMO_CATEGORY_NAME", "Jerky")
+# Jerky 5+1 is ``Product.promo_group`` / ``ProductFamily.promo_group`` (migration 0065
+# mirrored the old Jerky category into it); there is no category setting any more.
 
 # AWS Configuration
 

@@ -30,7 +30,7 @@ describe("buildShopCarouselCategories", () => {
     ]);
   });
 
-  it("includes group tiles alongside every category tile", () => {
+  it("shows section tiles and only the categories no section claims", () => {
     const groups: ApiCategoryGroup[] = [
       {
         id: 1,
@@ -44,9 +44,11 @@ describe("buildShopCarouselCategories", () => {
     expect(display.some((c) => c.isCategoryGroup && c.name === "Delivery by post")).toBe(
       true
     );
-    expect(display.filter((c) => !c.isCategoryGroup)).toHaveLength(3);
-    expect(display.some((c) => c.id === 1)).toBe(true);
-    expect(display.some((c) => c.id === 2)).toBe(true);
+    // Shelves 1 and 2 are reached through their section's chips, not their own tiles.
+    expect(display.some((c) => c.id === 1)).toBe(false);
+    expect(display.some((c) => c.id === 2)).toBe(false);
+    expect(display.filter((c) => !c.isCategoryGroup)).toHaveLength(1);
+    expect(display.find((c) => !c.isCategoryGroup)).toMatchObject({ id: 3, name: "Bakery" });
   });
 });
 

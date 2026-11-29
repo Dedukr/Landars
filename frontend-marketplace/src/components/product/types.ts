@@ -12,12 +12,32 @@ export interface ProductPromo {
 /** ``Product.storage`` from the API. */
 export type ProductStorage = "frozen" | "ready";
 
-/** One version (frozen / ready to eat) of a dish, from the API ``variants`` list. */
-export interface ProductVariantOption {
+/**
+ * One sellable version of a dish on a shared card (a filling, size and storage
+ * combination). Each option is a real product: own id, price, photo, description.
+ */
+export interface ProductOption {
   id: number;
+  name: string;
+  filling: string;
+  size: string;
   storage: ProductStorage;
   storage_label: string;
   price: string;
+  /** First ~240 characters of the option's own description. */
+  description?: string;
+  primary_image?: string | null;
+  promo_group?: string;
+  ships_by_post?: boolean;
+}
+
+/** Card the product belongs to; ``null`` on the product when it is single. */
+export interface ProductFamilyInfo {
+  id: number;
+  name: string;
+  filling_label: string;
+  size_label: string;
+  fallback_image?: string | null;
 }
 
 /** Product shape from GET /api/products/:id/ (aligned with shop listing where possible). */
@@ -39,10 +59,12 @@ export interface ProductDetail {
   storage?: ProductStorage;
   storage_label?: string;
   ships_by_post?: boolean;
-  /** Main product id when this is the secondary version of a dish. */
-  variant_of?: number | null;
-  /** All active versions of the dish (empty when there is only one). */
-  variants?: ProductVariantOption[];
+  filling?: string;
+  size?: string;
+  /** Present when this product shares its card with other versions. */
+  family?: ProductFamilyInfo | null;
+  /** All active versions on the card (empty when there is only one). */
+  options?: ProductOption[];
   category?: {
     id: number;
     name: string;

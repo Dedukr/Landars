@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback, useMemo, useRef } from "react"
 import { useSearchParams, useRouter } from "next/navigation";
 import ProductGrid from "@/components/ProductGrid";
 import CategoryDisplayGrid from "@/components/categories/CategoryDisplayGrid";
+import { ShopShelfRow } from "@/components/shop/ShopShelfRow";
 import { ShopSearchBar } from "@/components/shop/ShopSearchBar";
 import {
   ShopDesktopFilterAside,
@@ -290,6 +291,13 @@ export default function ShopContent() {
               ariaLabel="Filter by category"
             />
           </div>
+
+          <ShopShelfRow
+            groups={categoryGroups}
+            categories={categories}
+            selectedIds={filters.categories}
+            onSelect={handleCategorySelect}
+          />
 
           <ShopSearchBar
             search={search}

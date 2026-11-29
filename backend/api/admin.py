@@ -73,6 +73,7 @@ from .models import (
     OrderItem,
     Product,
     ProductCategory,
+    ProductFamily,
     ProductImage,
     ProductReview,
     ReviewImage,
@@ -392,10 +393,42 @@ class ReviewImageInline(admin.TabularInline):
 #     is_primary_display.short_description = "Primary"
 
 
+class ProductAdminForm(forms.ModelForm):
+    """Products in a family take their categories from the family."""
+
+    class Meta:
+        model = Product
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "categories" in self.fields:
+            self.fields["categories"].required = False
+            self.fields["categories"].help_text = (
+                "Ignored when the product belongs to a family — the family's "
+                "categories are used instead."
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("family") and "categories" in self.fields:
+            if not cleaned.get("categories"):
+                self.add_error(
+                    "categories",
+                    "Choose at least one category (or put the product in a family "
+                    "that has categories).",
+                )
+        return cleaned
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    form = ProductAdminForm
     list_display = [
         "name",
+        "family",
+        "filling",
+        "size",
         "storage",
         "ships_by_post",
         "get_price",
@@ -403,24 +436,33 @@ class ProductAdmin(admin.ModelAdmin):
         "sold_quantity",
         "sold_orders_count",
         "get_categories",
-        "get_variant_family",
     ]
     list_editable = ["storage", "ships_by_post"]
-    list_filter = ["active", "storage", "ships_by_post", "categories", "vat"]
+    list_filter = [
+        "active",
+        "storage",
+        "ships_by_post",
+        ("family", admin.EmptyFieldListFilter),
+        "categories",
+        "vat",
+    ]
     filter_horizontal = ["categories"]
-    search_fields = ["name"]
+    search_fields = ["name", "filling", "family__name"]
     ordering = ["name"]
-    autocomplete_fields = ["variant_of"]
+    autocomplete_fields = ["family"]
     inlines = [ProductImageInline]
-    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at", "get_variant_family"]
+    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at", "get_family_siblings"]
+    actions = ["create_family_from_selected"]
     fields = [
         "name",
         "description",
         "active",
+        "family",
+        "filling",
+        "size",
         "storage",
         "ships_by_post",
-        "variant_of",
-        "get_variant_family",
+        "get_family_siblings",
         "base_price",
         "holiday_fee",
         "vat",
@@ -432,16 +474,62 @@ class ProductAdmin(admin.ModelAdmin):
         "created_at",
     ]
 
-    @admin.display(description="Frozen / ready versions")
-    def get_variant_family(self, obj):
-        if not obj or not obj.pk:
+    @admin.display(description="Other products on the same card")
+    def get_family_siblings(self, obj):
+        if not obj or not obj.pk or not obj.family_id:
             return "—"
-        family = [p for p in obj.variant_family().order_by("storage", "id") if p.pk != obj.pk]
-        if not family:
+        siblings = obj.family.products.exclude(pk=obj.pk).order_by("filling", "size", "storage")
+        if not siblings:
             return "—"
         return ", ".join(
-            f"{p.get_storage_display()} #{p.pk}{'' if p.active else ' (inactive)'}"
-            for p in family
+            f"{p.filling or p.name} · {p.size + ' · ' if p.size else ''}{p.get_storage_display()} "
+            f"#{p.pk}{'' if p.active else ' (inactive)'}"
+            for p in siblings
+        )
+
+    @admin.action(description="Put selected products on one card (create a family)")
+    def create_family_from_selected(self, request, queryset):
+        products = list(queryset.order_by("id"))
+        if len(products) < 2:
+            self.message_user(request, "Select at least two products.", level=messages.ERROR)
+            return None
+        already = [p for p in products if p.family_id]
+        if already:
+            self.message_user(
+                request,
+                "Already on a card: " + ", ".join(f"#{p.pk}" for p in already)
+                + ". Remove them from their family first.",
+                level=messages.ERROR,
+            )
+            return None
+        words = [p.name.split() for p in products]
+        common = []
+        for group in zip(*words):
+            if len({w.lower() for w in group}) == 1:
+                common.append(group[0])
+            else:
+                break
+        name = " ".join(common).strip() or products[0].name
+        with transaction.atomic():
+            promos = {p.promo_group for p in products}
+            family = ProductFamily.objects.create(
+                name=name, promo_group=promos.pop() if len(promos) == 1 else ""
+            )
+            Product.objects.filter(pk__in=[p.pk for p in products]).update(family=family)
+            from api.services.product_families import sync_family_categories
+            from api.signals import invalidate_category_list_caches, invalidate_product_list_caches
+
+            sync_family_categories(family, adopt=True)
+            invalidate_category_list_caches()
+            invalidate_product_list_caches()
+        self.message_user(
+            request,
+            f"Created card '{family.name}'. Fill in each product's filling / size / storage "
+            "and check the card title.",
+            level=messages.SUCCESS,
+        )
+        return HttpResponseRedirect(
+            reverse("admin:api_productfamily_change", args=[family.pk])
         )
 
     class Media:
@@ -492,6 +580,73 @@ class HolidayFeeFilter(admin.SimpleListFilter):
             return queryset.filter(holiday_fee=0)
         return queryset
 
+
+
+class FamilyProductInline(admin.TabularInline):
+    model = Product
+    fk_name = "family"
+    extra = 0
+    show_change_link = True
+    fields = [
+        "name",
+        "filling",
+        "size",
+        "storage",
+        "base_price",
+        "weight",
+        "vat",
+        "ships_by_post",
+        "active",
+    ]
+    verbose_name = "Product on this card"
+    verbose_name_plural = "Products on this card (one row per filling × size × storage)"
+
+
+@admin.register(ProductFamily)
+class ProductFamilyAdmin(admin.ModelAdmin):
+    list_display = ["name", "get_product_count", "get_active_count", "get_category_names", "promo_group", "sold_quantity"]
+    search_fields = ["name"]
+    filter_horizontal = ["categories"]
+    autocomplete_fields = ["default_product"]
+    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at"]
+    inlines = [FamilyProductInline]
+    fields = [
+        "name",
+        "description",
+        "image_url",
+        "filling_label",
+        "size_label",
+        "categories",
+        "promo_group",
+        "default_product",
+        "sold_quantity",
+        "sold_orders_count",
+        "created_at",
+    ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("products", "categories")
+
+    @admin.display(description="Products")
+    def get_product_count(self, obj):
+        return len(obj.products.all())
+
+    @admin.display(description="Active")
+    def get_active_count(self, obj):
+        return sum(1 for p in obj.products.all() if p.active)
+
+    @admin.display(description="Shelf")
+    def get_category_names(self, obj):
+        return ", ".join(sorted(c.name for c in obj.categories.all()))
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        from api.services.product_families import sync_family_categories
+        from api.signals import invalidate_category_list_caches, invalidate_product_list_caches
+
+        sync_family_categories(form.instance)
+        invalidate_category_list_caches()
+        invalidate_product_list_caches()
 
 @admin.register(HolidayEvent)
 class HolidayEventAdmin(admin.ModelAdmin):

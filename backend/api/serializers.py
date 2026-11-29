@@ -245,15 +245,28 @@ def _get_safe_display_name(user) -> str:
     return "Verified Customer"
 
 
+def _family_product_ids(product) -> list[int]:
+    """Ids of every product on the same card (just the product itself when single)."""
+    if not product.family_id:
+        return [product.id]
+    return list(
+        Product.objects.filter(family_id=product.family_id).values_list("id", flat=True)
+    )
+
+
 def _get_verified_purchase(user, product) -> bool:
-    """Return True if ``user`` has a paid order containing ``product``."""
+    """
+    Return True if ``user`` has a paid order containing ``product`` — or any other
+    version (filling / size / frozen / ready) on the same card, since reviews are
+    shown for the whole card.
+    """
     if not user or not product:
         return False
     return OrderItem.objects.filter(
         order__customer=user,
         order__status__in=SOLD_ORDER_STATUSES,
     ).filter(
-        Q(product=product) | Q(item_name=product.name)
+        Q(product_id__in=_family_product_ids(product)) | Q(item_name=product.name)
     ).exists()
 
 
@@ -277,6 +290,7 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
     product_slug = serializers.SerializerMethodField()
     review_type = serializers.SerializerMethodField()
     is_verified_purchase = serializers.SerializerMethodField()
+    option_label = serializers.SerializerMethodField()
     images = ReviewImageSerializer(many=True, read_only=True)
 
     def get_user_name(self, obj):
@@ -312,6 +326,14 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
         # product is deactivated or the FK resolution returns None.
         return "product" if obj.product_id else "shop"
 
+    def get_option_label(self, obj):
+        """Which version was reviewed, e.g. "Lamb · Frozen" (empty for single products)."""
+        product = getattr(obj, "product", None) if obj.product_id else None
+        if product is None or not product.family_id:
+            return ""
+        parts = [product.filling, product.size, product.get_storage_display()]
+        return " · ".join(part for part in parts if part)
+
     def get_is_verified_purchase(self, obj):
         return _get_verified_purchase(getattr(obj, "user", None), getattr(obj, "product", None))
 
@@ -321,7 +343,7 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
             "id",
             "rating", "title", "comment",
             "review_type",
-            "product", "product_name", "product_slug",
+            "product", "product_name", "product_slug", "option_label",
             "user_name",
             "created_at",
             "is_featured",
@@ -541,7 +563,8 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
     storage_label = serializers.CharField(source="get_storage_display", read_only=True)
-    variants = serializers.SerializerMethodField()
+    family = serializers.SerializerMethodField()
+    options = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -562,9 +585,14 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
             "storage",
             "storage_label",
             "ships_by_post",
-            "variant_of",
-            "variants",
+            "filling",
+            "size",
+            "family",
+            "options",
         ]
+        # ``family`` is part of a unique constraint on Product; without this DRF would
+        # turn our read-only ``family`` field into a HiddenField and drop it from output.
+        validators = []
         read_only_fields = [
             "id",
             "primary_image",
@@ -572,15 +600,22 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
             "sold_orders_count",
             "promo_group",
             "promo",
-            "variant_of",
-            "variants",
+            "family",
+            "options",
         ]
 
-    def get_variants(self, obj):
-        """Frozen / ready-to-eat versions of this dish (empty when there is only one)."""
-        from api.services.product_variants import variants_for_product
+    def _card(self, obj) -> dict:
+        from api.services.product_families import options_for_product
 
-        return variants_for_product(obj)
+        return options_for_product(obj)
+
+    def get_family(self, obj):
+        """Card info when this product shares its page with other versions, else null."""
+        return self._card(obj).get("family")
+
+    def get_options(self, obj):
+        """Every active filling / size / storage choice on this card (empty if single)."""
+        return self._card(obj).get("options", [])
 
     def get_categories(self, obj):
         """Return the product's own (leaf) category names."""
@@ -669,7 +704,8 @@ class ProductListSerializer(serializers.ModelSerializer):
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
     storage_label = serializers.CharField(source="get_storage_display", read_only=True)
-    variants = serializers.SerializerMethodField()
+    family = serializers.SerializerMethodField()
+    options = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -690,18 +726,27 @@ class ProductListSerializer(serializers.ModelSerializer):
             "storage_label",
             # Cart decides post vs courier delivery from this.
             "ships_by_post",
-            "variant_of",
-            "variants",
+            "filling",
+            "size",
+            "family",
+            "options",
         ]
+        validators = []  # see ProductSerializer: keeps ``family`` a normal output field
 
-    def get_variants(self, obj):
-        """Frozen / ready-to-eat versions (list view passes a page-wide map in context)."""
-        variant_map = self.context.get("variant_map")
-        if variant_map is not None:
-            return variant_map.get(obj.id, [])
-        from api.services.product_variants import variants_for_product
+    def _card(self, obj) -> dict:
+        """List view passes a page-wide map in context (constant queries)."""
+        options_map = self.context.get("options_map")
+        if options_map is not None:
+            return options_map.get(obj.id, {})
+        from api.services.product_families import options_for_product
 
-        return variants_for_product(obj)
+        return options_for_product(obj)
+
+    def get_family(self, obj):
+        return self._card(obj).get("family")
+
+    def get_options(self, obj):
+        return self._card(obj).get("options", [])
 
     def get_primary_image(self, obj):
         """Get only the primary image URL."""

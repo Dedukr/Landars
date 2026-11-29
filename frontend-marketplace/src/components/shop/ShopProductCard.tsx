@@ -8,8 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { AddToCartButton } from "@/components/ui/AddToCartButton";
 import { SeasonPriceNote } from "@/components/holiday/SeasonCardDecor";
 import StorageBadge from "@/components/product/StorageBadge";
-import VariantSwitch from "@/components/product/VariantSwitch";
-import type { ProductStorage, ProductVariantOption } from "@/components/product/types";
+import ProductOptionPicker from "@/components/product/ProductOptionPicker";
+import type {
+  ProductFamilyInfo,
+  ProductOption,
+  ProductStorage,
+} from "@/components/product/types";
 
 export interface ShopProductDto {
   id: number;
@@ -26,8 +30,10 @@ export interface ShopProductDto {
   storage?: ProductStorage;
   storage_label?: string;
   ships_by_post?: boolean;
-  variant_of?: number | null;
-  variants?: ProductVariantOption[];
+  filling?: string;
+  size?: string;
+  family?: ProductFamilyInfo | null;
+  options?: ProductOption[];
 }
 
 function collectImageUrls(product: ShopProductDto): string[] {
@@ -54,8 +60,8 @@ interface ShopProductCardProps {
   onWishlistToggle: () => void;
   onAddToCart: (e?: React.MouseEvent) => void;
   onRemoveFromCart: (e?: React.MouseEvent) => void;
-  /** Switch the card to another version (frozen / ready to eat) of the dish. */
-  onVariantSelect?: (productId: number) => void;
+  /** Switch the card to another version (filling / size / frozen / ready) of the dish. */
+  onOptionSelect?: (productId: number) => void;
 }
 
 function ShopProductCard({
@@ -66,10 +72,10 @@ function ShopProductCard({
   onWishlistToggle,
   onAddToCart,
   onRemoveFromCart,
-  onVariantSelect,
+  onOptionSelect,
 }: ShopProductCardProps) {
   const urls = collectImageUrls(product);
-  const mainImage = urls[0] ?? null;
+  const mainImage = urls[0] ?? product.family?.fallback_image ?? null;
   const categoryLabel =
     product.categories && product.categories.length > 0
       ? product.categories[0]
@@ -178,7 +184,7 @@ function ShopProductCard({
             className="font-semibold text-xs sm:text-base leading-snug line-clamp-2 mb-1 sm:mb-2"
             style={{ color: "var(--foreground)" }}
           >
-            {product.name}
+            {product.family?.name ?? product.name}
           </h3>
           {product.description ? (
             <p
@@ -192,11 +198,13 @@ function ShopProductCard({
           )}
         </Link>
 
-        {onVariantSelect && product.variants && product.variants.length > 1 ? (
-          <VariantSwitch
-            variants={product.variants}
+        {onOptionSelect && product.options && product.options.length > 1 ? (
+          <ProductOptionPicker
+            options={product.options}
             selectedId={product.id}
-            onSelect={onVariantSelect}
+            onSelect={onOptionSelect}
+            fillingLabel={product.family?.filling_label}
+            sizeLabel={product.family?.size_label}
             className="mb-2 sm:mb-3"
           />
         ) : null}

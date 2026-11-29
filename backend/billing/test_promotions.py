@@ -12,10 +12,10 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.utils import timezone
 
-from api.models import Order, OrderItem, Product, ProductCategory
+from api.models import Order, OrderItem, Product
 from billing.models import CreditNote, Invoice
 
 User = get_user_model()
@@ -43,10 +43,6 @@ def credit(invoice) -> CreditNote:
     return note
 
 
-@override_settings(
-    JERKY_PROMO_CATEGORY_ID=0,
-    JERKY_PROMO_CATEGORY_NAME="Jerky",
-)
 class InvoicePromoSnapshotTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -56,7 +52,6 @@ class InvoicePromoSnapshotTests(TestCase):
             surname="Promo",
             is_email_verified=True,
         )
-        self.jerky_category = ProductCategory.objects.create(name="Jerky")
         self.jerky = Product.objects.create(
             name="Beef Jerky",
             base_price=Decimal("6.00"),
@@ -64,7 +59,8 @@ class InvoicePromoSnapshotTests(TestCase):
             active=True,
             vat=False,
         )
-        self.jerky.categories.add(self.jerky_category)
+        self.jerky.promo_group = "jerky_5_1"
+        self.jerky.save(update_fields=["promo_group"])
         self.order = Order.objects.create(
             customer=self.user,
             status="paid",
@@ -123,7 +119,8 @@ class InvoicePromoSnapshotTests(TestCase):
 
     def test_promo_is_frozen_against_later_eligibility_changes(self):
         invoice = issue_invoice(self.order)
-        self.jerky.categories.clear()
+        self.jerky.promo_group = ""
+        self.jerky.save(update_fields=["promo_group"])
         Product.objects.filter(pk=self.jerky.pk).update(active=False)
 
         invoice.refresh_from_db()
@@ -140,7 +137,8 @@ class InvoicePromoSnapshotTests(TestCase):
             active=True,
             vat=True,
         )
-        vatted.categories.add(self.jerky_category)
+        vatted.promo_group = "jerky_5_1"
+        vatted.save(update_fields=["promo_group"])
         order = Order.objects.create(
             customer=self.user,
             status="paid",
@@ -173,10 +171,6 @@ class InvoicePromoSnapshotTests(TestCase):
             line.save()
 
 
-@override_settings(
-    JERKY_PROMO_CATEGORY_ID=0,
-    JERKY_PROMO_CATEGORY_NAME="Jerky",
-)
 class CreditNotePromoCopyTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -186,14 +180,14 @@ class CreditNotePromoCopyTests(TestCase):
             surname="Promo",
             is_email_verified=True,
         )
-        self.jerky_category = ProductCategory.objects.create(name="Jerky")
         self.jerky = Product.objects.create(
             name="Beef Jerky",
             base_price=Decimal("6.00"),
             holiday_fee=Decimal("0"),
             active=True,
         )
-        self.jerky.categories.add(self.jerky_category)
+        self.jerky.promo_group = "jerky_5_1"
+        self.jerky.save(update_fields=["promo_group"])
         self.order = Order.objects.create(
             customer=self.user,
             status="paid",

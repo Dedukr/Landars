@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from api.models import Cart, HolidayEvent, Order, Product, ProductCategory
+from api.models import Cart, HolidayEvent, Order, Product
 from api.services.holidays import UNAVAILABLE_CODE
 from notifications.services.telegram_formatting import format_order_for_telegram
 
@@ -33,7 +33,6 @@ ADDRESS = {
 POST_CHECK = "api.services.post_delivery_categories.product_has_post_delivery_category"
 
 
-@override_settings(JERKY_PROMO_CATEGORY_ID=0, JERKY_PROMO_CATEGORY_NAME="Jerky")
 class HolidayTestCase(TestCase):
     def setUp(self):
         cache.clear()
@@ -165,11 +164,12 @@ class HolidayCheckoutTests(HolidayTestCase):
         self.assertEqual(resp.data["holiday_fee_amount"], "6.00")
 
     def test_rate_stacks_with_coupon_and_jerky_promo(self):
-        jerky_category = ProductCategory.objects.create(name="Jerky")
         jerky = Product.objects.create(
-            name="Beef Jerky", base_price=Decimal("6.00"), holiday_fee=Decimal("0")
+            name="Beef Jerky",
+            base_price=Decimal("6.00"),
+            holiday_fee=Decimal("0"),
+            promo_group="jerky_5_1",
         )
-        jerky.categories.add(jerky_category)
         self.cart.items.create(product=jerky, quantity=6)  # 36.00, 1 free (6.00)
         self.cart.items.create(product=self.pierogi, quantity=6)  # 60.00
         self.put_cart({"holiday_event": self.christmas.id})

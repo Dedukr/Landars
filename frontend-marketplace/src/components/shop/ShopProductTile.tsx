@@ -21,31 +21,41 @@ function ShopProductTile({
   const { cart, addToCart, removeFromCart } = useCart();
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
 
-  // Frozen / ready-to-eat family: the card can switch between versions. Start on a
-  // version that is already in the basket, else the one the API listed.
-  const variants = product.variants;
+  // Card with several versions (filling / size / frozen / ready): start on one that is
+  // already in the basket, else on the version the API listed first.
+  const options = product.options;
   const [pickedId, setPickedId] = useState<number | null>(null);
   const selectedId = useMemo(() => {
     if (pickedId != null) return pickedId;
-    if (variants && variants.length > 1 && !cart.some((i) => i.productId === product.id)) {
-      const inCart = variants.find((v) => cart.some((i) => i.productId === v.id));
+    if (options && options.length > 1 && !cart.some((i) => i.productId === product.id)) {
+      const inCart = options.find((o) => cart.some((i) => i.productId === o.id));
       if (inCart) return inCart.id;
     }
     return product.id;
-  }, [pickedId, variants, cart, product.id]);
+  }, [pickedId, options, cart, product.id]);
 
+  // The product the card currently stands for: every price, photo, badge, basket and
+  // wishlist action below belongs to this exact version.
   const shown = useMemo<ShopCatalogProduct>(() => {
     if (selectedId === product.id) return product;
-    const variant = variants?.find((v) => v.id === selectedId);
-    if (!variant) return product;
+    const option = options?.find((o) => o.id === selectedId);
+    if (!option) return product;
     return {
       ...product,
-      id: variant.id,
-      price: variant.price,
-      storage: variant.storage,
-      storage_label: variant.storage_label,
+      id: option.id,
+      name: option.name,
+      price: option.price,
+      description: option.description || null,
+      storage: option.storage,
+      storage_label: option.storage_label,
+      filling: option.filling,
+      size: option.size,
+      primary_image: option.primary_image ?? null,
+      image_url: null,
+      images: option.primary_image ? [option.primary_image] : [],
+      ships_by_post: option.ships_by_post,
     };
-  }, [selectedId, product, variants]);
+  }, [selectedId, product, options]);
 
   const cartItem = cart.find((item) => item.productId === shown.id);
   const inWishlist = isInWishlist(shown.id);
@@ -91,7 +101,7 @@ function ShopProductTile({
       onWishlistToggle={handleWishlistToggle}
       onAddToCart={handleAddToCart}
       onRemoveFromCart={handleRemoveFromCart}
-      onVariantSelect={setPickedId}
+      onOptionSelect={setPickedId}
     />
   );
 }

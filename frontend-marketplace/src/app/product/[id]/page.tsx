@@ -28,7 +28,7 @@ import ProductTrustStrip from "@/components/product/ProductTrustStrip";
 import ProductDetailsAccordion from "@/components/product/ProductDetailsAccordion";
 import MobileProductActionBar from "@/components/product/MobileProductActionBar";
 import StorageBadge from "@/components/product/StorageBadge";
-import VariantSwitch from "@/components/product/VariantSwitch";
+import ProductOptionPicker from "@/components/product/ProductOptionPicker";
 
 type LoadState = { kind: "idle" } | { kind: "not_found" } | { kind: "failed" };
 
@@ -359,24 +359,25 @@ export default function ProductPage() {
               className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-balance leading-tight"
               style={{ color: "var(--foreground)" }}
             >
-              {product.name}
+              {product.family?.name ?? product.name}
             </h1>
 
-            {product.variants && product.variants.length > 1 ? (
-              <div className="space-y-1.5">
+            {product.family && product.options && product.options.length > 1 ? (
+              <div className="space-y-2">
                 <p
-                  className="text-xs font-semibold uppercase tracking-wider"
+                  className="text-sm font-medium"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  Choose how you want it
+                  {product.name}
                 </p>
-                <VariantSwitch
-                  variants={product.variants}
+                <ProductOptionPicker
+                  options={product.options}
                   selectedId={product.id}
                   onSelect={(id) => router.replace(`/product/${id}/`, { scroll: false })}
+                  fillingLabel={product.family.filling_label}
+                  sizeLabel={product.family.size_label}
                   size="md"
-                  showPrices
-                  className="max-w-md"
+                  className="max-w-xl"
                 />
               </div>
             ) : (

@@ -4,20 +4,26 @@ Category carousel metadata: product counts and top-seller primary images.
 
 from __future__ import annotations
 
-from django.db.models import Count
-
 from api.models import Product, ProductCategory, ProductImage
 
 
 def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
+    """
+    Number of storefront **cards** per category: products on the same card (fillings,
+    sizes, frozen / ready versions of one dish) count once.
+    """
     if not category_ids:
         return {}
+    cards: dict[int, set[tuple[str, int]]] = {cid: set() for cid in category_ids}
     rows = (
-        ProductCategory.objects.filter(id__in=category_ids)
-        .annotate(products_count=Count("products", distinct=True))
-        .values("id", "products_count")
+        Product.objects.filter(categories__id__in=category_ids)
+        .values_list("categories__id", "id", "family_id")
+        .distinct()
     )
-    return {row["id"]: row["products_count"] for row in rows}
+    for category_id, product_id, family_id in rows:
+        if category_id in cards:
+            cards[category_id].add(("f", family_id) if family_id else ("p", product_id))
+    return {cid: len(keys) for cid, keys in cards.items()}
 
 
 def top_seller_by_category_id(

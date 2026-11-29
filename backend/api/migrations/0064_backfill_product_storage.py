@@ -7,10 +7,9 @@ Backfill ``Product.storage`` and ``Product.ships_by_post`` from the legacy data.
   "Cheesecakes" and "Souses,Spreads,Pates", which wrongly counted chilled cheesecakes
   and jarred/chilled sauces as frozen.
 - ships_by_post = True when the product is in a category of the legacy post-delivery
-  CategoryGroup (``POST_DELIVERY_CATEGORY_GROUP_ID``, default 1) — unchanged behaviour.
+  CategoryGroup (production id 1, "Delivery by post") — unchanged behaviour.
 """
 
-from django.conf import settings
 from django.db import migrations
 from django.db.models import Q
 
@@ -24,7 +23,7 @@ def backfill(apps, schema_editor):
     Product.objects.filter(id__in=frozen_ids).update(storage="frozen")
     Product.objects.exclude(id__in=frozen_ids).update(storage="ready")
 
-    post_group_id = int(getattr(settings, "POST_DELIVERY_CATEGORY_GROUP_ID", 1))
+    post_group_id = 1  # legacy "Delivery by post" group (production id)
     group = CategoryGroup.objects.filter(pk=post_group_id).first()
     if group is not None:
         post_category_ids = list(group.categories.values_list("id", flat=True))
@@ -36,7 +35,7 @@ def backfill(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("api", "0063_product_storage_and_variants"),
+        ("api", "0063_product_families_storage"),
     ]
 
     operations = [

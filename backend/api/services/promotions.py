@@ -2,10 +2,10 @@
 Automatic multi-buy promotions — the single source of truth for promo money.
 
 Today there is exactly one promotion, ``jerky_5_1`` ("buy 5 Jerky, get the 6th
-free"). Eligibility is driven by membership in the Jerky leaf
-:class:`~api.models.ProductCategory` (see :mod:`api.services.jerky_promo_categories`),
-not by ``Product.promo_group`` or CategoryGroup. Every eligible unit in a basket
-pools together regardless of flavour, so 6 mixed jerky still yields 1 free unit.
+free"). Eligibility is ``Product.promo_group``. A product on a card takes it from
+the card (``ProductFamily.promo_group`` is copied to every product), so categories and
+shelves never influence money. Every eligible unit in a basket pools together
+regardless of flavour, so 6 mixed jerky still yields 1 free unit.
 
 Free units are always priced from the **cheapest** eligible units, ties broken by
 product id, so both the discount and its per-line attribution are deterministic
@@ -26,8 +26,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import TYPE_CHECKING
-
-from api.services.jerky_promo_categories import product_has_jerky_promo_category
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a models import cycle
     from api.models import Product
@@ -68,6 +66,11 @@ JERKY_5_1 = PromoDefinition(
 PROMO_DEFINITIONS: dict[str, PromoDefinition] = {
     JERKY_5_1.group: JERKY_5_1,
 }
+
+
+def product_has_jerky_promo(product) -> bool:
+    """True when ``product`` is flagged for Jerky 5+1 (``Product.promo_group``)."""
+    return bool(product) and getattr(product, "promo_group", "") == JERKY_5_1.group
 
 
 @dataclass(frozen=True)
@@ -142,13 +145,12 @@ def promo_definition_for_product(product: Product | None) -> PromoDefinition | N
     """
     Promo definition a product takes part in, or None.
 
-    Inactive products never advertise or earn a promotion. Jerky 5+1 eligibility
-    is leaf ProductCategory membership (see
-    :mod:`api.services.jerky_promo_categories`). ``Product.promo_group`` is ignored.
+    Inactive products never advertise or earn a promotion. Eligibility is
+    ``Product.promo_group`` (copied from the card for family products).
     """
     if product is None or not getattr(product, "active", True):
         return None
-    if product_has_jerky_promo_category(product):
+    if product_has_jerky_promo(product):
         return JERKY_5_1
     return None
 

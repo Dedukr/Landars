@@ -19,6 +19,8 @@ export interface Review {
   user_name: string;
   product: number | null;
   product_name: string | null;
+  /** Which version was reviewed, e.g. "Lamb · Frozen" (empty for single products). */
+  option_label?: string;
   review_type: "product" | "shop";
   rating: number;
   title: string;
@@ -390,6 +392,19 @@ export default function ProductReviewBlock({ productId }: ProductReviewBlockProp
                           <span className="font-medium text-sm" style={{ color: "var(--foreground)" }}>
                             {review.user_name}
                           </span>
+                          {review.option_label ? (
+                            <span
+                              className="inline-flex items-center px-2 py-0.5 rounded text-xs"
+                              style={{
+                                background: "var(--sidebar-bg)",
+                                color: "var(--muted-foreground)",
+                                border: "1px solid var(--sidebar-border)",
+                              }}
+                              title="Version that was reviewed"
+                            >
+                              {review.option_label}
+                            </span>
+                          ) : null}
                           {review.is_verified_purchase && (
                             <span
                               className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"

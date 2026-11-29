@@ -14,6 +14,8 @@ interface HomeProduct {
   primary_image?: string | null;
   categories?: string[];
   sold_quantity?: number;
+  /** Set when the product shares a card with other fillings / sizes / versions. */
+  family?: { name: string } | null;
 }
 
 interface HomeProductCardProps {
@@ -109,9 +111,9 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
         <h3
           className="font-semibold text-sm leading-snug mb-1 whitespace-normal break-words"
           style={{ color: "var(--foreground)" }}
-          title={product.name}
+          title={product.family?.name ?? product.name}
         >
-          {product.name}
+          {product.family?.name ?? product.name}
         </h3>
 
         {description && (

@@ -351,7 +351,7 @@ input[type="password"]::placeholder,
 }
 
 /* Ensure selected sort option is styled and always elliptical */
-[role="listbox"] [role="option"][aria-selected="true"],
+[role="listbox"]:not([data-own-style]) [role="option"][aria-selected="true"],
 button[data-sort-selected="true"] {
   color: var(--sort-selected-fg) !important;
   background: var(--sort-selected-bg) !important;
@@ -359,7 +359,7 @@ button[data-sort-selected="true"] {
 }
 
 /* Always elliptical for all sort options for visual consistency */
-[role="listbox"] [role="option"] {
+[role="listbox"]:not([data-own-style]) [role="option"] {
   border-radius: 9999px; /* rounded-full - always elliptical */
 }
 

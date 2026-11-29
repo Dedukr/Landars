@@ -389,6 +389,34 @@
   font-size: 0.8125rem;
   color: rgb(255 244 214 / 0.82);
 }
+.season-hero-ribbon-windows {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.8125rem;
+  color: rgb(255 244 214 / 0.86);
+}
+.season-hero-ribbon-windows li {
+  white-space: nowrap;
+}
+
+/* one button per open holiday; stacked on phones, side by side from 640px */
+.season-hero-ribbon-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+@media (min-width: 640px) {
+  .season-hero-ribbon-actions {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
 .season-hero-ribbon--new_year .season-hero-ribbon-title {
   color: #f6dfa4;
 }

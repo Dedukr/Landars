@@ -6,16 +6,15 @@ objects exposing ``product`` and ``quantity`` — so those cases run as
 ``SimpleTestCase`` against lightweight stubs and never touch the database.
 The model-level cases (``Cart``/``OrderItem``) need real rows and use ``TestCase``.
 
-Eligibility is Jerky **ProductCategory** membership (not ``Product.promo_group``).
+Eligibility is ``Product.promo_group`` (never categories).
 """
 
 from decimal import Decimal
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import SimpleTestCase, TestCase
 
-from api.models import Cart, Order, OrderItem, Product, ProductCategory
+from api.models import Cart, Order, OrderItem, Product
 from api.services.promotions import (
     JERKY_5_1,
     PromoResult,
@@ -30,41 +29,16 @@ from api.services.promotions import (
 User = get_user_model()
 
 JERKY_GROUP = JERKY_5_1.group
-# Stub category id that ``get_jerky_promo_category_ids`` is patched to return.
-STUB_JERKY_CATEGORY_ID = 9001
-
-
-class StubCategoryQuerySet:
-    """Minimal stand-in for ``product.categories`` (filter / exists / all)."""
-
-    def __init__(self, ids):
-        self._ids = set(ids)
-
-    def filter(self, id__in=None, **_kwargs):
-        matched = self._ids & set(id__in or [])
-        return StubCategoryQuerySet(matched)
-
-    def exists(self):
-        return bool(self._ids)
-
-    def all(self):
-        return [type("C", (), {"id": i})() for i in self._ids]
 
 
 class StubProduct:
     """Minimal stand-in for ``Product`` (no database involved)."""
 
-    def __init__(self, pk, price="6.00", eligible=True, active=True, category_ids=None):
+    def __init__(self, pk, price="6.00", eligible=True, active=True):
         self.pk = pk
         self.price = Decimal(str(price))
         self.active = active
-        if category_ids is not None:
-            ids = list(category_ids)
-        elif eligible:
-            ids = [STUB_JERKY_CATEGORY_ID]
-        else:
-            ids = []
-        self.categories = StubCategoryQuerySet(ids)
+        self.promo_group = JERKY_GROUP if eligible else ""
 
 
 class StubLine:
@@ -81,20 +55,8 @@ def jerky(product_id, quantity, price="6.00"):
     return StubLine(StubProduct(product_id, price=price), quantity)
 
 
-def _patch_jerky_ids():
-    return patch(
-        "api.services.jerky_promo_categories.get_jerky_promo_category_ids",
-        return_value=frozenset({STUB_JERKY_CATEGORY_ID}),
-    )
-
-
 class PromoFreeUnitCountTests(SimpleTestCase):
     """Free units per basket size — the headline 5+1 rule."""
-
-    def setUp(self):
-        self._ids_patch = _patch_jerky_ids()
-        self._ids_patch.start()
-        self.addCleanup(self._ids_patch.stop)
 
     def test_five_units_earn_nothing(self):
         result = compute_promo([jerky(1, 5)])
@@ -148,11 +110,6 @@ class PromoFreeUnitCountTests(SimpleTestCase):
 
 class PromoPoolingAndAttributionTests(SimpleTestCase):
     """Units pool across flavours; free units come off the cheapest lines."""
-
-    def setUp(self):
-        self._ids_patch = _patch_jerky_ids()
-        self._ids_patch.start()
-        self.addCleanup(self._ids_patch.stop)
 
     def test_mixed_flavours_pool_into_one_group(self):
         result = compute_promo([jerky(3, 2), jerky(1, 2), jerky(2, 2)])
@@ -220,18 +177,11 @@ class PromoPoolingAndAttributionTests(SimpleTestCase):
 class PromoEligibilityTests(SimpleTestCase):
     """Which lines count towards the promotion."""
 
-    def setUp(self):
-        self._ids_patch = _patch_jerky_ids()
-        self._ids_patch.start()
-        self.addCleanup(self._ids_patch.stop)
-
-    def test_products_outside_the_jerky_category_are_ignored(self):
+    def test_products_without_the_promo_group_are_ignored(self):
         result = compute_promo(
             [
                 jerky(1, 4),
                 StubLine(StubProduct(2, eligible=False), 8),
-                StubLine(StubProduct(3, category_ids=[]), 8),
-                StubLine(StubProduct(4, category_ids=[111]), 8),
             ]
         )
         self.assertEqual(result.eligible_quantity, 4)
@@ -280,11 +230,6 @@ class PromoEligibilityTests(SimpleTestCase):
 
 class PromoDefinitionLookupTests(SimpleTestCase):
     """The definition registry and the storefront-facing descriptors."""
-
-    def setUp(self):
-        self._ids_patch = _patch_jerky_ids()
-        self._ids_patch.start()
-        self.addCleanup(self._ids_patch.stop)
 
     def test_definition_shape(self):
         self.assertEqual(JERKY_5_1.group, "jerky_5_1")
@@ -344,10 +289,6 @@ class PromoDefinitionLookupTests(SimpleTestCase):
         self.assertFalse(result.applies)
 
 
-@override_settings(
-    JERKY_PROMO_CATEGORY_ID=0,
-    JERKY_PROMO_CATEGORY_NAME="Jerky",
-)
 class CartPromoTests(TestCase):
     """``Cart.promo_discount`` / ``Cart.total_price`` on real rows."""
 
@@ -360,14 +301,14 @@ class CartPromoTests(TestCase):
             is_email_verified=True,
         )
         self.cart = Cart.objects.create(user=self.user)
-        self.jerky_category = ProductCategory.objects.create(name="Jerky")
         self.jerky = Product.objects.create(
             name="Beef Jerky",
             base_price=Decimal("6.00"),
             holiday_fee=Decimal("0"),
             active=True,
         )
-        self.jerky.categories.add(self.jerky_category)
+        self.jerky.promo_group = "jerky_5_1"
+        self.jerky.save(update_fields=["promo_group"])
         self.other = Product.objects.create(
             name="Crisps",
             base_price=Decimal("2.00"),
@@ -418,11 +359,12 @@ class CartPromoTests(TestCase):
         reloaded = Cart.objects.get(pk=self.cart.pk)
         self.assertEqual(reloaded.promo_discount, Decimal("0.00"))
 
-    def test_leaving_the_jerky_category_stops_earning_the_promo(self):
+    def test_losing_the_promo_group_stops_earning_the_promo(self):
         self.cart.items.create(product=self.jerky, quantity=6)
         self.assertEqual(self.cart.promo_discount, Decimal("6.00"))
 
-        self.jerky.categories.remove(self.jerky_category)
+        self.jerky.promo_group = ""
+        self.jerky.save(update_fields=["promo_group"])
         reloaded = Cart.objects.get(pk=self.cart.pk)
         self.assertEqual(reloaded.promo_discount, Decimal("0.00"))
 
@@ -437,10 +379,6 @@ class CartPromoTests(TestCase):
         self.assertEqual(promo_result_for_cart(reloaded).free_units, 2)
 
 
-@override_settings(
-    JERKY_PROMO_CATEGORY_ID=0,
-    JERKY_PROMO_CATEGORY_NAME="Jerky",
-)
 class OrderItemPromoTests(TestCase):
     """Per-line promo helpers and the frozen order-level promo total."""
 
@@ -452,14 +390,14 @@ class OrderItemPromoTests(TestCase):
             surname="Promo",
             is_email_verified=True,
         )
-        self.jerky_category = ProductCategory.objects.create(name="Jerky")
         self.jerky = Product.objects.create(
             name="Beef Jerky",
             base_price=Decimal("6.00"),
             holiday_fee=Decimal("0"),
             active=True,
         )
-        self.jerky.categories.add(self.jerky_category)
+        self.jerky.promo_group = "jerky_5_1"
+        self.jerky.save(update_fields=["promo_group"])
         self.order = Order.objects.create(
             customer=self.user,
             status="pending",
@@ -538,14 +476,15 @@ class OrderItemPromoTests(TestCase):
         self.assertEqual(order.promo_free_units, 0)
         self.assertEqual(order.total_price, Decimal("12.00"))
 
-    def test_order_promo_is_frozen_when_product_leaves_the_jerky_category(self):
+    def test_order_promo_is_frozen_when_product_loses_the_promo_group(self):
         OrderItem.objects.create(
             order=self.order,
             product=self.jerky,
             quantity=Decimal("6.00"),
             free_quantity=Decimal("1.00"),
         )
-        self.jerky.categories.clear()
+        self.jerky.promo_group = ""
+        self.jerky.save(update_fields=["promo_group"])
 
         order = Order.objects.get(pk=self.order.pk)
         self.assertEqual(order.promo_discount, Decimal("6.00"))
