@@ -67,6 +67,8 @@ export interface CategoryCardProps {
   onSelect?: (categoryIds: number[], categoryGroupId?: number) => void;
   /** Filter mode: storage shortcut tile ("Frozen") clicked. */
   onStorageSelect?: (storage: "frozen" | "ready") => void;
+  /** Filter mode: "Delivery by post" shortcut tile clicked. */
+  onShipsByPostSelect?: () => void;
   className?: string;
 }
 
@@ -77,6 +79,7 @@ export function CategoryCard({
   isActive = false,
   onSelect,
   onStorageSelect,
+  onShipsByPostSelect,
   className = "",
 }: CategoryCardProps) {
   const s = SIZE_STYLES[size];
@@ -195,6 +198,28 @@ export function CategoryCard({
     }
     return (
       <Link href={`/shop/?storage=${storage}`} className={cardClass} style={cardStyle}>
+        {inner}
+      </Link>
+    );
+  }
+
+  if (category.shipsByPostFilter) {
+    if (mode === "filter" && onShipsByPostSelect) {
+      return (
+        <button
+          type="button"
+          className={cardClass}
+          style={cardStyle}
+          aria-pressed={isActive}
+          aria-label={`Filter by ${category.name}`}
+          onClick={onShipsByPostSelect}
+        >
+          {inner}
+        </button>
+      );
+    }
+    return (
+      <Link href="/shop/?ships_by_post=1" className={cardClass} style={cardStyle}>
         {inner}
       </Link>
     );

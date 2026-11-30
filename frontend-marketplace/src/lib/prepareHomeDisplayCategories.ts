@@ -23,6 +23,8 @@ export interface HomeDisplayCategory {
   categoryGroupId?: number;
   /** Storage shortcut tile (e.g. "Frozen"): links to ``/shop/?storage=<value>``. */
   storageFilter?: ProductStorage;
+  /** "Delivery by post" shortcut tile: links to ``/shop/?ships_by_post=1``. */
+  shipsByPostFilter?: boolean;
 }
 
 /** ``Product.storage`` values from the API. */
@@ -42,6 +44,8 @@ export interface ApiCategoryGroup {
   products_count?: number;
   /** Set on storage shortcut groups (e.g. "Frozen"); such groups have no categories. */
   storage_filter?: string;
+  /** Set on the "Delivery by post" shortcut group; it has no categories either. */
+  ships_by_post?: boolean;
 }
 
 const sortByNameDesc = (a: { name: string }, b: { name: string }) =>
@@ -153,23 +157,18 @@ function filterGroupMembersForDisplay<
 }
 
 /**
- * Shop category carousel: one tile per ``CategoryGroup`` plus one tile per leaf
- * ``ProductCategory`` (members still appear as their own tiles).
+ * Shop-by-category tiles, on the home page and at the top of the shop: the shortcut
+ * tiles first (Frozen, Delivery by post), then one tile per category. The tiles are the
+ * child categories themselves, not the sections (category groups) they are filed under.
  */
 export function buildShopCarouselCategories(
   categories: ApiCategory[],
   groups: ApiCategoryGroup[] = []
 ): HomeDisplayCategory[] {
-  if (groups.length === 0) {
-    return categories.map((c) => ({ ...c })).sort(sortByNameDesc);
-  }
-
-  // Sections lead the row (a shelf is picked from the chips under it, not from a tile);
-  // categories no section claims keep their own tile so nothing becomes unreachable.
-  // Storage shortcut tiles ("Frozen") come first.
   return [
     ...buildStorageTiles(groups),
-    ...buildShopByCategoryDisplay(categories, groups).sort(sortByNameDesc),
+    ...buildPostTiles(groups),
+    ...categories.map((c) => ({ ...c })).sort(sortByNameDesc),
   ];
 }
 
@@ -188,62 +187,19 @@ export function buildStorageTiles(groups: ApiCategoryGroup[]): HomeDisplayCatego
     }));
 }
 
-/**
- * Shop-by-category shelf: every leaf ``ProductCategory`` not claimed by a
- * ``CategoryGroup``, plus one tile per non-empty ``CategoryGroup``. Categories are flat
- * leaves now, so there's no tree to walk — grouping is purely CategoryGroup membership.
- */
-export function buildShopByCategoryDisplay(
-  categories: ApiCategory[],
-  groups: ApiCategoryGroup[]
-): HomeDisplayCategory[] {
-  const groupedCategoryIds = new Set(groups.flatMap((g) => g.category_ids ?? []));
-  const categoryById = new Map(categories.map((c) => [c.id, c]));
-
-  const leafTiles: HomeDisplayCategory[] = categories
-    .filter((c) => !groupedCategoryIds.has(c.id))
-    .map((c) => ({ ...c }));
-
-  const groupTiles: HomeDisplayCategory[] = groups
-    .filter((g) => (g.category_ids?.length ?? 0) > 0)
-    .map((g) => {
-      const members = (g.category_ids ?? [])
-        .map((id) => categoryById.get(id))
-        .filter((c): c is ApiCategory => Boolean(c));
-
-      const imageFromMember =
-        members
-          .filter((c) => c.image_url)
-          .sort(
-            (a, b) =>
-              (b.top_seller_sold_quantity ?? 0) -
-              (a.top_seller_sold_quantity ?? 0)
-          )[0]?.image_url ?? null;
-
-      let productsCount = g.products_count;
-      if (productsCount == null && members.length > 0) {
-        const counts = members
-          .map((c) => c.products_count)
-          .filter((n): n is number => typeof n === "number");
-        if (counts.length > 0) {
-          productsCount = counts.reduce((sum, n) => sum + n, 0);
-        }
-      }
-
-      return {
-        id: shopFilterGroupParentId(g.id),
-        name: g.name,
-        // Prefer group image; else a member category image (often top-seller).
-        image_url: g.image_url || imageFromMember,
-        products_count: productsCount ?? null,
-        combinedCategoryIds: [...(g.category_ids ?? [])],
-        isCombined: true,
-        isCategoryGroup: true,
-        categoryGroupId: g.id,
-      };
-    });
-
-  return [...leafTiles, ...groupTiles].sort(sortByNameDesc);
+/** One tile per "sent by post" shortcut group (``ships_by_post`` set). */
+export function buildPostTiles(groups: ApiCategoryGroup[]): HomeDisplayCategory[] {
+  return groups
+    .filter((g) => g.ships_by_post === true && !isProductStorage(g.storage_filter))
+    .map((g) => ({
+      id: shopFilterGroupParentId(g.id),
+      name: g.name,
+      image_url: g.image_url ?? null,
+      products_count: g.products_count ?? null,
+      isCategoryGroup: true,
+      categoryGroupId: g.id,
+      shipsByPostFilter: true,
+    }));
 }
 
 /**

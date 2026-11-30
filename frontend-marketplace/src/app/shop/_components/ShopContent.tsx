@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback, useMemo, useRef } from "react"
 import { useSearchParams } from "next/navigation";
 import ProductGrid from "@/components/ProductGrid";
 import CategoryDisplayGrid from "@/components/categories/CategoryDisplayGrid";
-import { ShopShelfRow } from "@/components/shop/ShopShelfRow";
 import { ShopSearchBar } from "@/components/shop/ShopSearchBar";
 import {
   ShopDesktopFilterAside,
@@ -29,6 +28,7 @@ import {
 import { fetchCategoryGroups, peekCategoryGroups } from "@/lib/fetchCategoryGroups";
 import { fetchCategories, peekCategories } from "@/lib/fetchCategories";
 import { replaceShopUrl } from "@/lib/shopUrl";
+import { selectCategoryTile, togglePostTile } from "@/lib/shopTileSelection";
 import {
   buildShopCarouselCategories,
   buildShopFilterPanelCategories,
@@ -39,7 +39,6 @@ import { prefetchCategoryImages } from "@/lib/shopCatalogClient";
 // Typing in the search box re-renders ShopContent on every keystroke. These parts do not
 // depend on the text, so they are memoized and skipped while the visitor types.
 const MemoCategoryDisplayGrid = React.memo(CategoryDisplayGrid);
-const MemoShopShelfRow = React.memo(ShopShelfRow);
 const MemoShopDesktopFilterAside = React.memo(ShopDesktopFilterAside);
 
 function sameIds(a: number[], b: number[]): boolean {
@@ -221,25 +220,33 @@ export default function ShopContent() {
 
   // The handler reads the latest search / filters through a ref so its identity never
   // changes: otherwise every keystroke would give the memoized sections a new prop.
-  const urlContextRef = useRef({ search, storage: filters.storage, shipsByPost: filters.shipsByPost });
+  const urlContextRef = useRef({
+    search,
+    storage: filters.storage,
+    shipsByPost: filters.shipsByPost,
+    categories: filters.categories,
+  });
   useEffect(() => {
     urlContextRef.current = {
       search,
       storage: filters.storage,
       shipsByPost: filters.shipsByPost,
+      categories: filters.categories,
     };
-  }, [search, filters.storage, filters.shipsByPost]);
+  }, [search, filters.storage, filters.shipsByPost, filters.categories]);
 
   const handleCategorySelect = useCallback(
     (categoryIds: number[], categoryGroupId?: number) => {
-      setFilters((prev) => ({ ...prev, categories: categoryIds }));
-      const { search: q, storage, shipsByPost } = urlContextRef.current;
+      // Choosing a category switches "Delivery by post" off.
+      const next = selectCategoryTile(categoryIds);
+      setFilters((prev) => ({ ...prev, ...next }));
+      const { search: q, storage } = urlContextRef.current;
       replaceShopUrl(
         buildShopListingHref({
-          categoryIds: categoryGroupId ? undefined : categoryIds,
+          categoryIds: categoryGroupId ? undefined : next.categories,
           categoryGroupId,
           storage,
-          shipsByPost,
+          shipsByPost: next.shipsByPost,
           q: q || undefined,
         })
       );
@@ -257,6 +264,25 @@ export default function ShopContent() {
     },
     []
   );
+
+  /**
+   * "Delivery by post" tile: a switch against the category tiles. Turning it on clears the
+   * chosen category; choosing a category turns it off (see ``handleCategorySelect``).
+   */
+  const handleShipsByPostSelect = useCallback(() => {
+    const { search: q, storage, categories, shipsByPost } = urlContextRef.current;
+    const next = togglePostTile({ categories, shipsByPost });
+    setFilters((prev) => ({ ...prev, ...next }));
+    // Keep the address in step with the tile, so a reload or a shared link matches the list.
+    replaceShopUrl(
+      buildShopListingHref({
+        categoryIds: next.categories,
+        storage,
+        shipsByPost: next.shipsByPost,
+        q: q || undefined,
+      })
+    );
+  }, []);
 
   const resetAll = useCallback(() => {
     setFilters(EMPTY_SHOP_FILTERS);
@@ -305,17 +331,12 @@ export default function ShopContent() {
               activeCategoryIds={filters.categories}
               activeStorage={filters.storage}
               onStorageSelect={handleStorageSelect}
+              activeShipsByPost={filters.shipsByPost}
+              onShipsByPostSelect={handleShipsByPostSelect}
               onCategorySelect={handleCategorySelect}
               ariaLabel="Filter by category"
             />
           </div>
-
-          <MemoShopShelfRow
-            groups={categoryGroups}
-            categories={categories}
-            selectedIds={filters.categories}
-            onSelect={handleCategorySelect}
-          />
 
           <ShopSearchBar
             search={search}

@@ -96,6 +96,14 @@ class CategoryGroup(models.Model):
             "categories. Leave child categories empty for such groups."
         ),
     )
+    ships_by_post = models.BooleanField(
+        default=False,
+        help_text=(
+            "Optional. When ticked, this group is a storefront shortcut tile "
+            "(e.g. 'Delivery by post') that lists every product that can be sent by post "
+            "instead of its child categories. Leave child categories empty for such groups."
+        ),
+    )
 
     class Meta:
         verbose_name = "Category group"

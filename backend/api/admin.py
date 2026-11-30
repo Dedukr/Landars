@@ -293,31 +293,34 @@ class ProductImageInline(admin.TabularInline):
 
     class Media:
         css = {"all": ("admin/css/product_image_inline.css",)}
+        js = ("admin/js/product_image_preview.js",)
 
     def image_preview(self, obj):
-        if obj.image_url:
-            # Mark the first image as primary visually with green border
-            is_primary = obj.sort_order == 0 or (
-                obj.product and obj.product.images.first() == obj
-            )
-            border_style = (
-                "border: 3px solid #4CAF50;"
-                if is_primary
-                else "border: 1px solid #ddd;"
-            )
-
-            return format_html(
-                '<img src="{}" style="max-width: 100px; max-height: 100px; object-fit: contain; {}; border-radius: 4px; padding: 2px;" />',
-                obj.image_url,
-                border_style,
-            )
+        # The shop shows every photo in a square frame, cropped from the centre
+        # (object-fit: cover). The preview is that same square, so what the admin sees
+        # here is what customers see. A new row has no photo yet: the placeholder is
+        # replaced by product_image_preview.js as soon as a file or URL is chosen.
+        url = obj.image_url if obj and obj.pk else ""
+        classes = ["product-photo-preview"]
+        if not url:
+            classes.append("is-empty")
+        elif obj.sort_order == 0 or (
+            obj.product and obj.product.images.first() == obj
+        ):
+            classes.append("is-primary")
+        # No src on an empty box: an empty src would make the browser re-request the page.
+        img = format_html('<img src="{}" alt="">', url) if url else format_html('<img alt="">')
         return format_html(
-            '<div style="width: 100px; height: 100px; border: 2px dashed #ccc; border-radius: 4px; '
-            'display: flex; align-items: center; justify-content: center; color: #999; font-size: 11px; text-align: center;">'
-            "No image<br>yet</div>"
+            '<div class="{}" data-original="{}">{}'
+            '<span class="product-photo-preview__empty">No photo<br>yet</span>'
+            '<span class="product-photo-preview__badge">Main photo</span>'
+            "</div>",
+            " ".join(classes),
+            url or "",
+            img,
         )
 
-    image_preview.short_description = "Preview"
+    image_preview.short_description = "Preview (square, as on the site)"
 
 
 class ReviewImageInline(admin.TabularInline):
@@ -760,7 +763,14 @@ class ProductCategoryAdmin(admin.ModelAdmin):
 @admin.register(CategoryGroup)
 class CategoryGroupAdmin(admin.ModelAdmin):
     form = CategoryGroupAdminForm
-    list_display = ["name", "storage_filter", "description", "image_preview_list", "categories_count"]
+    list_display = [
+        "name",
+        "storage_filter",
+        "ships_by_post",
+        "description",
+        "image_preview_list",
+        "categories_count",
+    ]
     search_fields = ["name", "description"]
     ordering = ["name"]
     filter_horizontal = ["categories"]
@@ -769,6 +779,7 @@ class CategoryGroupAdmin(admin.ModelAdmin):
         "name",
         "description",
         "storage_filter",
+        "ships_by_post",
         "image_preview",
         "image_file",
         "image_url",

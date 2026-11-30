@@ -76,6 +76,23 @@ def _primary_image_by_product_id(product_ids: list[int]) -> dict[int, str | None
     return primary
 
 
+def top_post_product_image() -> str | None:
+    """
+    Primary photo of the best-selling product that can be sent by post. It stands in for
+    the "Delivery by post" tile until someone uploads a photo for that group.
+    """
+    product_ids = list(
+        Product.objects.filter(active=True, ships_by_post=True)
+        .order_by("-sold_quantity", "-sold_orders_count", "id")
+        .values_list("id", flat=True)[:20]
+    )
+    images = _primary_image_by_product_id(product_ids)
+    for product_id in product_ids:
+        if images.get(product_id):
+            return images[product_id]
+    return None
+
+
 def category_display_context(category_ids: list[int]) -> dict[str, dict[int, object]]:
     """
     Build serializer context: products_count and top-seller image per category.

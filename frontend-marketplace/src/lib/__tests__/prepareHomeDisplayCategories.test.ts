@@ -1,5 +1,4 @@
 import {
-  buildShopByCategoryDisplay,
   buildShopCarouselCategories,
   buildShopFilterPanelCategories,
   shopFilterGroupParentId,
@@ -30,73 +29,15 @@ describe("buildShopCarouselCategories", () => {
     ]);
   });
 
-  it("shows section tiles and only the categories no section claims", () => {
+  it("keeps every child category as a tile even when a section contains it", () => {
     const groups: ApiCategoryGroup[] = [
-      {
-        id: 1,
-        name: "Delivery by post",
-        category_ids: [1, 2],
-        products_count: 7,
-      },
+      { id: 6, name: "Meat & BBQ", category_ids: [1, 2], products_count: 7 },
     ];
     const display = buildShopCarouselCategories(categories, groups);
 
-    expect(display.some((c) => c.isCategoryGroup && c.name === "Delivery by post")).toBe(
-      true
-    );
-    // Shelves 1 and 2 are reached through their section's chips, not their own tiles.
-    expect(display.some((c) => c.id === 1)).toBe(false);
-    expect(display.some((c) => c.id === 2)).toBe(false);
-    expect(display.filter((c) => !c.isCategoryGroup)).toHaveLength(1);
-    expect(display.find((c) => !c.isCategoryGroup)).toMatchObject({ id: 3, name: "Bakery" });
-  });
-});
-
-describe("buildShopByCategoryDisplay", () => {
-  const categories: ApiCategory[] = [
-    { id: 1, name: "Meat Snacks", products_count: 5 },
-    { id: 2, name: "Pork Fat", products_count: 2 },
-    { id: 3, name: "Bakery", products_count: 10 },
-  ];
-
-  const groups: ApiCategoryGroup[] = [
-    {
-      id: 1,
-      name: "Delivery by post",
-      category_ids: [1, 2],
-      category_names: ["Meat Snacks", "Pork Fat"],
-      products_count: 7,
-    },
-  ];
-
-  it("shows one tile per non-empty CategoryGroup and omits its member categories", () => {
-    const display = buildShopByCategoryDisplay(categories, groups);
-
-    const groupTile = display.find((c) => c.isCategoryGroup);
-    expect(groupTile).toMatchObject({
-      id: shopFilterGroupParentId(1),
-      name: "Delivery by post",
-      isCombined: true,
-      categoryGroupId: 1,
-      combinedCategoryIds: [1, 2],
-      products_count: 7,
-    });
-
-    expect(display.some((c) => c.id === 1)).toBe(false);
-    expect(display.some((c) => c.id === 2)).toBe(false);
-  });
-
-  it("keeps ungrouped categories as their own tiles", () => {
-    const display = buildShopByCategoryDisplay(categories, groups);
-    expect(display.find((c) => c.id === 3)).toMatchObject({ name: "Bakery" });
-  });
-
-  it("omits empty CategoryGroups", () => {
-    const display = buildShopByCategoryDisplay(categories, [
-      { id: 2, name: "Empty group", category_ids: [] },
-    ]);
+    // Sections are navigation only: no tile for "Meat & BBQ", all three shelves stay.
     expect(display.some((c) => c.isCategoryGroup)).toBe(false);
-    expect(display).toHaveLength(categories.length);
+    expect(display.map((c) => c.id).sort()).toEqual([1, 2, 3]);
   });
 });
 
@@ -253,5 +194,57 @@ describe("storage shortcut tiles", () => {
     const rows = buildShopFilterPanelCategories(categories, groups);
     expect(rows.some((r) => r.name === "Frozen")).toBe(false);
     expect(rows.some((r) => r.name === "Pelmeni & Varenyky")).toBe(true);
+  });
+});
+
+describe("shortcut tiles with child categories", () => {
+  const categories: ApiCategory[] = [
+    { id: 1, name: "Varenyky", products_count: 9 },
+    { id: 2, name: "Soups", products_count: 8 },
+  ];
+  const groups: ApiCategoryGroup[] = [
+    { id: 5, name: "Pelmeni & Varenyky", category_ids: [1] },
+    {
+      id: 7,
+      name: "Delivery by post",
+      category_ids: [],
+      products_count: 4,
+      image_url: "https://cdn.test/post.jpg",
+      ships_by_post: true,
+    },
+    { id: 2, name: "Frozen", category_ids: [], products_count: 57, storage_filter: "frozen" },
+  ];
+
+  it("leads with Frozen and Delivery by post, then the child categories", () => {
+    const display = buildShopCarouselCategories(categories, groups);
+    expect(display.map((c) => c.name)).toEqual([
+      "Frozen",
+      "Delivery by post",
+      "Varenyky",
+      "Soups",
+    ]);
+  });
+
+  it("marks the post tile so it links to the sent-by-post listing", () => {
+    const tile = buildShopCarouselCategories(categories, groups)[1];
+    expect(tile).toMatchObject({
+      id: shopFilterGroupParentId(7),
+      shipsByPostFilter: true,
+      isCategoryGroup: true,
+      categoryGroupId: 7,
+      products_count: 4,
+      image_url: "https://cdn.test/post.jpg",
+    });
+    expect(tile.storageFilter).toBeUndefined();
+  });
+
+  it("shows no post tile when no group is a post shortcut", () => {
+    const display = buildShopCarouselCategories(categories, [groups[0], groups[2]]);
+    expect(display.some((c) => c.shipsByPostFilter)).toBe(false);
+  });
+
+  it("keeps the post group out of the sidebar category tree", () => {
+    const rows = buildShopFilterPanelCategories(categories, groups);
+    expect(rows.some((r) => r.name === "Delivery by post")).toBe(false);
   });
 });

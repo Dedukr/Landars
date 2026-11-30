@@ -438,6 +438,11 @@ class Command(BaseCommand):
                 self._say(f"  = frozen tile #{frozen_tile.id} up to date")
         kept_ids.add(frozen_tile.id)
 
+        # "Delivery by post" shortcut tiles (``ships_by_post``) are part of the storefront.
+        kept_ids.update(
+            CategoryGroup.objects.filter(ships_by_post=True).values_list("id", flat=True)
+        )
+
         # Legacy "Delivery by post" group → removed (Product.ships_by_post replaces it).
         post_group = CategoryGroup.objects.filter(pk=post_group_id).first()
         if post_group is not None and post_group.id not in kept_ids:

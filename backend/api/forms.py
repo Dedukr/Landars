@@ -718,4 +718,20 @@ class CategoryGroupAdminForm(SingleImageModelForm):
 
     class Meta:
         model = CategoryGroup
-        fields = ["name", "description", "storage_filter", "image_url", "categories"]
+        fields = [
+            "name",
+            "description",
+            "storage_filter",
+            "ships_by_post",
+            "image_url",
+            "categories",
+        ]
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("storage_filter") and cleaned.get("ships_by_post"):
+            raise ValidationError(
+                "A shortcut tile is either a storage tile (Frozen / Ready to eat) "
+                "or a 'sent by post' tile, not both."
+            )
+        return cleaned

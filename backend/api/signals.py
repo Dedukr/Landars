@@ -57,6 +57,8 @@ def invalidate_category_list_caches() -> None:
     cache.delete("categories_list_v6")
     cache.delete("category_groups_list_v1")
     cache.delete("category_groups_list_v2")
+    cache.delete("category_groups_list_v3")
+    cache.delete("category_groups_list_v4")
 
 
 @receiver(pre_save, sender=OrderItem, dispatch_uid="api.orderitem_stash_product_for_sales")

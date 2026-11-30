@@ -12,6 +12,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from api import catalog_families as families_plan
+from api.forms import CategoryGroupAdminForm
 from api.management.commands.reorganize_catalog import clean_product_name
 from api.models import (
     CategoryGroup,
@@ -20,6 +21,7 @@ from api.models import (
     Product,
     ProductCategory,
     ProductFamily,
+    ProductImage,
     ProductReview,
 )
 from api.services.post_delivery_categories import all_products_have_post_delivery_category
@@ -319,6 +321,35 @@ class ProductListTests(TestCase):
         self.assertEqual(row["products_count"], 1)  # one frozen card (Pelmeni)
         self.assertEqual(self.ids(f"category_group={tile.id}"), {self.beef.id, self.lamb.id, self.pork.id})
 
+    def test_post_group_tile_counts_cards_and_borrows_a_photo(self):
+        # The migration seeds one tile; tests start from a clean slate.
+        CategoryGroup.objects.filter(ships_by_post=True).delete()
+        tile = CategoryGroup.objects.create(name="Delivery by post", ships_by_post=True)
+        ProductImage.objects.create(product=self.jerky, image_url="https://cdn.test/jerky.jpg")
+        row = next(
+            g for g in self.client.get("/api/category-groups/").json() if g["id"] == tile.id
+        )
+        self.assertTrue(row["ships_by_post"])
+        self.assertEqual(row["storage_filter"], "")
+        self.assertEqual(row["category_ids"], [])
+        self.assertEqual(row["products_count"], 1)  # the jerky is the only post card
+        self.assertEqual(row["image_url"], "https://cdn.test/jerky.jpg")
+        # A photo uploaded for the group itself wins over the borrowed one.
+        tile.image_url = "https://cdn.test/post-tile.jpg"
+        tile.save()
+        cache.clear()
+        row = next(
+            g for g in self.client.get("/api/category-groups/").json() if g["id"] == tile.id
+        )
+        self.assertEqual(row["image_url"], "https://cdn.test/post-tile.jpg")
+
+    def test_post_tile_is_not_a_storage_tile(self):
+        form = CategoryGroupAdminForm(
+            data={"name": "Both", "storage_filter": "frozen", "ships_by_post": "on"}
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("not both", str(form.errors))
+
     def test_category_product_count_is_per_card(self):
         categories = self.client.get("/api/categories/").json()
         pelmeni = next(c for c in categories if c["name"] == "Dumplings")
@@ -419,6 +450,8 @@ class ReorganizeCatalogCommandTests(TestCase):
     def setUp(self):
         cache.clear()
         cat = lambda pk, name: ProductCategory.objects.create(pk=pk, name=name)  # noqa: E731
+        # Mirror production ids: drop the "Delivery by post" tile migration 0066 seeds.
+        CategoryGroup.objects.all().delete()
         self.cutlets = cat(23, "Frozen Cutlets and Meatballs")
         self.prepared = cat(15, "Prepared Cutlets & Meatballs")
         self.main = cat(25, "Main and Side Dishes")

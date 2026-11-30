@@ -41,6 +41,7 @@ class CategoryGroupSerializer(serializers.ModelSerializer):
             "category_names",
             "products_count",
             "storage_filter",
+            "ships_by_post",
         ]
 
     def get_category_ids(self, obj):

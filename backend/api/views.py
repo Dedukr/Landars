@@ -816,7 +816,10 @@ class CategoryGroupList(APIView):
     def _build_category_group_list_data():
         from api.models import CategoryGroup
         from api.serializers import CategoryGroupSerializer
-        from api.services.category_display import products_count_by_category_id
+        from api.services.category_display import (
+            products_count_by_category_id,
+            top_post_product_image,
+        )
 
         groups = list(
             CategoryGroup.objects.prefetch_related("categories").order_by("-name")
@@ -830,18 +833,22 @@ class CategoryGroupList(APIView):
 
         # Cards, not SKUs: fillings / sizes of one dish count once per storage type.
         storage_cards: dict[str, set] = {}
-        for storage, product_id, family_id in Product.objects.filter(
+        post_cards: set = set()
+        for storage, product_id, family_id, ships_by_post in Product.objects.filter(
             active=True
-        ).values_list("storage", "id", "family_id"):
-            storage_cards.setdefault(storage, set()).add(
-                ("f", family_id) if family_id else ("p", product_id)
-            )
+        ).values_list("storage", "id", "family_id", "ships_by_post"):
+            card = ("f", family_id) if family_id else ("p", product_id)
+            storage_cards.setdefault(storage, set()).add(card)
+            if ships_by_post:
+                post_cards.add(card)
         storage_counts = {k: len(v) for k, v in storage_cards.items()}
 
         data = []
         for group in groups:
             if group.storage_filter:
                 count = storage_counts.get(group.storage_filter, 0)
+            elif group.ships_by_post:
+                count = len(post_cards)
             else:
                 count = sum(
                     products_count.get(c.id, 0) for c in group.categories.all()
@@ -850,6 +857,9 @@ class CategoryGroupList(APIView):
                 group,
                 context={"products_count": {group.id: count}},
             ).data
+            if group.ships_by_post and not row.get("image_url"):
+                row = dict(row)
+                row["image_url"] = top_post_product_image()
             data.append(row)
 
         return data

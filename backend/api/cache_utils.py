@@ -21,7 +21,7 @@ T = TypeVar("T")
 PRODUCTS_CACHE_GEN_KEY = "products_list_gen"
 PRODUCTS_CACHE_VERSION = "v14"
 CATEGORIES_LIST_CACHE_KEY = "categories_list_v8"
-CATEGORY_GROUPS_LIST_CACHE_KEY = "category_groups_list_v4"
+CATEGORY_GROUPS_LIST_CACHE_KEY = "category_groups_list_v5"
 
 
 def stable_query_hash(query_params) -> str:
