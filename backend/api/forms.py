@@ -5,10 +5,21 @@ Custom forms for product image management in admin.
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db.models import Max
 from django.forms.models import BaseInlineFormSet
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 
-from .models import CategoryGroup, Order, OrderItem, ProductCategory, ProductImage, ReviewImage
+from .models import (
+    CategoryGroup,
+    Order,
+    OrderItem,
+    Product,
+    ProductCategory,
+    ProductFamily,
+    ProductImage,
+    ReviewImage,
+)
 from .r2_storage import (
     delete_image_from_r2,
     object_key_from_public_url,
@@ -735,3 +746,251 @@ class CategoryGroupAdminForm(SingleImageModelForm):
                 "or a 'sent by post' tile, not both."
             )
         return cleaned
+
+
+# --- Product family ("card") editor ---------------------------------------------------
+#
+# One page for a whole card: the card itself plus one block per version (filling × size
+# × storage) with its price, text and photos, instead of a card page and a separate
+# product page per version.
+
+
+class MultipleFileInput(forms.FileInput):
+    allow_multiple_selected = True
+
+
+class MultipleImageField(forms.ImageField):
+    """Several image files from one ``<input multiple>``; cleans to a list (maybe empty)."""
+
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        clean_one = super().clean
+        files = data if isinstance(data, (list, tuple)) else [data]
+        return [clean_one(f, initial) for f in files if f]
+
+    def has_changed(self, initial, data):
+        return bool(data)
+
+
+class PhotoStripWidget(forms.CheckboxSelectMultiple):
+    """
+    The photos a version already has, as square thumbnails (the shop's frame, centre
+    crop) each with a "Remove" tick. Choices are ``(photo id, photo url)``.
+    """
+
+    def render(self, name, value, attrs=None, renderer=None):
+        ticked = {str(v) for v in (value or [])}
+        base_id = (attrs or {}).get("id") or f"id_{name}"
+        if not self.choices:
+            return format_html('<p class="family-photos-none">No photos yet.</p>')
+        return format_html(
+            '<div class="family-photo-strip">{}</div>',
+            format_html_join(
+                "",
+                '<label class="family-photo{}" for="{}">'
+                '<span class="family-photo__frame"><img src="{}" alt="" loading="lazy">'
+                '<span class="family-photo__main">Main</span></span>'
+                '<span class="family-photo__remove">'
+                '<input type="checkbox" name="{}" value="{}" id="{}"{}> Remove'
+                "</span></label>",
+                (
+                    (
+                        " is-main" if index == 0 else "",
+                        f"{base_id}_{index}",
+                        url,
+                        name,
+                        photo_id,
+                        f"{base_id}_{index}",
+                        mark_safe(" checked") if str(photo_id) in ticked else "",
+                    )
+                    for index, (photo_id, url) in enumerate(self.choices)
+                ),
+            ),
+        )
+
+
+class FamilyProductForm(forms.ModelForm):
+    """One version on a card: its own price, weight, VAT, text and photos."""
+
+    new_photos = MultipleImageField(
+        required=False,
+        label="Add photos",
+        help_text=(
+            "Pick one or several files. A version's first photo is its main photo; "
+            "to reorder photos open the version with its Change link."
+        ),
+    )
+    remove_photos = forms.MultipleChoiceField(
+        required=False, label="Photos", widget=PhotoStripWidget
+    )
+
+    class Meta:
+        model = Product
+        fields = [
+            "filling",
+            "size",
+            "storage",
+            "name",
+            "base_price",
+            "weight",
+            "vat",
+            "ships_by_post",
+            "active",
+            "description",
+        ]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3, "style": "width: 95%;"}),
+        }
+
+    # A new version that only carries copied defaults is not a real version yet.
+    TYPED_KEYS = ("name", "filling", "size", "description")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].required = False
+        self.fields["name"].help_text = (
+            "Leave empty to use the filling and the card title, e.g. 'Beef Pelmeni'."
+        )
+        self.fields["description"].required = False
+        self.fields["description"].help_text = (
+            "Leave empty to show the card's text."
+        )
+        self.fields["new_photos"].widget.attrs.update(
+            {"accept": "image/jpeg,image/png,image/webp", "class": "family-photo-input"}
+        )
+        photos = list(self.instance.images.all()) if self.instance.pk else []
+        self.fields["remove_photos"].choices = [(str(p.pk), p.image_url) for p in photos]
+
+    def has_changed(self):
+        if self.instance.pk:
+            return super().has_changed()
+        if not self.is_bound:
+            return False
+        typed = any(
+            (self.data.get(self.add_prefix(key)) or "").strip() for key in self.TYPED_KEYS
+        )
+        # An empty upload set reaches the form as a plain dict, not a MultiValueDict.
+        files = self.files
+        picked = files.getlist(self.add_prefix("new_photos")) if hasattr(files, "getlist") else []
+        return typed or bool(picked)
+
+    def clean_new_photos(self):
+        files = self.cleaned_data.get("new_photos") or []
+        for image_file in files:
+            if not validate_image_size(image_file.size):
+                max_size_mb = settings.MAX_IMAGE_SIZE / (1024 * 1024)
+                raise ValidationError(
+                    f"{image_file.name}: larger than the {max_size_mb:.0f}MB limit."
+                )
+            if not validate_image_type(image_file.content_type):
+                raise ValidationError(
+                    f"{image_file.name}: use JPEG, PNG or WebP."
+                )
+        return files
+
+    def apply_photos(self) -> list[str]:
+        """
+        Remove the ticked photos and add the new ones. Runs after the product is saved
+        (a new version needs its id for the storage folder). Returns problems to show.
+        """
+        problems: list[str] = []
+        product = self.instance
+
+        for photo in ProductImage.objects.filter(
+            product=product, pk__in=self.cleaned_data.get("remove_photos") or []
+        ):
+            shared = (
+                ProductImage.objects.filter(image_url=photo.image_url)
+                .exclude(pk=photo.pk)
+                .exists()
+            )
+            if shared:
+                # Another version uses the same file: drop only this link.
+                ProductImage.objects.filter(pk=photo.pk).delete()
+            else:
+                photo.delete()
+
+        new_files = self.cleaned_data.get("new_photos") or []
+        if new_files:
+            last = product.images.aggregate(top=Max("sort_order"))["top"]
+            order = 0 if last is None else last + 1
+            for image_file in new_files:
+                try:
+                    image_file.seek(0)
+                    result = upload_compressed_image_to_r2(
+                        image_file.read(),
+                        image_file.name,
+                        product_id=product.pk,
+                        max_width=1920,
+                        max_height=1920,
+                        quality=85,
+                    )
+                except Exception as exc:  # noqa: BLE001 - shown to the admin, not raised
+                    problems.append(f"{image_file.name}: could not be uploaded ({exc}).")
+                    continue
+                ProductImage.objects.create(
+                    product=product, image_url=result["public_url"], sort_order=order
+                )
+                order += 1
+        return problems
+
+
+class FamilyProductFormSet(BaseInlineFormSet):
+    """Fills in a missing version name and rejects two versions that are the same."""
+
+    def default_name(self, product) -> str:
+        return " ".join(
+            part for part in ((product.filling or "").strip(), self.instance.name) if part
+        )
+
+    def save_new(self, form, commit=True):
+        if not form.instance.name:
+            form.instance.name = self.default_name(form.instance)
+        return super().save_new(form, commit=commit)
+
+    def save_existing(self, form, obj, commit=True):
+        if not form.instance.name:
+            form.instance.name = self.default_name(form.instance)
+        return super().save_existing(form, obj, commit=commit)
+
+    def clean(self):
+        super().clean()
+        seen: set[tuple[str, str, str]] = set()
+        for form in self.forms:
+            if (
+                not hasattr(form, "cleaned_data")
+                or form.cleaned_data.get("DELETE")
+                or not form.has_changed() and not form.instance.pk
+            ):
+                continue
+            key = (
+                (form.cleaned_data.get("filling") or "").strip().lower(),
+                (form.cleaned_data.get("size") or "").strip().lower(),
+                form.cleaned_data.get("storage") or "",
+            )
+            if key in seen:
+                raise ValidationError(
+                    "Two versions have the same filling, size and storage type. "
+                    "Change one of them."
+                )
+            seen.add(key)
+
+
+class ProductFamilyAdminForm(SingleImageModelForm):
+    """Card settings, with an upload for the card's fallback photo."""
+
+    r2_folder_prefix = "product-families"
+
+    class Meta:
+        model = ProductFamily
+        fields = [
+            "name",
+            "description",
+            "image_url",
+            "filling_label",
+            "size_label",
+            "categories",
+            "promo_group",
+            "default_product",
+        ]

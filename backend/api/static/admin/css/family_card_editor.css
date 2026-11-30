@@ -1,0 +1,171 @@
+/* Product card editor: the card page with every version (filling x size x storage)
+   edited as a block under it. Photo squares match the shop's frame (1:1, centre crop). */
+
+/* Version blocks */
+#products-group .inline-related {
+    margin: 0 0 14px;
+    border: 1px solid var(--hairline-color, #ddd);
+    border-radius: 8px;
+    background: var(--body-bg, #fff);
+}
+
+#products-group .inline-related > h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+}
+
+#products-group .inline-related > h3::before {
+    content: "\25BE"; /* expanded */
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+#products-group .inline-related.is-collapsed > h3::before {
+    content: "\25B8"; /* collapsed */
+}
+
+#products-group .inline-related.is-collapsed > h3 {
+    border-radius: 8px;
+}
+
+#products-group .inline-related.is-collapsed > fieldset,
+#products-group .inline-related.is-collapsed > .form-row,
+#products-group .inline-related.is-collapsed > div:not(.form-row) {
+    display: none;
+}
+
+#products-group .inline-related .inline_label {
+    flex: 1;
+}
+
+.family-collapse-all {
+    margin: 0 0 10px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-color, #ccc);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--link-fg, #447e9b);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* Photos of a version */
+.family-photo-strip,
+.family-photo-new {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.family-photo-new {
+    margin-top: 8px;
+}
+
+.family-photo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 110px;
+    font-size: 11px;
+}
+
+.family-photo__frame {
+    position: relative;
+    display: block;
+    width: 110px;
+    height: 110px;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border: 1px solid #d8d8d8;
+    border-radius: 10px;
+    background: #f4f1ec;
+}
+
+.family-photo__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.family-photo.is-main .family-photo__frame {
+    border: 3px solid #4caf50;
+}
+
+.family-photo__main {
+    display: none;
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #4caf50;
+    color: #fff;
+    font-weight: 600;
+}
+
+.family-photo.is-main .family-photo__main {
+    display: block;
+}
+
+.family-photo__remove {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.family-photo__remove input {
+    margin: 0;
+}
+
+.family-photo-new .family-photo__frame {
+    border-style: dashed;
+}
+
+.family-photos-none {
+    margin: 0;
+    color: #999;
+}
+
+/* Keep each version compact: the long help texts are for the single-product page.
+   Only the two hints that change what happens stay visible. */
+#products-group .inline-related .form-row .help {
+    display: none;
+}
+
+#products-group .inline-related .form-row.field-name .help,
+#products-group .inline-related .form-row.field-description .help,
+#products-group .inline-related .form-row.field-new_photos .help {
+    display: block;
+}
+
+#products-group .inline-related .form-row {
+    padding: 8px 12px;
+}
+
+#products-group .inline-related .aligned label {
+    width: auto;
+    min-width: 72px;
+    padding-right: 10px;
+}
+
+#products-group .inline-related .form-row .fieldBox {
+    margin-right: 22px;
+}
+
+#products-group .inline-related input[type="text"],
+#products-group .inline-related input[type="number"] {
+    width: 11em;
+}
+
+#products-group .inline-related .field-name input[type="text"] {
+    width: 34em;
+    max-width: 100%;
+}

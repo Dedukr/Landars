@@ -55,9 +55,12 @@ from shipping.models import Shipment
 
 from .forms import (
     CategoryGroupAdminForm,
+    FamilyProductForm,
+    FamilyProductFormSet,
     OrderItemInlineForm,
     OrderItemInlineFormSet,
     ProductCategoryAdminForm,
+    ProductFamilyAdminForm,
     ProductImageAdminForm,
     ProductImageInlineForm,
     ReviewImageInlineForm,
@@ -585,47 +588,129 @@ class HolidayFeeFilter(admin.SimpleListFilter):
 
 
 
-class FamilyProductInline(admin.TabularInline):
+class FamilyProductInline(admin.StackedInline):
+    """
+    The versions of a card (filling × size × storage), edited on the card's own page:
+    price, weight, VAT, text and photos of every version without opening each product.
+    """
+
     model = Product
     fk_name = "family"
+    form = FamilyProductForm
+    formset = FamilyProductFormSet
     extra = 0
     show_change_link = True
-    fields = [
-        "name",
-        "filling",
-        "size",
-        "storage",
-        "base_price",
-        "weight",
-        "vat",
-        "ships_by_post",
-        "active",
-    ]
-    verbose_name = "Product on this card"
-    verbose_name_plural = "Products on this card (one row per filling × size × storage)"
+    verbose_name = "Version"
+    verbose_name_plural = "Versions of this card (one per filling × size × storage)"
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    ("filling", "size", "storage"),
+                    "name",
+                    ("base_price", "weight", "vat", "ships_by_post", "active"),
+                    "description",
+                    "remove_photos",
+                    "new_photos",
+                )
+            },
+        ),
+    )
+
+    def get_extra(self, request, obj=None, **kwargs):
+        # A new card opens with its first version ready to fill in.
+        return 1 if obj is None else 0
 
 
 @admin.register(ProductFamily)
 class ProductFamilyAdmin(admin.ModelAdmin):
+    """
+    The one place to set up a storefront card: the card (title, shelf, text, photo) and
+    every version under it (fillings, sizes, frozen / ready) with price, text and photos.
+    """
+
+    form = ProductFamilyAdminForm
     list_display = ["name", "get_product_count", "get_active_count", "get_category_names", "promo_group", "sold_quantity"]
     search_fields = ["name"]
     filter_horizontal = ["categories"]
     autocomplete_fields = ["default_product"]
-    readonly_fields = ["sold_quantity", "sold_orders_count", "created_at"]
+    readonly_fields = ["image_preview", "sold_quantity", "sold_orders_count", "created_at"]
     inlines = [FamilyProductInline]
-    fields = [
-        "name",
-        "description",
-        "image_url",
-        "filling_label",
-        "size_label",
-        "categories",
-        "promo_group",
-        "default_product",
-        "sold_quantity",
-        "sold_orders_count",
-        "created_at",
-    ]
+    fieldsets = (
+        (
+            "Card",
+            {
+                "fields": ("name", "categories", "filling_label", "size_label"),
+                "description": (
+                    "What customers see as one tile. Add the versions (fillings, sizes, "
+                    "frozen / ready) in the section below, on this same page."
+                ),
+            },
+        ),
+        (
+            "Card text and photo",
+            {
+                "fields": (
+                    "description",
+                    "image_preview",
+                    "image_file",
+                    "image_url",
+                    "clear_image",
+                ),
+                "description": (
+                    "Shown when a version has no text or photo of its own."
+                ),
+            },
+        ),
+        (
+            "More",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "promo_group",
+                    "default_product",
+                    "sold_quantity",
+                    "sold_orders_count",
+                    "created_at",
+                ),
+            },
+        ),
+    )
+
+    class Media:
+        css = {"all": ("admin/css/product_image_inline.css", "admin/css/family_card_editor.css")}
+        js = ("admin/js/prevent_double_submit.js", "admin/js/family_card_editor.js")
+
+    @admin.display(description="Card photo")
+    def image_preview(self, obj):
+        # Same square, centre-cropped frame as the shop.
+        url = obj.image_url if obj and obj.pk else ""
+        if not url:
+            return "No photo yet"
+        return format_html(
+            '<div class="product-photo-preview"><img src="{}" alt=""></div>', url
+        )
+
+    def save_formset(self, request, form, formset, change):
+        super().save_formset(request, form, formset, change)
+        # Photos are applied once every version has its id.
+        if formset.model is not Product:
+            return
+        for version_form in formset.forms:
+            if (
+                version_form.instance.pk
+                and hasattr(version_form, "apply_photos")
+                and version_form.is_valid()
+                and not version_form.cleaned_data.get("DELETE")
+                and version_form.has_changed()
+            ):
+                for problem in version_form.apply_photos():
+                    self.message_user(
+                        request,
+                        f"{version_form.instance.name}: {problem}",
+                        level=messages.WARNING,
+                    )
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("products", "categories")
