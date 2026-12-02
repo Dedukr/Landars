@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { Ornament } from "@/components/holiday/SeasonArt";
 
 type ShelfSectionProps = {
   title: string;
@@ -53,6 +54,7 @@ export default function ShelfSection({
             >
               {title}
             </h2>
+            <Ornament className="season-flourish" />
           </div>
           {seeAllHref ? (
             <Link

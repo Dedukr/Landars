@@ -202,24 +202,42 @@ export function buildPostTiles(groups: ApiCategoryGroup[]): HomeDisplayCategory[
     }));
 }
 
+/** Extra fields on the virtual group rows of the shop filter panel. */
+export interface ShopFilterGroupRowFields {
+  /** Every category of the group: ticking the group row filters by all of them. */
+  group_category_ids?: number[];
+}
+
 /**
  * Shop sidebar filter: each CategoryGroup is a virtual parent (negative id) with its
  * member categories nested directly underneath. A category in multiple groups appears
  * under each of those groups. Ungrouped categories stay as roots.
+ *
+ * Every category group is listed, and a group whose only category shares its name
+ * (e.g. "Pelmeni & Varenyky") is a single row that filters by that category.
+ * Shortcut groups (Frozen, Delivery by post) are left out: the panel already has
+ * the "Frozen or ready to eat" and "Can be sent by post" controls for them.
  */
 export function buildShopFilterPanelCategories<
   T extends { id: number; name: string; parent?: number | null },
->(categories: T[], groups: ApiCategoryGroup[]): Array<T & { parent: number | null }> {
+>(
+  categories: T[],
+  groups: ApiCategoryGroup[]
+): Array<T & { parent: number | null } & ShopFilterGroupRowFields> {
+  type Row = T & { parent: number | null } & ShopFilterGroupRowFields;
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const groupedIds = new Set(groups.flatMap((g) => g.category_ids ?? []));
   const groupedAncestorIds = ancestorIdsOfGrouped(groupedIds, categoryById);
-  const result: Array<T & { parent: number | null }> = [];
+  const result: Row[] = [];
 
   const sortedGroups = [...groups].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
 
   for (const group of sortedGroups) {
+    const virtualParentId = shopFilterGroupParentId(group.id);
+    if (isProductStorage(group.storage_filter) || group.ships_by_post === true) continue;
+
     const memberIds = (group.category_ids ?? []).filter((id) => categoryById.has(id));
     if (memberIds.length === 0) continue;
 
@@ -233,14 +251,14 @@ export function buildShopFilterPanelCategories<
       group.name,
       categoryById
     );
-    if (displayMembers.length === 0) continue;
 
-    const virtualParentId = shopFilterGroupParentId(group.id);
+    // The group row stands for all its categories, including a hidden namesake.
     result.push({
       id: virtualParentId,
       name: group.name,
       parent: null,
-    } as T & { parent: number | null });
+      group_category_ids: memberIds,
+    } as Row);
 
     for (const member of displayMembers) {
       result.push({
@@ -261,7 +279,7 @@ export function buildShopFilterPanelCategories<
     }
 
     result.push({
-      ...cat,
+      ...(cat as T),
       parent: resolveFilterParent(
         cat,
         groupedIds,

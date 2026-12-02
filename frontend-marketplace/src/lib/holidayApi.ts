@@ -19,12 +19,88 @@ export interface HolidayEvent {
 export interface CartHolidayFields {
   holiday_event?: HolidayEvent | null;
   holiday_event_open?: boolean;
+  /** Basket lines the order type no longer allows (availability changed since adding). */
+  unavailable_items?: UnavailableItem[];
   holiday_fee_percent?: string;
   holiday_fee_amount?: string;
   is_home_delivery?: boolean;
 }
 
 export const HOLIDAY_UNAVAILABLE_CODE = "holiday_unavailable";
+/** A product can't be ordered for the basket's order type (HTTP 400). */
+export const PRODUCT_UNAVAILABLE_CODE = "product_unavailable_for_order_type";
+/** Switching order type would drop products; confirm first (HTTP 409). */
+export const UNAVAILABLE_ITEMS_CODE = "order_type_has_unavailable_items";
+
+/** ``Product.available_for``: which order types may include the product. */
+export type ProductAvailability =
+  | "all"
+  | "christmas"
+  | "new_year"
+  | "christmas_new_year";
+
+/** A basket line the order type does not allow (API ``unavailable_items``). */
+export interface UnavailableItem {
+  product_id: number;
+  name: string;
+  quantity?: string;
+  available_for?: ProductAvailability;
+}
+
+const AVAILABILITY_THEMES: Record<ProductAvailability, readonly HolidayTheme[]> = {
+  all: [],
+  christmas: ["christmas"],
+  new_year: ["new_year"],
+  christmas_new_year: ["christmas", "new_year"],
+};
+
+/**
+ * Can a product with this availability be ordered for ``event`` (null = regular order)?
+ * Mirrors the server rule, which stays the authority: used only to label and disable.
+ * Products without the field (older cached payloads) count as available everywhere.
+ */
+export function productAvailableForOccasion(
+  availableFor: ProductAvailability | string | null | undefined,
+  event: Pick<HolidayEvent, "theme"> | null | undefined
+): boolean {
+  if (!availableFor || availableFor === "all") return true;
+  const themes = AVAILABILITY_THEMES[availableFor as ProductAvailability];
+  if (!themes) return true;
+  return event ? themes.includes(event.theme) : false;
+}
+
+/** Open events a product with this availability can be ordered for. */
+export function eventsForProduct(
+  availableFor: ProductAvailability | string | null | undefined,
+  events: HolidayEvent[]
+): HolidayEvent[] {
+  return events.filter((e) => productAvailableForOccasion(availableFor, e));
+}
+
+/** "Christmas", "New Year", "Christmas & New Year"; null when available for every order. */
+export function festiveAvailabilityLabel(
+  availableFor: ProductAvailability | string | null | undefined
+): string | null {
+  switch (availableFor) {
+    case "christmas":
+      return "Christmas";
+    case "new_year":
+      return "New Year";
+    case "christmas_new_year":
+      return "Christmas & New Year";
+    default:
+      return null;
+  }
+}
+
+/** Server message when a cart change was refused for order-type reasons, else null. */
+export function orderTypeErrorMessage(error: unknown): string | null {
+  const data = (error as { response?: { data?: unknown } })?.response?.data;
+  if (!data || typeof data !== "object") return null;
+  const { code, error: message } = data as { code?: unknown; error?: unknown };
+  if (code === PRODUCT_UNAVAILABLE_CODE && typeof message === "string") return message;
+  return null;
+}
 
 const EVENTS_FETCH_TIMEOUT_MS = 8_000;
 
@@ -46,6 +122,17 @@ export async function fetchHolidayEvents(): Promise<HolidayEvent[]> {
   } catch {
     return [];
   }
+}
+
+const UNDECORATED_PATHS = ["/festival", "/festival-menu", "/admin", "/admin-panel"];
+
+/**
+ * Staff tools (till, festival menu, admin) never dress for a customer's order type:
+ * they keep the plain palette so nothing about them shifts mid-service.
+ */
+export function isOccasionDecorated(pathname: string | null | undefined): boolean {
+  if (!pathname) return true;
+  return !UNDECORATED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** Christmas wins while it is on; otherwise New Year; otherwise no season. */

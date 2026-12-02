@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Package } from "lucide-react";
 import HomeProductCard from "./HomeProductCard";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { useSeason } from "@/contexts/SeasonContext";
 import ShelfSection from "@/components/home/ShelfSection";
 import { fetchJsonCached } from "@/lib/jsonCache";
 
@@ -54,6 +55,8 @@ export default function ProductPreviewSection({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const { occasion } = useSeason();
+  const occasionId = occasion?.id ?? null;
 
   useEffect(() => {
     const qs = scopeProductsQueryString(
@@ -62,7 +65,8 @@ export default function ProductPreviewSection({
         offset: String(offset),
         sort,
         collapse_variants: "1",
-      }).toString()
+      }).toString(),
+      occasionId
     );
     const controller = new AbortController();
     fetchJsonCached<PaginatedResponse | Product[]>(`/api/products/?${qs}`, {
@@ -79,7 +83,7 @@ export default function ProductPreviewSection({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [limit, offset, sort]);
+  }, [limit, offset, sort, occasionId]);
 
   if (hideWhenEmpty && !loading && !error && products.length === 0) {
     return null;

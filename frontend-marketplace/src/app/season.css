@@ -551,6 +551,30 @@
 .season-occasion--compact .season-card {
   padding: 10px 40px 10px 12px;
 }
+/* Shop: the three order types side by side, notes dropped on narrow screens */
+.season-occasion--row {
+  margin-bottom: 1rem;
+}
+.season-occasion--row .season-occasion-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+@media (max-width: 639px) {
+  .season-occasion--row .season-occasion-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .season-occasion--row .season-card {
+    padding: 8px 8px 8px 8px;
+  }
+  .season-occasion--row .season-card-title {
+    font-size: 0.8125rem;
+  }
+  .season-occasion--row .season-card-note,
+  .season-occasion--row .season-card-rate,
+  .season-occasion--row .season-card-check {
+    display: none;
+  }
+}
 .season-card:hover:not(:disabled) {
   transform: translateY(-1px);
 }
@@ -775,18 +799,6 @@
 
 .season-fee-row {
   color: var(--festive-pine);
-}
-
-.season-price-note {
-  display: block;
-  margin-top: 1px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--festive-red-deep);
-  white-space: nowrap;
-}
-[data-season="new_year"] .season-price-note {
-  color: var(--festive-gold-deep);
 }
 
 /* satin ribbon edge on the basket summary for holiday orders: foil selvedge and stitching */

@@ -169,11 +169,20 @@ def _option_sort_key(entry: dict) -> tuple:
     )
 
 
-def build_options_map(products: Iterable) -> dict[int, dict]:
+# ``build_options_map`` default: offer every active SKU, whatever the order type.
+ANY_ORDER_TYPE = object()
+
+
+def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dict]:
     """
     ``{product_id: {"family": {...}, "options": [...]}}`` for every product in
     ``products`` whose family has at least two **active** SKUs. Other products (single,
     standalone) are absent, so they render as ordinary products. Constant queries.
+
+    ``event`` (an open holiday event, or None for a regular order) keeps only the SKUs
+    that can be ordered for that order type, so a card never offers a version the
+    customer can't buy. Left out, every SKU is offered and each carries its
+    ``available_for`` so the client can tell.
     """
     from api.models import Product, ProductFamily, ProductImage
 
@@ -192,6 +201,10 @@ def build_options_map(products: Iterable) -> dict[int, dict]:
         )
         .order_by("id")
     )
+    if event is not ANY_ORDER_TYPE:
+        from api.services.holidays import filter_available_for
+
+        members = filter_available_for(members, event)
 
     by_family: dict[int, list[dict]] = defaultdict(list)
     for member in members:
@@ -209,6 +222,7 @@ def build_options_map(products: Iterable) -> dict[int, dict]:
                 "primary_image": images[0].image_url if images else None,
                 "promo_group": member.promo_group,
                 "ships_by_post": member.ships_by_post,
+                "available_for": member.available_for,
             }
         )
 

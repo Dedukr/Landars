@@ -17,6 +17,8 @@ interface OccasionPickerProps {
   /** Called with the fresh cart after a successful change. */
   onChanged?: (cart: CartHolidayFields) => void;
   compact?: boolean;
+  /** Cards side by side on one short row (the shop), instead of stacked. */
+  row?: boolean;
 }
 
 const BURST_FLAKES = 14;
@@ -31,6 +33,7 @@ export default function OccasionPicker({
   isPost,
   onChanged,
   compact = false,
+  row = false,
 }: OccasionPickerProps) {
   const { events, setOccasion } = useSeason();
   const [pendingId, setPendingId] = useState<number | null | undefined>(undefined);
@@ -54,7 +57,8 @@ export default function OccasionPicker({
     const result = await setOccasion(eventId);
     setPendingId(undefined);
     if (!result.ok) {
-      toast.error(result.error);
+      // Cancelled = the customer chose to keep their current order type.
+      if (!result.cancelled) toast.error(result.error);
       return;
     }
     const event = events.find((e) => e.id === eventId);
@@ -86,7 +90,8 @@ export default function OccasionPicker({
 
   return (
     <section
-      className={`season-occasion${compact ? " season-occasion--compact" : ""}`}
+      id="order-type"
+      className={`season-occasion${compact ? " season-occasion--compact" : ""}${row ? " season-occasion--row" : ""}`}
       aria-labelledby="season-occasion-title"
     >
       <div className="season-occasion-head">

@@ -7,9 +7,12 @@ import {
   SHOP_PRICE_MAX_UNLIMITED,
 } from "@/types/shop-filters";
 import { Button } from "@/components/ui/Button";
-import { isShopFilterGroupHeaderRow } from "@/lib/prepareHomeDisplayCategories";
+import {
+  isShopFilterGroupHeaderRow,
+  type ShopFilterGroupRowFields,
+} from "@/lib/prepareHomeDisplayCategories";
 
-export interface ShopCategoryRecord {
+export interface ShopCategoryRecord extends ShopFilterGroupRowFields {
   id: number;
   name: string;
   parent?: number | null;
@@ -81,12 +84,15 @@ export function ShopFilterPanelContent({
     [categories]
   );
 
-  function getChildIds(parentId: number): number[] {
-    return (membersByParentId[parentId] ?? []).map((c) => c.id);
+  /** Category ids a row stands for: a group's categories, a parent's children. */
+  function getChildIds(cat: ShopCategoryRecord): number[] {
+    const ids = new Set(cat.group_category_ids ?? []);
+    for (const child of membersByParentId[cat.id] ?? []) ids.add(child.id);
+    return Array.from(ids);
   }
 
   function isRowChecked(cat: ShopCategoryRecord): boolean {
-    const childIds = getChildIds(cat.id);
+    const childIds = getChildIds(cat);
     if (childIds.length > 0) {
       return childIds.every((id) => filters.categories.includes(id));
     }
@@ -94,7 +100,7 @@ export function ShopFilterPanelContent({
   }
 
   function handleCategoryTreeChange(cat: ShopCategoryRecord, isChecked: boolean) {
-    const childIds = getChildIds(cat.id);
+    const childIds = getChildIds(cat);
     let newCategories = [...filters.categories];
 
     if (childIds.length > 0) {

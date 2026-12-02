@@ -1,3 +1,5 @@
+import type { ProductAvailability } from "@/lib/holidayApi";
+
 /** Product shape returned from `/api/products/:id/` for wishlist display. */
 export interface WishlistProduct {
   id: number;
@@ -12,6 +14,8 @@ export interface WishlistProduct {
   discount_percentage?: number;
   in_stock?: boolean;
   stock_quantity?: number;
+  /** Order types the product can be ordered for ("all" = every order). */
+  available_for?: ProductAvailability;
 }
 
 export interface WishlistStatsData {

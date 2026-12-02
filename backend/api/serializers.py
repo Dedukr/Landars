@@ -637,6 +637,7 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
             "storage",
             "storage_label",
             "ships_by_post",
+            "available_for",
             "filling",
             "size",
             "family",
@@ -782,6 +783,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             "storage_label",
             # Cart decides post vs courier delivery from this.
             "ships_by_post",
+            # Order types the product can be ordered for (festive label).
+            "available_for",
             "filling",
             "size",
             "family",
@@ -1252,6 +1255,7 @@ class CartSerializer(serializers.ModelSerializer):
     holiday_event_open = serializers.SerializerMethodField()
     holiday_fee_percent = serializers.SerializerMethodField()
     holiday_fee_amount = serializers.SerializerMethodField()
+    unavailable_items = serializers.SerializerMethodField()
 
     class Meta:
         model = Cart
@@ -1263,6 +1267,7 @@ class CartSerializer(serializers.ModelSerializer):
             "is_home_delivery",
             "holiday_event",
             "holiday_event_open",
+            "unavailable_items",
             "holiday_fee_percent",
             "holiday_fee_amount",
             "delivery_fee",
@@ -1327,6 +1332,12 @@ class CartSerializer(serializers.ModelSerializer):
         """False when the chosen holiday was switched off (checkout will refuse it)."""
         event = obj.holiday_event
         return bool(event and event.is_open())
+
+    def get_unavailable_items(self, obj):
+        """Lines the basket's order type no longer allows (checkout will refuse them)."""
+        from api.services.holidays import cart_unavailable_items, unavailable_items_payload
+
+        return unavailable_items_payload(cart_unavailable_items(obj))
 
     def get_holiday_fee_percent(self, obj):
         return str(obj.holiday_fee_percent)

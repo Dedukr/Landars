@@ -8,6 +8,12 @@ import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSeason } from "@/contexts/SeasonContext";
+import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
+import FestiveTag from "@/components/holiday/FestiveTag";
+import { Ornament } from "@/components/holiday/SeasonArt";
+import ProductOrderTypeNotice from "@/components/holiday/ProductOrderTypeNotice";
+import { productAvailableForOccasion } from "@/lib/holidayApi";
 import SignInPopup, { type SignInPopupVariant } from "@/components/SignInPopup";
 import ProductRecommendations from "@/components/ProductRecommendations";
 import ProductReviewBlock from "@/components/ProductReviewBlock";
@@ -39,9 +45,9 @@ function normalizeDescription(raw: unknown): string | null {
   return s.length ? s : null;
 }
 
-function priceDisplay(price: string | undefined): string | null {
+function priceDisplay(price: string | undefined, holidayPercent: number): string | null {
   if (price == null || price === "") return null;
-  const n = parseFloat(String(price));
+  const n = applySeasonPercent(parseFloat(String(price)), holidayPercent);
   return Number.isFinite(n) ? `£${n.toFixed(2)}` : null;
 }
 
@@ -87,6 +93,7 @@ export default function ProductPageClient({
   const { cart, addToCart, removeFromCart } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
+  const { occasion, occasionReady } = useSeason();
 
   // The URL is the source of truth for *which version* is open. Choosing another
   // filling / size / frozen / ready only rewrites the address (no Next navigation, no
@@ -148,12 +155,39 @@ export default function ProductPageClient({
     () => (product ? normalizeDescription(product.description) : null),
     [product]
   );
-  const priceStr = useMemo(() => (product ? priceDisplay(product.price) : null), [product]);
+  // Holiday order types show the holiday price instead of the regular one.
+  const holidayPercent = useSeasonPercent();
+  const priceStr = useMemo(
+    () => (product ? priceDisplay(product.price, holidayPercent) : null),
+    [product, holidayPercent]
+  );
   const unavailable = useMemo(
     () => (product ? stockUnavailable(product) : true),
     [product]
   );
   const low = useMemo(() => (product ? lowStock(product) : false), [product]);
+  // The basket's order type (regular / Christmas / New Year) may not include this product.
+  const orderTypeBlocked = Boolean(
+    product &&
+      occasionReady &&
+      !productAvailableForOccasion(product.available_for, occasion)
+  );
+  // A festive product waits for the basket's order type before it can be added.
+  const orderTypePending = Boolean(
+    product &&
+      !occasionReady &&
+      product.available_for &&
+      product.available_for !== "all"
+  );
+  const cannotOrder = unavailable || orderTypeBlocked || orderTypePending;
+  // Versions on the card that this order type can include (the open one always stays).
+  const visibleOptions = useMemo(
+    () =>
+      (product?.options ?? []).filter(
+        (o) => o.id === product?.id || productAvailableForOccasion(o.available_for, occasion)
+      ),
+    [product, occasion]
+  );
   const promo = useMemo(() => (product ? promoOffer(product) : null), [product]);
   const cartQuantity = useMemo(
     () => (product ? cart.find((item) => item.productId === product.id)?.quantity || 0 : 0),
@@ -193,7 +227,7 @@ export default function ProductPageClient({
 
   const handleAddToCart = () => {
     if (!product) return;
-    if (stockUnavailable(product)) return;
+    if (stockUnavailable(product) || orderTypeBlocked || orderTypePending) return;
     if (!user) {
       setSignInPopupVariant("cart");
       return;
@@ -309,6 +343,7 @@ export default function ProductPageClient({
                     Low stock
                   </span>
                 )}
+                <FestiveTag availableFor={product.available_for} />
                 {promo && (
                   <span
                     className="inline-flex rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
@@ -352,8 +387,9 @@ export default function ProductPageClient({
             >
               {product.family?.name ?? product.name}
             </h1>
+            <Ornament className="season-flourish -mt-2" />
 
-            {product.family && product.options && product.options.length > 1 ? (
+            {product.family && visibleOptions.length > 1 ? (
               <div className="space-y-2">
                 <p
                   key={product.id}
@@ -363,7 +399,7 @@ export default function ProductPageClient({
                   {product.name}
                 </p>
                 <ProductOptionPicker
-                  options={product.options}
+                  options={visibleOptions}
                   selectedId={product.id}
                   onSelect={handleOptionSelect}
                   fillingLabel={product.family.filling_label}
@@ -394,6 +430,8 @@ export default function ProductPageClient({
                 See details for pricing
               </p>
             )}
+
+            <ProductOrderTypeNotice availableFor={product.available_for} />
 
             {promo && (
               <p
@@ -443,7 +481,7 @@ export default function ProductPageClient({
                     <button
                       type="button"
                       onClick={() => handleQuantityChange(quantity - 1)}
-                      disabled={quantity <= 1 || unavailable}
+                      disabled={quantity <= 1 || cannotOrder}
                       className="flex h-11 w-11 items-center justify-center rounded-full border text-lg font-semibold disabled:opacity-40"
                       style={{
                         borderColor: "var(--sidebar-border)",
@@ -463,7 +501,7 @@ export default function ProductPageClient({
                     <button
                       type="button"
                       onClick={() => handleQuantityChange(quantity + 1)}
-                      disabled={quantity >= 99 || unavailable}
+                      disabled={quantity >= 99 || cannotOrder}
                       className="flex h-11 w-11 items-center justify-center rounded-full border text-lg font-semibold disabled:opacity-40"
                       style={{
                         borderColor: "var(--sidebar-border)",
@@ -479,11 +517,17 @@ export default function ProductPageClient({
                     variant="primary"
                     size="lg"
                     className="min-w-[12rem] flex-1 sm:flex-none"
-                    disabled={unavailable}
+                    disabled={cannotOrder}
                     onClick={handleAddToCart}
                     icon={<ShoppingBag className="h-5 w-5" aria-hidden />}
                   >
-                    {unavailable ? "Unavailable" : cartQuantity > 0 ? "Add more to basket" : "Add to basket"}
+                    {unavailable
+                      ? "Unavailable"
+                      : orderTypeBlocked
+                        ? "Not for this order type"
+                        : cartQuantity > 0
+                          ? "Add more to basket"
+                          : "Add to basket"}
                   </Button>
                 </div>
                 {cartQuantity > 0 && (
@@ -534,7 +578,7 @@ export default function ProductPageClient({
         promoNote={promo ? `${promo.pill} · ${promo.description}` : null}
         quantity={quantity}
         cartQuantity={cartQuantity}
-        isAvailable={!unavailable}
+        isAvailable={!cannotOrder}
         onQuantityChange={handleQuantityChange}
         onAddToCart={handleAddToCart}
         onRemoveFromBasket={() => removeFromCart(product.id)}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Ornament } from "@/components/holiday/SeasonArt";
+
 import Link from "next/link";
 import { ArrowLeft, Heart, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -97,6 +99,7 @@ export default function WishlistHero({
                   </span>
                 )}
               </div>
+              <Ornament className="season-flourish" />
 
               <p
                 className="mt-2 max-w-2xl text-sm leading-relaxed sm:text-[0.9375rem]"

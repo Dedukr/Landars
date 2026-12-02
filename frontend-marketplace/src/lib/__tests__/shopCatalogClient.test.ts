@@ -123,3 +123,45 @@ describe("buildShopProductsQueryString storage filters", () => {
     expect(params.get("ships_by_post")).toBe("1");
   });
 });
+
+describe("buildShopProductsQueryString order type", () => {
+  const base = {
+    filters: EMPTY_SHOP_FILTERS,
+    sort: "name_asc",
+    limit: 50,
+    offset: 0,
+  };
+
+  it("asks for a regular order's listing when no event is chosen", () => {
+    expect(new URLSearchParams(buildShopProductsQueryString(base)).has("holiday_event")).toBe(
+      false
+    );
+    expect(
+      new URLSearchParams(
+        buildShopProductsQueryString({ ...base, occasionId: null })
+      ).has("holiday_event")
+    ).toBe(false);
+  });
+
+  it("sends the chosen event alongside search, category and sort filters", () => {
+    const params = new URLSearchParams(
+      buildShopProductsQueryString({
+        ...base,
+        occasionId: 7,
+        search: "cake",
+        filters: { ...EMPTY_SHOP_FILTERS, categories: [3] },
+      })
+    );
+    expect(params.get("holiday_event")).toBe("7");
+    expect(params.get("search")).toBe("cake");
+    expect(params.get("categories")).toBe("3");
+    expect(params.get("sort")).toBe("name_asc");
+    expect(params.get("collapse_variants")).toBe("1");
+  });
+
+  it("gives each order type its own cache entry", () => {
+    expect(buildShopProductsQueryString({ ...base, occasionId: 1 })).not.toBe(
+      buildShopProductsQueryString({ ...base, occasionId: 2 })
+    );
+  });
+});

@@ -51,6 +51,16 @@ def create_payment_intent(request):
                 {"error": "Cart is empty"}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Never take payment for a basket that checkout will refuse.
+        from api.services.holidays import cart_unavailable_items, order_type_error_body
+
+        unavailable = cart_unavailable_items(cart)
+        if unavailable:
+            return Response(
+                order_type_error_body(unavailable, cart.holiday_event),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         total = Decimal(str(cart.total_price or 0))
         amount_pence = money_to_pence(total)
         if amount_pence <= 0:

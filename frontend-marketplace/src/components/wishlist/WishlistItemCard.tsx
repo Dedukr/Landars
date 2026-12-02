@@ -6,6 +6,9 @@ import { memo, useCallback } from "react";
 import { HeartOff, Package } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/contexts/CartContext";
+import { useSeason } from "@/contexts/SeasonContext";
+import FestiveTag from "@/components/holiday/FestiveTag";
+import { productAvailableForOccasion } from "@/lib/holidayApi";
 import { getPrimaryProductImageUrl } from "@/lib/productImageUrl";
 import { formatGbpPrice } from "@/lib/formatPrice";
 import type { WishlistProduct } from "@/lib/wishlistTypes";
@@ -69,6 +72,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
   onAddedToBasket,
 }: WishlistItemCardProps) {
   const { addToCart } = useCart();
+  const { occasion, occasionReady } = useSeason();
   const imageUrl = getPrimaryProductImageUrl(product);
   const displayName =
     typeof product.name === "string" && product.name.trim()
@@ -93,6 +97,10 @@ export const WishlistItemCard = memo(function WishlistItemCard({
       ? product.stock_quantity <= 0
       : product.in_stock === false;
 
+  // Wishlisted festive products stay saved, but can't be added to a basket of another order type.
+  const orderTypeBlocked =
+    occasionReady && !productAvailableForOccasion(product.available_for, occasion);
+
   const handleAddToBasket = useCallback(() => {
     addToCart(product.id, 1);
     onAddedToBasket?.(displayName);
@@ -105,7 +113,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
   return (
     <article
       className={[
-        "group relative flex flex-col rounded-2xl border overflow-hidden shadow-sm transition-all duration-300",
+        "season-frame group relative flex flex-col rounded-2xl border overflow-hidden shadow-sm transition-all duration-300",
         "hover:shadow-md md:hover:-translate-y-0.5",
         isRemoving ? "opacity-0 scale-[0.98]" : "opacity-100",
         "focus-within:ring-2 focus-within:ring-[var(--ring)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--background)]",
@@ -211,6 +219,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
                 Price on detail page
               </p>
             )}
+            <FestiveTag availableFor={product.available_for} />
             {showStrikeThrough && (
               <p className="text-sm line-through tabular-nums" style={{ color: "var(--muted-foreground)" }}>
                 {originalFmt}
@@ -232,11 +241,15 @@ export const WishlistItemCard = memo(function WishlistItemCard({
               variant="primary"
               size="md"
               fullWidth
-              disabled={Boolean(outOfStock)}
+              disabled={Boolean(outOfStock) || orderTypeBlocked}
               onClick={handleAddToBasket}
               className="rounded-xl min-h-[48px]"
             >
-              {outOfStock ? "Unavailable" : "Add to basket"}
+              {outOfStock
+                ? "Unavailable"
+                : orderTypeBlocked
+                  ? "Not for this order type"
+                  : "Add to basket"}
             </Button>
             <Link
               href={`/product/${product.id}/`}

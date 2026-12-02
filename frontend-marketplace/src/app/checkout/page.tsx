@@ -30,6 +30,7 @@ import OccasionPicker from "@/components/holiday/OccasionPicker";
 import HolidayFeeDisplay from "@/components/cart/HolidayFeeDisplay";
 import {
   HOLIDAY_UNAVAILABLE_CODE,
+  PRODUCT_UNAVAILABLE_CODE,
   type CartHolidayFields,
 } from "@/lib/holidayApi";
 
@@ -1123,9 +1124,11 @@ export default function CheckoutPage() {
       if (
         errorData &&
         typeof errorData === "object" &&
-        (errorData as { code?: unknown }).code === HOLIDAY_UNAVAILABLE_CODE
+        ((errorData as { code?: unknown }).code === HOLIDAY_UNAVAILABLE_CODE ||
+          (errorData as { code?: unknown }).code === PRODUCT_UNAVAILABLE_CODE)
       ) {
-        // Holiday switched off meanwhile: refresh so the picker offers "Switch to regular".
+        // Holiday switched off, or a product no longer fits the order type: refresh so
+        // the picker offers "Switch to regular" and the basket shows what to change.
         void fetchCartData();
       }
       const message =

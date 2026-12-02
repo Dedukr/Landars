@@ -33,7 +33,7 @@ const navLinks = [
 export default function Header() {
   const { cart } = useCart();
   const { user, logout } = useAuth();
-  const { theme: seasonTheme, cartOccasion } = useSeason();
+  const { theme: seasonTheme, occasion: cartOccasion } = useSeason();
 
   const userMenu = [
     { name: "My Profile", href: "/profile", icon: User },
@@ -124,7 +124,7 @@ export default function Header() {
 
   return (
     <header
-      className="sticky top-0 z-50 w-full backdrop-blur-md transition-all duration-300"
+      className="season-header sticky top-0 z-50 w-full backdrop-blur-md transition-all duration-300"
       style={{
         background: "var(--sidebar-bg)",
         borderBottom: "1px solid var(--sidebar-border)",

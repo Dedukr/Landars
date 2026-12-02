@@ -259,12 +259,34 @@ class Product(models.Model):
         FROZEN = "frozen", "Frozen"
         READY = "ready", "Ready to eat"
 
+    class AvailableFor(models.TextChoices):
+        """
+        Which order types the product can be ordered for. The order type is the cart's
+        holiday event (none = a regular order), matched by the event's ``theme``, so the
+        setting keeps working for every future Christmas / New Year event.
+        """
+
+        ALL = "all", "All orders (regular, Christmas and New Year)"
+        CHRISTMAS = "christmas", "Christmas orders only"
+        NEW_YEAR = "new_year", "New Year orders only"
+        CHRISTMAS_NEW_YEAR = "christmas_new_year", "Christmas and New Year orders only"
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
     active = models.BooleanField(
         default=True,
         db_index=True,
         help_text="If disabled, the product is hidden from the storefront and API listings.",
+    )
+    available_for = models.CharField(
+        max_length=20,
+        choices=AvailableFor.choices,
+        default=AvailableFor.ALL,
+        help_text=(
+            "Which orders can include this product. Anything but 'All orders' hides it "
+            "from regular orders; it appears while Christmas / New Year ordering is "
+            "open (Holiday events) and the customer picks that order type."
+        ),
     )
     categories = models.ManyToManyField(ProductCategory, related_name="products")
     storage = models.CharField(

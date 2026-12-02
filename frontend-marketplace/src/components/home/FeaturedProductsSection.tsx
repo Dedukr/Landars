@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Package, ChevronRight } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { Ornament } from "@/components/holiday/SeasonArt";
+import { useSeason } from "@/contexts/SeasonContext";
 import { fetchJsonCached } from "@/lib/jsonCache";
 
 // ─────────────────────────────────────────────────────────────────
@@ -52,6 +54,8 @@ export default function FeaturedProductsSection({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const { occasion } = useSeason();
+  const occasionId = occasion?.id ?? null;
 
   useEffect(() => {
     // Fetch with a different sort to complement "Popular Picks"
@@ -62,7 +66,8 @@ export default function FeaturedProductsSection({
         offset: "0",
         sort,
         collapse_variants: "1",
-      }).toString()
+      }).toString(),
+      occasionId
     );
     const controller = new AbortController();
     fetchJsonCached<{ results?: Product[] } | Product[]>(`/api/products/?${qs}`, {
@@ -79,7 +84,7 @@ export default function FeaturedProductsSection({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [limit, sort]);
+  }, [limit, sort, occasionId]);
 
   // Hide section entirely if there's an error or no products (don't show empty shells)
   if (!loading && (error || products.length === 0)) return null;
@@ -108,6 +113,7 @@ export default function FeaturedProductsSection({
             >
               {title}
             </h2>
+            <Ornament className="season-flourish" />
           </div>
           <Link
             href="/shop"

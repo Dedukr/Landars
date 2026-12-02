@@ -11,6 +11,7 @@ import { useCartCalculations } from "@/hooks/useCartCalculations";
 import { httpClient } from "@/utils/httpClient";
 import { useSeason } from "@/contexts/SeasonContext";
 import OccasionPicker from "@/components/holiday/OccasionPicker";
+import UnavailableItemsNotice from "@/components/cart/UnavailableItemsNotice";
 import {
   holidayFeeAmount,
   type CartHolidayFields,
@@ -74,7 +75,7 @@ export default function CartSignedIn() {
     decreaseQuantity,
     increaseQuantity,
   } = useCartItems(products);
-  const { addToCart, isLoading: cartIsLoading } = useCart();
+  const { addToCart, removeItem: removeCartItem, isLoading: cartIsLoading } = useCart();
   const { syncFromCart } = useSeason();
   const [savedItems, setSavedItems] = useState<number[]>([]);
   const [cartData, setCartData] = useState<CartData | null>(null);
@@ -221,6 +222,15 @@ export default function CartSignedIn() {
                 selectedOpen={cartData?.holiday_event_open ?? true}
                 isPost={deliveryCalculation.allPostDelivery}
                 onChanged={() => void fetchCartData()}
+              />
+              <UnavailableItemsNotice
+                items={cartData?.unavailable_items ?? []}
+                orderTypeName={
+                  holidayEvent && cartData?.holiday_event_open !== false
+                    ? holidayEvent.name
+                    : "regular"
+                }
+                onRemove={removeCartItem}
               />
               <CartItemList
                 products={filteredProducts}

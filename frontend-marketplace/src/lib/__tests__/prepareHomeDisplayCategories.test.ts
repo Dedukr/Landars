@@ -190,7 +190,7 @@ describe("storage shortcut tiles", () => {
     expect(display.filter((c) => c.storageFilter)).toHaveLength(1);
   });
 
-  it("keeps storage groups out of the sidebar category tree", () => {
+  it("leaves storage groups out of the sidebar (the storage filter covers them)", () => {
     const rows = buildShopFilterPanelCategories(categories, groups);
     expect(rows.some((r) => r.name === "Frozen")).toBe(false);
     expect(rows.some((r) => r.name === "Pelmeni & Varenyky")).toBe(true);
@@ -243,8 +243,58 @@ describe("shortcut tiles with child categories", () => {
     expect(display.some((c) => c.shipsByPostFilter)).toBe(false);
   });
 
-  it("keeps the post group out of the sidebar category tree", () => {
+  it("leaves the post group out of the sidebar (the post checkbox covers it)", () => {
     const rows = buildShopFilterPanelCategories(categories, groups);
     expect(rows.some((r) => r.name === "Delivery by post")).toBe(false);
+  });
+});
+
+describe("buildShopFilterPanelCategories lists every group and category", () => {
+  const categories = [
+    { id: 6, name: "Pelmeni & Varenyky" },
+    { id: 10, name: "Bakery" },
+    { id: 21, name: "Desserts" },
+    { id: 30, name: "Gift boxes" },
+  ];
+  const groups: ApiCategoryGroup[] = [
+    { id: 5, name: "Pelmeni & Varenyky", category_ids: [6] },
+    { id: 7, name: "Bakery & Desserts", category_ids: [10, 21] },
+    { id: 2, name: "Frozen", category_ids: [], storage_filter: "frozen" },
+    { id: 8, name: "Delivery by post", category_ids: [], ships_by_post: true },
+  ];
+
+  const panel = buildShopFilterPanelCategories(categories, groups);
+  const row = (id: number) => panel.find((c) => c.id === id);
+
+  it("shows every category group as a row, but not the shortcut groups", () => {
+    expect(
+      panel.filter((c) => c.id < 0).map((c) => c.name)
+    ).toEqual(["Bakery & Desserts", "Pelmeni & Varenyky"]);
+  });
+
+  it("keeps a group whose only category shares its name, filtering by that category", () => {
+    expect(row(shopFilterGroupParentId(5))).toMatchObject({
+      name: "Pelmeni & Varenyky",
+      parent: null,
+      group_category_ids: [6],
+    });
+    // No duplicate "Pelmeni & Varenyky" line nested under itself.
+    expect(row(6)).toBeUndefined();
+  });
+
+  it("has no Frozen or Delivery by post row", () => {
+    expect(row(shopFilterGroupParentId(2))).toBeUndefined();
+    expect(row(shopFilterGroupParentId(8))).toBeUndefined();
+  });
+
+  it("lists every category somewhere: under its group, through its group row, or alone", () => {
+    const reachable = new Set<number>();
+    for (const r of panel) {
+      if (r.id > 0) reachable.add(r.id);
+      for (const id of r.group_category_ids ?? []) reachable.add(id);
+    }
+    expect(Array.from(reachable).sort((a, b) => a - b)).toEqual([6, 10, 21, 30]);
+    expect(row(10)).toMatchObject({ parent: shopFilterGroupParentId(7) });
+    expect(row(30)).toMatchObject({ parent: null });
   });
 });

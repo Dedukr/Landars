@@ -1,3 +1,5 @@
+import { Ornament } from "@/components/holiday/SeasonArt";
+
 import React from "react";
 
 interface PageHeaderProps {
@@ -22,6 +24,7 @@ export default function PageHeader({
         >
           {title}
         </h1>
+        <Ornament className="season-flourish" />
         {subtitle && (
           <p
             className="mt-1.5 text-sm"

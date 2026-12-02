@@ -2,15 +2,15 @@
  * Product card editor (admin: Product families).
  *
  * - A version added with "Add another" starts as a copy of the one above it (size,
- *   storage, price, weight, VAT, post, active); only the filling, name, text and photos
- *   are left empty.
+ *   storage, price, weight, VAT, post, active, order types); only the filling, name,
+ *   text and photos are left empty.
  * - Photos picked for a version show at once as the shop's square frame.
  * - A version's header folds / unfolds it; one button folds or unfolds them all.
  */
 (function () {
     "use strict";
 
-    var COPIED = ["size", "storage", "base_price", "weight", "vat", "ships_by_post", "active"];
+    var COPIED = ["size", "storage", "base_price", "weight", "vat", "ships_by_post", "active", "available_for"];
 
     function field(row, name) {
         return row.querySelector('[name$="-' + name + '"]');

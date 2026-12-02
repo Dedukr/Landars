@@ -437,15 +437,17 @@ class ProductAdmin(admin.ModelAdmin):
         "size",
         "storage",
         "ships_by_post",
+        "available_for",
         "get_price",
         "get_vat_display",
         "sold_quantity",
         "sold_orders_count",
         "get_categories",
     ]
-    list_editable = ["storage", "ships_by_post"]
+    list_editable = ["storage", "ships_by_post", "available_for"]
     list_filter = [
         "active",
+        "available_for",
         "storage",
         "ships_by_post",
         ("family", admin.EmptyFieldListFilter),
@@ -463,6 +465,7 @@ class ProductAdmin(admin.ModelAdmin):
         "name",
         "description",
         "active",
+        "available_for",
         "family",
         "filling",
         "size",
@@ -610,6 +613,7 @@ class FamilyProductInline(admin.StackedInline):
                     ("filling", "size", "storage"),
                     "name",
                     ("base_price", "weight", "vat", "ships_by_post", "active"),
+                    "available_for",
                     "description",
                     "remove_photos",
                     "new_photos",

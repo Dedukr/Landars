@@ -70,6 +70,7 @@ function ShopProductTile({
       image_url: null,
       images: option.primary_image ? [option.primary_image] : [],
       ships_by_post: option.ships_by_post,
+      available_for: option.available_for ?? product.available_for,
     };
   }, [selectedId, product, options]);
 

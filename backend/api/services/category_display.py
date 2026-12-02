@@ -10,14 +10,19 @@ from api.models import Product, ProductCategory, ProductImage
 def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
     """
     Number of storefront **cards** per category: products on the same card (fillings,
-    sizes, frozen / ready versions of one dish) count once. Only active products count,
-    so a shelf's number always matches what its listing shows.
+    sizes, frozen / ready versions of one dish) count once. Only active products that a
+    regular order can include count, so a shelf's number always matches what its listing
+    shows (Christmas / New Year only products appear only in those order types).
     """
     if not category_ids:
         return {}
     cards: dict[int, set[tuple[str, int]]] = {cid: set() for cid in category_ids}
     rows = (
-        Product.objects.filter(categories__id__in=category_ids, active=True)
+        Product.objects.filter(
+            categories__id__in=category_ids,
+            active=True,
+            available_for=Product.AvailableFor.ALL,
+        )
         .values_list("categories__id", "id", "family_id")
         .distinct()
     )
@@ -40,7 +45,11 @@ def top_seller_by_category_id(
     best: dict[int, tuple[int, int, int]] = {}
 
     rows = (
-        Product.objects.filter(categories__id__in=category_ids, active=True)
+        Product.objects.filter(
+            categories__id__in=category_ids,
+            active=True,
+            available_for=Product.AvailableFor.ALL,
+        )
         .values("id", "sold_quantity", "sold_orders_count", "categories__id")
         .order_by("categories__id", "-sold_quantity", "-sold_orders_count", "id")
     )
@@ -82,7 +91,9 @@ def top_post_product_image() -> str | None:
     the "Delivery by post" tile until someone uploads a photo for that group.
     """
     product_ids = list(
-        Product.objects.filter(active=True, ships_by_post=True)
+        Product.objects.filter(
+            active=True, ships_by_post=True, available_for=Product.AvailableFor.ALL
+        )
         .order_by("-sold_quantity", "-sold_orders_count", "id")
         .values_list("id", flat=True)[:20]
     )

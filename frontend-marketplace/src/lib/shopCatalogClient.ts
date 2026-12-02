@@ -29,6 +29,8 @@ export interface ShopProductsQuery {
   limit: number;
   offset: number;
   categoryGroups?: ApiCategoryGroup[];
+  /** Open holiday event the customer orders for (null / absent = a regular order). */
+  occasionId?: number | null;
 }
 
 export interface ShopProductsPage {
@@ -116,6 +118,7 @@ export function buildShopProductsQueryString({
   limit,
   offset,
   categoryGroups = [],
+  occasionId = null,
 }: ShopProductsQuery): string {
   const params = new URLSearchParams();
   params.set("limit", String(limit));
@@ -152,7 +155,7 @@ export function buildShopProductsQueryString({
   // One card per frozen / ready-to-eat family; the card offers the other version.
   params.set("collapse_variants", "1");
 
-  return scopeProductsQueryString(params.toString());
+  return scopeProductsQueryString(params.toString(), occasionId);
 }
 
 function shopProductsUrl(query: ShopProductsQuery): string {

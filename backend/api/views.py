@@ -147,7 +147,14 @@ class ProductList(APIView):
         """Build paginated product list payload (DB + serialization)."""
         # Prefetching happens once, right before pagination (see below): collapsing to one
         # card per family builds a fresh queryset that would drop any earlier prefetch.
-        products = Product.objects.filter(active=True)
+        #
+        # Order type: ``holiday_event=<id>`` lists what that open event can order; without
+        # it (or with a closed / unknown event) the listing is a regular order's. Applied
+        # first, so category, search, price, sort and card grouping all work within it.
+        from api.services.holidays import filter_available_for, open_event_by_id
+
+        order_event = open_event_by_id(request.query_params.get("holiday_event"))
+        products = filter_available_for(Product.objects.filter(active=True), order_event)
 
         # Filtering (categories, optional group shortcut, include subcategories)
         from api.services.category_groups import (
@@ -317,7 +324,7 @@ class ProductList(APIView):
         from api.services.product_families import build_options_map
 
         serializer = ProductListSerializer(
-            products, many=True, context={"options_map": build_options_map(products)}
+            products, many=True, context={"options_map": build_options_map(products, event=order_event)}
         )
 
         # Prepare response data
@@ -835,7 +842,7 @@ class CategoryGroupList(APIView):
         storage_cards: dict[str, set] = {}
         post_cards: set = set()
         for storage, product_id, family_id, ships_by_post in Product.objects.filter(
-            active=True
+            active=True, available_for=Product.AvailableFor.ALL
         ).values_list("storage", "id", "family_id", "ships_by_post"):
             card = ("f", family_id) if family_id else ("p", product_id)
             storage_cards.setdefault(storage, set()).add(card)
@@ -1219,6 +1226,17 @@ class OrderListView(APIView):
                     {"error": holiday_error, "code": UNAVAILABLE_CODE},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+        # Order type vs products: the server decides, whatever the browser showed. A
+        # product can have been restricted after it went into the basket.
+        from api.services.holidays import order_type_error_body, unavailable_cart_items
+
+        unavailable = unavailable_cart_items(cart_items, holiday_event)
+        if unavailable:
+            return Response(
+                order_type_error_body(unavailable, holiday_event),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         order_data = {
             "customer": request.user,
@@ -1723,6 +1741,21 @@ class CartView(APIView):
             1,
         )
 
+        # The basket's order type (regular / Christmas / New Year) decides which products
+        # may be added. A line already in the basket can still be reduced.
+        from api.services.holidays import product_available_for, single_product_error_body
+
+        if not product_available_for(product, cart.holiday_event):
+            current = CartItem.objects.filter(cart=cart, product=product).first()
+            reduces = (
+                replace_quantity and current is not None and quantity <= current.quantity
+            )
+            if not reduces:
+                return Response(
+                    single_product_error_body(product, cart.holiday_event),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         cart_item, item_created = CartItem.objects.get_or_create(
             cart=cart, product=product, defaults={"quantity": quantity}
         )
@@ -1789,6 +1822,21 @@ class CartView(APIView):
                     {"message": "Item removed from cart"}, status=status.HTTP_200_OK
                 )
             else:
+                # A line that is no longer available for the order type can be reduced,
+                # not increased.
+                from api.services.holidays import (
+                    product_available_for,
+                    single_product_error_body,
+                )
+
+                if quantity > cart_item.quantity and not product_available_for(
+                    cart_item.product, cart.holiday_event
+                ):
+                    return Response(
+                        single_product_error_body(cart_item.product, cart.holiday_event),
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 # Update quantity
                 cart_item.quantity = quantity
                 cart_item.save()
@@ -1809,6 +1857,7 @@ class CartView(APIView):
                 {"error": "Item not in cart"}, status=status.HTTP_404_NOT_FOUND
             )
 
+    @transaction.atomic
     def put(self, request):
         """Update cart metadata (notes, delivery prefs). Pricing is server-controlled."""
         if not request.user.is_authenticated:
@@ -1840,12 +1889,22 @@ class CartView(APIView):
             if "is_home_delivery" in request.data:
                 cart.is_home_delivery = request.data.get("is_home_delivery", True)
 
+            switched_order_type = False
             if "holiday_event" in request.data:
-                holiday_response = self._apply_holiday_choice(
-                    cart, request.data.get("holiday_event")
+                holiday_response, unavailable = self._apply_holiday_choice(
+                    cart,
+                    request.data.get("holiday_event"),
+                    request.data.get("remove_unavailable") in (True, "true", "1", 1),
                 )
                 if holiday_response is not None:
                     return holiday_response
+                if unavailable:
+                    # Confirmed by the customer (``remove_unavailable``): only now do the
+                    # lines that don't fit the new order type leave the basket.
+                    CartItem.objects.filter(
+                        pk__in=[item.pk for item in unavailable]
+                    ).delete()
+                    switched_order_type = True
 
             if "coupon_code" in request.data:
                 from api.checkout_security import apply_coupon_to_cart
@@ -1854,14 +1913,17 @@ class CartView(APIView):
                     cart, request.data.get("coupon_code")
                 )
                 if coupon_error:
+                    transaction.set_rollback(True)  # keep any lines removed above
                     return Response(
                         {"error": coupon_error},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
             # If recalculate_delivery is True, calculate delivery fee and type automatically
-            if request.data.get("recalculate_delivery", False) or (
-                "is_home_delivery" in request.data
+            if (
+                switched_order_type
+                or request.data.get("recalculate_delivery", False)
+                or ("is_home_delivery" in request.data)
             ):
                 self._calculate_delivery_type_and_fee(cart)
 
@@ -1877,28 +1939,56 @@ class CartView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @staticmethod
-    def _apply_holiday_choice(cart, raw_event_id):
-        """Set or clear the cart's holiday occasion. Returns an error Response or None."""
+    def _apply_holiday_choice(cart, raw_event_id, remove_unavailable=False):
+        """
+        Set or clear the cart's order type (holiday occasion).
+
+        Returns ``(error Response | None, lines to remove)``. Lines whose product can't
+        be ordered for the new order type are never dropped silently: without
+        ``remove_unavailable`` the change is refused with 409 and the list of lines;
+        with it, the caller removes them together with the change.
+        """
         from api.models import HolidayEvent
-        from api.services.holidays import UNAVAILABLE_CODE, holiday_choice_error
+        from api.services.holidays import (
+            UNAVAILABLE_CODE,
+            UNAVAILABLE_ITEMS_CODE,
+            holiday_choice_error,
+            order_type_error_body,
+            unavailable_cart_items,
+        )
 
-        if raw_event_id in (None, "", 0, "0", False):
-            cart.holiday_event = None
-            return None
+        event = None
+        if raw_event_id not in (None, "", 0, "0", False):
+            try:
+                event = HolidayEvent.objects.get(pk=int(raw_event_id))
+            except (HolidayEvent.DoesNotExist, TypeError, ValueError):
+                event = None
 
-        try:
-            event = HolidayEvent.objects.get(pk=int(raw_event_id))
-        except (HolidayEvent.DoesNotExist, TypeError, ValueError):
-            event = None
+            error = holiday_choice_error(event, cart)
+            if error:
+                return (
+                    Response(
+                        {"error": error, "code": UNAVAILABLE_CODE},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    ),
+                    [],
+                )
 
-        error = holiday_choice_error(event, cart)
-        if error:
-            return Response(
-                {"error": error, "code": UNAVAILABLE_CODE},
-                status=status.HTTP_400_BAD_REQUEST,
+        unavailable = []
+        if (event.pk if event else None) != cart.holiday_event_id:
+            unavailable = unavailable_cart_items(
+                cart.items.select_related("product"), event
             )
+            if unavailable and not remove_unavailable:
+                return (
+                    Response(
+                        order_type_error_body(unavailable, event, UNAVAILABLE_ITEMS_CODE),
+                        status=status.HTTP_409_CONFLICT,
+                    ),
+                    [],
+                )
         cart.holiday_event = event
-        return None
+        return None, unavailable
 
     def _calculate_delivery_type_and_fee(self, cart):
         """

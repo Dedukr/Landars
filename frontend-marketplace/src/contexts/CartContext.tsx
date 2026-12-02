@@ -12,8 +12,10 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import { useAuth } from "./AuthContext";
 import { httpClient } from "@/utils/httpClient";
+import { orderTypeErrorMessage } from "@/lib/holidayApi";
 import { clearCartStorage, readCartSnapshot, writeCartSnapshot } from "@/utils/cartStorage";
 import { getPersistedUserId } from "@/utils/persistedUser";
 
@@ -50,6 +52,8 @@ interface CartContextType {
   updateQuantity: (productId: number, quantity: number) => void;
   clearCart: () => void;
   isLoading: boolean;
+  /** Re-read the basket from the server (after it changed there, e.g. an order-type switch). */
+  reloadCart: () => Promise<void>;
   /** Always empty — guest cart merge removed; kept for CartMergeNotification compat. */
   mergeConflicts: never[];
   lastMergeSummary: null;
@@ -157,7 +161,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           return nextCart;
         });
       } catch (error) {
-        console.error("Failed to add to cart:", error);
+        // The server decides which products fit the basket's order type.
+        const orderTypeMessage = orderTypeErrorMessage(error);
+        if (orderTypeMessage) toast.error(orderTypeMessage);
+        else console.error("Failed to add to cart:", error);
         await loadCartFromBackend();
       } finally {
         setIsLoading(false);
@@ -240,7 +247,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
         persistCartSnapshot(nextCart);
       } catch (error) {
-        console.error("Failed to update quantity:", error);
+        const orderTypeMessage = orderTypeErrorMessage(error);
+        if (orderTypeMessage) toast.error(orderTypeMessage);
+        else console.error("Failed to update quantity:", error);
         setCart(previousCart);
       }
     },
@@ -311,6 +320,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       updateQuantity,
       clearCart,
       isLoading,
+      reloadCart: loadCartFromBackend,
       mergeConflicts: [] as never[],
       lastMergeSummary: null,
     }),
@@ -322,6 +332,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       updateQuantity,
       clearCart,
       isLoading,
+      loadCartFromBackend,
     ]
   );
 

@@ -1,0 +1,550 @@
+/*
+ * Order-type atmosphere: the whole interface dresses for the order the customer is
+ * building. <html data-occasion="christmas|new_year"> is set while a festive order type
+ * is selected (a guest's choice or the basket's), and never on staff / festival pages.
+ *
+ *   1. palette      the shared tokens re-toned, so every page warms at once
+ *   2. atmosphere   fixed candlelight, light strands down both edges, drifting motes
+ *   3. order band   which order you are building, under the header
+ *   4. details      foil-framed cards, heading flourishes, header and footer trim, sheen
+ *
+ * Christmas is a candlelit hamper (cream, evergreen, claret, brushed gold); New Year is
+ * midnight and champagne. Everything decorative is aria-hidden, sits at the edges so it
+ * never covers content, and stops under prefers-reduced-motion.
+ */
+
+/* ── 1. Palette ──────────────────────────────────────────────────────────── */
+
+html[data-occasion="christmas"] {
+  --background: #f7ecdb; /* candlelit cream */
+  --foreground: #231a14;
+  --sidebar-bg: #fcf1df;
+  --sidebar-border: #e3c99b;
+  --card-bg: #fffaf0;
+  --card-shadow: 0 10px 28px rgb(88 48 20 / 0.12), 0 1px 2px rgb(88 48 20 / 0.08);
+  --btn-primary: #1f5238; /* evergreen */
+  --btn-primary-hover: #163e2a;
+  --accent: #96691f; /* burnished gold: reads on cream */
+  --muted-foreground: #6b5b4c;
+  --occ-ink: #fff4d6;
+  --occ-band-top: #1a4a32;
+  --occ-band-bottom: #0e2c1e;
+  --occ-corner: rgb(201 154 60 / 0.9);
+  --occ-wire: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cpath d='M15 0C22 15 8 45 15 60C22 75 8 105 15 120' fill='none' stroke='%236b4a2f' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M16.0 2.6l5.0 1.5M16.0 2.6l-3.4 3.9M16.9 8.6l3.8 2.1M16.9 8.6l-3.6 2.6M16.9 15.3l4.7 3.5M16.9 15.3l-5.1 2.8M16.1 22.5l4.0 3.4M16.1 22.5l-4.7 2.2M15.0 30.0l3.3 2.9M15.0 30.0l-4.0 1.8M13.9 37.5l4.4 3.8M13.9 37.5l-5.3 2.5M13.1 44.7l4.2 3.1M13.1 44.7l-4.6 2.5M13.1 51.4l3.8 2.1M13.1 51.4l-3.6 2.6M14.0 57.4l5.6 1.7M14.0 57.4l-3.8 4.4M16.0 62.6l5.0 1.5M16.0 62.6l-3.4 3.9M16.9 68.6l3.8 2.1M16.9 68.6l-3.6 2.6M16.9 75.3l4.7 3.5M16.9 75.3l-5.1 2.8M16.1 82.5l4.0 3.4M16.1 82.5l-4.7 2.2M15.0 90.0l3.3 2.9M15.0 90.0l-4.0 1.8M13.9 97.5l4.4 3.8M13.9 97.5l-5.3 2.5M13.1 104.7l4.2 3.1M13.1 104.7l-4.6 2.5M13.1 111.4l3.8 2.1M13.1 111.4l-3.6 2.6M14.0 117.4l5.6 1.7M14.0 117.4l-3.8 4.4' fill='none' stroke='%231b4a33' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M16.1 3.0l2.9 2.5M16.1 3.0l-1.3 3.6M17.0 9.8l1.8 2.4M17.0 9.8l-1.6 2.5M16.7 17.5l1.8 3.3M16.7 17.5l-2.4 2.9M15.6 25.8l1.3 2.7M15.6 25.8l-2.0 2.2M14.4 34.2l1.7 3.4M14.4 34.2l-2.6 2.8M13.3 42.5l1.5 2.6M13.3 42.5l-1.9 2.3M13.0 50.2l2.2 3.1M13.0 50.2l-2.0 3.2M13.9 57.0l2.3 1.9M13.9 57.0l-1.0 2.8M16.1 63.0l2.9 2.5M16.1 63.0l-1.3 3.6M17.0 69.8l1.8 2.4M17.0 69.8l-1.6 2.5M16.7 77.5l1.8 3.3M16.7 77.5l-2.4 2.9M15.6 85.8l1.3 2.7M15.6 85.8l-2.0 2.2M14.4 94.2l1.7 3.4M14.4 94.2l-2.6 2.8M13.3 102.5l1.5 2.6M13.3 102.5l-1.9 2.3M13.0 110.2l2.2 3.1M13.0 110.2l-2.0 3.2M13.9 117.0l2.3 1.9M13.9 117.0l-1.0 2.8' fill='none' stroke='%233a8157' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle cx='19.2' cy='12.8' r='1.5' fill='%239b2430'/%3E%3Ccircle cx='21.4' cy='14.0' r='1.5' fill='%239b2430'/%3E%3Ccircle cx='20.2' cy='15.4' r='1.5' fill='%236e1822'/%3E%3Ccircle cx='15.2' cy='111.6' r='1.5' fill='%239b2430'/%3E%3Ccircle cx='17.4' cy='112.8' r='1.5' fill='%239b2430'/%3E%3Ccircle cx='16.2' cy='114.2' r='1.5' fill='%236e1822'/%3E%3Cpath d='M15.0 31.0V35.0' stroke='%23c79a3c' stroke-width='1'/%3E%3Crect x='13.1' y='34.2' width='3.8' height='2.6' rx='.8' fill='%23c79a3c'/%3E%3Cellipse cx='15.0' cy='40.6' rx='3.7' ry='4.4' fill='%23e9c872' stroke='%23a8782a' stroke-width='.6'/%3E%3Cpath d='M13.1 38.6a2.6 3 0 0 1 1.8 -1.6' stroke='%23fff' stroke-opacity='.75' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3Cpath d='M15.0 91.0V95.0' stroke='%23c79a3c' stroke-width='1'/%3E%3Crect x='13.1' y='94.2' width='3.8' height='2.6' rx='.8' fill='%23c79a3c'/%3E%3Cellipse cx='15.0' cy='100.6' rx='3.7' ry='4.4' fill='%239b2430' stroke='%236e1822' stroke-width='.6'/%3E%3Cpath d='M13.1 98.6a2.6 3 0 0 1 1.8 -1.6' stroke='%23fff' stroke-opacity='.75' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --occ-glow-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23ffc45a' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23ffc45a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ffc45a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='15.0' cy='40.6' r='13' fill='url(%23g0)'/%3E%3C/svg%3E");
+  --occ-glow-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23ff8a70' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23ff8a70' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ff8a70' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='15.0' cy='100.6' r='13' fill='url(%23g0)'/%3E%3C/svg%3E");
+}
+
+html[data-occasion="new_year"] {
+  --background: #f5ecdb; /* champagne, warm under midnight accents */
+  --foreground: #1b1d2a;
+  --sidebar-bg: #faf3e4;
+  --sidebar-border: #dccfab;
+  --card-bg: #fffdf8;
+  --card-shadow: 0 10px 28px rgb(18 28 64 / 0.13), 0 1px 2px rgb(18 28 64 / 0.08);
+  --btn-primary: #1d2c55; /* midnight */
+  --btn-primary-hover: #131f40;
+  --accent: #8f6a24;
+  --muted-foreground: #5d6174;
+  --occ-ink: #fbefd0;
+  --occ-band-top: #22336a;
+  --occ-band-bottom: #0e1530;
+  --occ-corner: rgb(196 156 70 / 0.9);
+  --occ-wire: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cpath d='M15 0C22 15 8 45 15 60C22 75 8 105 15 120' fill='none' stroke='%23b98a30' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M15 0C22 15 8 45 15 60C22 75 8 105 15 120' fill='none' stroke='%23fff0b5' stroke-opacity='.55' stroke-width='.5' stroke-linecap='round'/%3E%3Ccircle cx='16.2' cy='3.4' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='17.0' cy='11.4' r='1.9' fill='%232b3f78' stroke='%23d6a746' stroke-width='.6'/%3E%3Ccircle cx='16.4' cy='10.8' r='.5' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='16.4' cy='20.4' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='15.0' cy='30.0' r='1.7' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='13.6' cy='39.6' r='1.9' fill='%232b3f78' stroke='%23d6a746' stroke-width='.6'/%3E%3Ccircle cx='13.0' cy='39.0' r='.5' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='13.0' cy='48.6' r='1.7' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='13.8' cy='56.6' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='16.2' cy='63.4' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='17.0' cy='71.4' r='1.9' fill='%232b3f78' stroke='%23d6a746' stroke-width='.6'/%3E%3Ccircle cx='16.4' cy='70.8' r='.5' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='16.4' cy='80.4' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='15.0' cy='90.0' r='1.7' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='13.6' cy='99.6' r='1.9' fill='%232b3f78' stroke='%23d6a746' stroke-width='.6'/%3E%3Ccircle cx='13.0' cy='99.0' r='.5' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='13.0' cy='108.6' r='1.7' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Ccircle cx='13.8' cy='116.6' r='1.2' fill='%23f6dfa4' stroke='%23a8782a' stroke-width='.5'/%3E%3Cpath d='M15.0 31.0V36.0' stroke='%23c79a3c' stroke-width='1'/%3E%3Cpath d='M15.0 35.4Q15.0 43.0 22.6 43.0Q15.0 43.0 15.0 50.6Q15.0 43.0 7.4 43.0Q15.0 43.0 15.0 35.4Z' fill='%23e6c36e'/%3E%3Ccircle cx='15.0' cy='43.0' r='1.3' fill='%23fff8dc'/%3E%3Cpath d='M15.0 91.0V96.0' stroke='%23c79a3c' stroke-width='1'/%3E%3Cpath d='M15.0 95.4Q15.0 103.0 22.6 103.0Q15.0 103.0 15.0 110.6Q15.0 103.0 7.4 103.0Q15.0 103.0 15.0 95.4Z' fill='%23f6e3a8'/%3E%3Ccircle cx='15.0' cy='103.0' r='1.3' fill='%23fff8dc'/%3E%3C/svg%3E");
+  --occ-glow-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23ffe9a8' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23ffe9a8' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ffe9a8' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='15.0' cy='43.0' r='13' fill='url(%23g0)'/%3E%3C/svg%3E");
+  --occ-glow-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23c9d8ff' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23c9d8ff' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23c9d8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='15.0' cy='103.0' r='13' fill='url(%23g0)'/%3E%3C/svg%3E");
+}
+
+/* the parts of the browser nobody designs */
+html[data-occasion] {
+  accent-color: var(--btn-primary);
+  scrollbar-color: #b98a30 var(--sidebar-bg);
+}
+html[data-occasion] input,
+html[data-occasion] textarea {
+  caret-color: var(--btn-primary);
+}
+html[data-occasion="new_year"] ::selection {
+  background: rgb(29 44 85 / 0.2);
+}
+
+/* fine paper grain under everything the pages leave uncovered */
+html[data-occasion] body {
+  background-image: radial-gradient(rgb(120 80 30 / 0.07) 0.6px, transparent 0.8px);
+  background-size: 5px 5px;
+}
+
+/* ── 2. Atmosphere ───────────────────────────────────────────────────────── */
+
+.occ-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* above the page, below the header (z-50), modals and toasts */
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* candlelight: warm washes in the corners, a deepening vignette at the edges */
+.occ-glow {
+  position: absolute;
+  inset: 0;
+  animation: occ-fade-in 1.4s ease-out both;
+}
+.occ-atmosphere--christmas .occ-glow {
+  background:
+    radial-gradient(62% 40% at 0% 0%, rgb(255 190 100 / 0.17), transparent 70%),
+    radial-gradient(62% 40% at 100% 0%, rgb(255 190 100 / 0.13), transparent 70%),
+    radial-gradient(70% 44% at 50% 114%, rgb(155 36 48 / 0.09), transparent 70%),
+    radial-gradient(125% 125% at 50% 45%, transparent 62%, rgb(80 40 14 / 0.1) 100%);
+}
+.occ-atmosphere--new_year .occ-glow {
+  background:
+    radial-gradient(72% 38% at 50% -6%, rgb(255 222 150 / 0.16), transparent 70%),
+    radial-gradient(56% 42% at 0% 104%, rgb(29 44 85 / 0.1), transparent 70%),
+    radial-gradient(56% 42% at 100% 104%, rgb(29 44 85 / 0.1), transparent 70%),
+    radial-gradient(125% 125% at 50% 45%, transparent 66%, rgb(60 40 20 / 0.07) 100%);
+}
+
+/*
+ * Strings of lights hang down both edges (wide enough screens only: the pages keep
+ * 32px of padding, so a 30px strand never touches content). A wire, fir needles and
+ * baubles in one tile; two glow layers twinkle out of step.
+ */
+.occ-strand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  display: none;
+  animation: occ-fade-in 1.6s ease-out both;
+}
+@media (min-width: 1024px) {
+  .occ-strand {
+    display: block;
+  }
+}
+.occ-strand--l {
+  left: 0;
+}
+.occ-strand--r {
+  right: 0;
+  transform: scaleX(-1);
+}
+.occ-strand::before,
+.occ-strand::after,
+.occ-strand > i {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-y;
+  background-size: 30px 120px;
+}
+.occ-strand::before {
+  background-image: var(--occ-wire);
+  filter: drop-shadow(0 1px 1px rgb(40 24 8 / 0.28));
+}
+.occ-strand::after {
+  background-image: var(--occ-glow-a);
+  animation: occ-twinkle 3.2s ease-in-out infinite;
+}
+.occ-strand > i {
+  background-image: var(--occ-glow-b);
+  animation: occ-twinkle 4.6s ease-in-out -1.6s infinite;
+}
+
+/* motes: warm snow and embers (Christmas), rising champagne sparks (New Year) */
+.occ-mote {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 1vw);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  opacity: 0;
+  animation: occ-fall var(--d) linear var(--w) infinite;
+  will-change: transform;
+}
+.occ-mote--wide {
+  display: none;
+}
+@media (min-width: 1440px) {
+  .occ-mote--wide {
+    display: block;
+  }
+}
+@media (max-width: 1023px) {
+  .occ-mote {
+    display: none;
+  }
+}
+.occ-atmosphere--christmas .occ-mote {
+  background: radial-gradient(circle, #fffdf6 0 42%, rgb(255 253 246 / 0) 72%);
+}
+.occ-atmosphere--christmas .occ-mote:nth-child(3n) {
+  background: radial-gradient(circle, #ffe3a0 0 36%, rgb(255 200 100 / 0) 70%);
+}
+.occ-atmosphere--new_year .occ-mote {
+  top: auto;
+  bottom: 0;
+  animation-name: occ-rise;
+  background: radial-gradient(circle, #fff0bf 0 30%, rgb(255 226 150 / 0) 70%);
+}
+.occ-atmosphere--new_year .occ-mote:nth-child(3n) {
+  background: radial-gradient(circle, #e4ecff 0 30%, rgb(190 210 255 / 0) 70%);
+}
+.occ-atmosphere[data-motes="off"] .occ-mote {
+  display: none;
+}
+
+/* the one authored moment: a band of candlelight crosses the page when the order type is picked */
+.occ-shift {
+  position: absolute;
+  inset: -10% -40%;
+  background: linear-gradient(
+    102deg,
+    transparent 40%,
+    rgb(255 232 170 / 0.12) 46%,
+    rgb(255 240 196 / 0.5) 50%,
+    rgb(255 232 170 / 0.12) 54%,
+    transparent 60%
+  );
+  transform: translateX(-70%);
+  animation: occ-shift 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes occ-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes occ-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes occ-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6vh, 0);
+  }
+  8%,
+  92% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), 108vh, 0);
+  }
+}
+@keyframes occ-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6vh, 0);
+  }
+  8%,
+  92% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), -108vh, 0);
+  }
+}
+@keyframes occ-shift {
+  to {
+    transform: translateX(70%);
+    opacity: 0;
+  }
+}
+
+/* ── 3. Order band ───────────────────────────────────────────────────────── */
+
+/* The lit garland hangs from the header over the band's first 24px, so the lights
+   glow against a dark ground; the stitched foil edge closes it off below. */
+.occ-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px 14px 9px;
+  text-align: center;
+  color: var(--occ-ink);
+  box-shadow:
+    0 1px 0 #d6a746,
+    0 8px 16px -10px rgb(20 12 4 / 0.5);
+}
+.occ-band--christmas {
+  background:
+    radial-gradient(46% 180% at 0% 0%, rgb(58 129 87 / 0.4), transparent 62%),
+    radial-gradient(40% 180% at 100% 100%, rgb(155 36 48 / 0.32), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M15 10Q15 15 20 15Q15 15 15 20Q15 15 10 15Q15 15 15 10Z' fill='%23e6c36e' fill-opacity='.14'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23e6c36e' fill-opacity='.13'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23e6c36e' fill-opacity='.13'/%3E%3C/svg%3E")
+      0 0 / 30px 30px,
+    linear-gradient(180deg, var(--occ-band-top), var(--occ-band-bottom));
+  /* local, lighter greens so the sprigs read on the dark ground */
+  --festive-pine: #6cb88c;
+  --festive-pine-light: #a6dcb9;
+}
+.occ-band--new_year {
+  background:
+    radial-gradient(44% 180% at 100% 0%, rgb(217 164 65 / 0.3), transparent 62%),
+    radial-gradient(46% 180% at 0% 100%, rgb(61 84 143 / 0.5), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M15 10Q15 15 20 15Q15 15 15 20Q15 15 10 15Q15 15 15 10Z' fill='%23f1d792' fill-opacity='.16'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23f1d792' fill-opacity='.13'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23f1d792' fill-opacity='.13'/%3E%3C/svg%3E")
+      0 0 / 30px 30px,
+    linear-gradient(180deg, var(--occ-band-top), var(--occ-band-bottom));
+}
+/* stitching in gold thread just above the edge */
+.occ-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(244 220 150 / 0.8) 0 5px, transparent 5px 10px);
+  pointer-events: none;
+}
+.occ-band-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.occ-band-icon {
+  width: 26px;
+  height: 18px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.occ-band-name {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f6dfa4;
+}
+.occ-band-sep {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  transform: rotate(45deg);
+  background: #d6a746;
+  box-shadow: 0 0 0 1px rgb(255 240 181 / 0.35);
+}
+.occ-band-meta {
+  opacity: 0.92;
+}
+.occ-band-change {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #2a1c06;
+  background: var(--festive-foil);
+  box-shadow: inset 0 0 0 1px rgb(255 245 200 / 0.55), 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.occ-band-change:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.occ-band-change:focus-visible {
+  outline: 2px solid #fff4d6;
+  outline-offset: 2px;
+}
+/* sprigs and bursts tucked into the band's ends, cropped by its edge */
+.occ-band-art {
+  position: absolute;
+  bottom: -22px;
+  width: 128px;
+  height: auto;
+  opacity: 0.95;
+  pointer-events: none;
+  display: none;
+}
+.occ-band-art--l {
+  left: -16px;
+}
+.occ-band-art--r {
+  right: -16px;
+  transform: scaleX(-1);
+}
+.occ-band--new_year .occ-band-art {
+  bottom: -14px;
+  width: 104px;
+}
+@media (min-width: 720px) {
+  .occ-band-art {
+    display: block;
+  }
+  .occ-band {
+    padding-inline: 150px;
+  }
+}
+.occ-band-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 479px) {
+  .occ-band-part {
+    display: none;
+  }
+}
+
+/* ── 4. Details ──────────────────────────────────────────────────────────── */
+
+.season-frame {
+  position: relative;
+}
+
+/* foil-framed cards: a hairline of gold, engraved corner brackets, a cap of snow or foil */
+html[data-occasion] .season-frame {
+  box-shadow: var(--card-shadow), 0 0 0 1px rgb(201 154 60 / 0.4);
+}
+html[data-occasion] .season-frame:hover {
+  box-shadow:
+    0 16px 36px rgb(60 36 12 / 0.2),
+    0 0 0 1px rgb(201 154 60 / 0.65);
+}
+html[data-occasion] .season-frame::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--occ-corner), var(--occ-corner)) top left / 14px 1px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) top right / 14px 1px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) top right / 1px 14px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) bottom left / 14px 1px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) bottom left / 1px 14px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) bottom right / 14px 1px no-repeat,
+    linear-gradient(var(--occ-corner), var(--occ-corner)) bottom right / 1px 14px no-repeat;
+}
+html[data-occasion] .season-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+html[data-occasion="christmas"] .season-frame::after {
+  /* a drift of snow along the top edge */
+  background:
+    radial-gradient(circle 5px at 6px 3px, #fffdf8 97%, transparent) 0 0 / 12px 9px repeat-x,
+    linear-gradient(#fffdf8, #fffdf8) 0 0 / 100% 3px no-repeat;
+  filter: drop-shadow(0 1px 0.5px rgb(120 140 160 / 0.45));
+}
+html[data-occasion="new_year"] .season-frame::after {
+  /* a thread of champagne foil */
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #e6c36e 20%, #fff0b5 50%, #e6c36e 80%, transparent);
+}
+
+/* heading flourish: the gold rule with its diamond, only while an order type is chosen */
+.season-flourish {
+  display: none;
+}
+html[data-occasion] .season-flourish {
+  display: block;
+  width: 132px;
+  height: 12px;
+  margin-top: 0.6rem;
+}
+html[data-occasion] .season-flourish--center {
+  margin-inline: auto;
+}
+
+/* header: a warm lamp-light gradient and a gilded lower edge */
+html[data-occasion] .season-header {
+  background-image: linear-gradient(180deg, rgb(255 246 226 / 0.6), transparent 70%);
+  box-shadow: 0 1px 0 rgb(201 154 60 / 0.55), 0 10px 22px -16px rgb(60 36 12 / 0.55);
+}
+
+/* footer: gilded top edge, a line of stitching, a gradient from the season's own colour */
+html[data-occasion] .season-footer {
+  position: relative;
+  box-shadow: inset 0 1px 0 rgb(201 154 60 / 0.6);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--btn-primary) 7%, transparent),
+    transparent 160px
+  );
+}
+html[data-occasion] .season-footer::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(201 154 60 / 0.6) 0 5px, transparent 5px 10px);
+  pointer-events: none;
+}
+
+/* primary buttons: foil rim and a slow sheen on hover */
+html[data-occasion] .season-sheen {
+  box-shadow:
+    inset 0 0 0 1px rgb(230 195 110 / 0.5),
+    0 1px 2px rgb(0 0 0 / 0.22);
+}
+html[data-occasion] .season-sheen:hover {
+  box-shadow:
+    inset 0 0 0 1px rgb(240 208 130 / 0.75),
+    0 6px 14px rgb(0 0 0 / 0.22);
+}
+html[data-occasion] .season-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 36%, rgb(255 240 190 / 0.38) 50%, transparent 64%);
+  transform: translateX(-130%);
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+html[data-occasion] .season-sheen:hover::after {
+  transform: translateX(130%);
+}
+
+/* the picker anchor: the band's "Change" link lands here, clear of the sticky header */
+#order-type {
+  scroll-margin-top: 96px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occ-glow,
+  .occ-strand,
+  .occ-strand::after,
+  .occ-strand > i,
+  .occ-mote,
+  .occ-shift {
+    animation: none !important;
+  }
+  .occ-mote,
+  .occ-shift {
+    display: none;
+  }
+  html[data-occasion] .season-sheen::after {
+    display: none;
+  }
+  .occ-band-change:hover {
+    transform: none;
+  }
+}

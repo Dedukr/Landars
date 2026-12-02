@@ -8,6 +8,8 @@ import { ChevronRight, Package, ShoppingBag } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSeason } from "@/contexts/SeasonContext";
+import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
 import SignInPopup from "@/components/SignInPopup";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { Button } from "@/components/ui/Button";
@@ -49,8 +51,8 @@ interface ProductRecommendationsProps {
   };
 }
 
-function priceLabel(price: string): string | null {
-  const n = price ? parseFloat(String(price)) : NaN;
+function priceLabel(price: string, holidayPercent: number): string | null {
+  const n = applySeasonPercent(price ? parseFloat(String(price)) : NaN, holidayPercent);
   return Number.isFinite(n) ? `£${n.toFixed(2)}` : null;
 }
 
@@ -87,6 +89,10 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
+  const { occasion } = useSeason();
+  const occasionId = occasion?.id ?? null;
+  // Holiday order types show the holiday price instead of the regular one.
+  const holidayPercent = useSeasonPercent();
   const [showCartSignInPopup, setShowCartSignInPopup] = useState(false);
 
   // Suggestions are chosen once per mount, from what was excluded at that moment:
@@ -114,7 +120,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     if (exclude) params.set("exclude", exclude);
 
     fetchJsonCached<{ results?: Product[] } | Product[]>(
-      `/api/products/?${scopeProductsQueryString(params.toString())}`,
+      `/api/products/?${scopeProductsQueryString(params.toString(), occasionId)}`,
       { signal: controller.signal }
     )
       .then((data) => {
@@ -132,7 +138,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
       });
 
     return () => controller.abort();
-  }, [exclude, itemCount]);
+  }, [exclude, itemCount, occasionId]);
 
   const handleAddToCart = useCallback(
     (productId: number) => {
@@ -231,7 +237,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         {products.map((product) => {
           const urls = collectProductImageUrls(product as ProductDetail);
           const mainImage = urls[0] ?? null;
-          const price = priceLabel(product.price);
+          const price = priceLabel(product.price, holidayPercent);
           const out = isOutOfStock(product);
 
           return (

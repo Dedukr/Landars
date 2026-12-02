@@ -3,6 +3,7 @@
 import React, { useState, useRef, useId, useCallback, useEffect } from "react";
 import { Search, X } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { useSeason } from "@/contexts/SeasonContext";
 import { cn } from "@/lib/utils";
 import { fetchJsonCached } from "@/lib/jsonCache";
 
@@ -28,6 +29,7 @@ export function ShopSearchBar({
   className,
 }: ShopSearchBarProps) {
   const listboxId = useId();
+  const { occasion } = useSeason();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
@@ -87,7 +89,8 @@ export function ShopSearchBar({
           limit: "8",
           offset: "0",
           collapse_variants: "1",
-        }).toString()
+        }).toString(),
+        occasion?.id
       );
       try {
         const data = await fetchJsonCached<ProductSearchResponse | ProductSearchResponse["results"]>(

@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useSeason } from "@/contexts/SeasonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import SignInPopup, { type SignInPopupVariant } from "./SignInPopup";
 import { Button } from "@/components/ui/Button";
@@ -90,6 +91,8 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   }, []);
 
   const { user } = useAuth();
+  const { occasion } = useSeason();
+  const occasionId = occasion?.id ?? null;
   const { cart, addToCart, removeFromCart } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const [signInPopupVariant, setSignInPopupVariant] =
@@ -153,8 +156,9 @@ const ProductGrid: React.FC<ProductGridProps> = ({
       limit: SHOP_PAGE_SIZE,
       offset: 0,
       categoryGroups,
+      occasionId,
     }),
-    [filters, sort, debouncedSearch, categoryGroups]
+    [filters, sort, debouncedSearch, categoryGroups, occasionId]
   );
 
   // What the API is actually asked for. Two filter states that resolve to the same

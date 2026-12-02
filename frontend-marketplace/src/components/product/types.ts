@@ -1,3 +1,5 @@
+import type { ProductAvailability } from "@/lib/holidayApi";
+
 /** Promo definition from the API; absent when the product is not in a promotion. */
 export interface ProductPromo {
   group?: string;
@@ -29,6 +31,8 @@ export interface ProductOption {
   primary_image?: string | null;
   promo_group?: string;
   ships_by_post?: boolean;
+  /** Order types this version can be ordered for ("all" = every order). */
+  available_for?: ProductAvailability;
 }
 
 /** Card the product belongs to; ``null`` on the product when it is single. */
@@ -59,6 +63,8 @@ export interface ProductDetail {
   storage?: ProductStorage;
   storage_label?: string;
   ships_by_post?: boolean;
+  /** Order types the product can be ordered for ("all" = every order). */
+  available_for?: ProductAvailability;
   filling?: string;
   size?: string;
   /** Present when this product shares its card with other versions. */

@@ -55,6 +55,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary: [
+        "season-sheen",
         "bg-[var(--btn-primary)] text-[var(--btn-primary-fg)]",
         "hover:bg-[var(--btn-primary-hover)]",
         "focus:ring-[var(--btn-primary)]",

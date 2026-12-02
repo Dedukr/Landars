@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./season.css";
+import "./occasion.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AuthWrapper from "@/components/AuthWrapper";
@@ -10,6 +11,8 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import { SeasonProvider } from "@/contexts/SeasonContext";
 import CartMergeNotification from "@/components/CartMergeNotification";
+import SeasonAtmosphere from "@/components/holiday/SeasonAtmosphere";
+import OrderTypeBand from "@/components/holiday/OrderTypeBand";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
@@ -45,6 +48,8 @@ export default function RootLayout({
                 <SeasonProvider>
                   <WishlistProvider>
                     <Header />
+                    <OrderTypeBand />
+                    <SeasonAtmosphere />
                     <CartMergeNotification />
                     <main className="flex-1">{children}</main>
                     <Footer />

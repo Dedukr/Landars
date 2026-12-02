@@ -24,7 +24,7 @@ function joinNames(events: HolidayEvent[]): string {
 export default function HolidayHeroBanner({ className = "" }: { className?: string }) {
   const router = useRouter();
   const { user } = useAuth();
-  const { events, theme, cartOccasion, setOccasion, rememberIntent } = useSeason();
+  const { events, theme, occasion, setOccasion, rememberIntent } = useSeason();
   const [busyId, setBusyId] = useState<number | null>(null);
 
   if (events.length === 0 || !theme) return null;
@@ -37,16 +37,18 @@ export default function HolidayHeroBanner({ className = "" }: { className?: stri
     if (busyId !== null) return;
     if (!user) {
       rememberIntent(event.id);
-      toast.success(`We'll set your basket to ${event.name} when you sign in.`);
+      toast.success(
+        `Showing ${event.name} orders. We'll set your basket to ${event.name} when you sign in.`
+      );
       router.push("/shop");
       return;
     }
-    if (cartOccasion?.id !== event.id) {
+    if (occasion?.id !== event.id) {
       setBusyId(event.id);
       const result = await setOccasion(event.id);
       setBusyId(null);
       if (!result.ok) {
-        toast.error(result.error);
+        if (!result.cancelled) toast.error(result.error);
         return;
       }
       toast.success(`Your basket is set to ${event.label}.`);
@@ -90,7 +92,7 @@ export default function HolidayHeroBanner({ className = "" }: { className?: stri
       </div>
       <div className="season-hero-ribbon-actions">
         {events.map((event) => {
-          const alreadySet = cartOccasion?.id === event.id;
+          const alreadySet = occasion?.id === event.id;
           return (
             <button
               key={event.id}

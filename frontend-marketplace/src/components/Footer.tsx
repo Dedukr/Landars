@@ -42,7 +42,7 @@ export default function Footer() {
     <>
     <SeasonFooterHorizon />
     <footer
-      className="mt-auto border-t"
+      className="season-footer mt-auto border-t"
       style={{
         background: "var(--sidebar-bg)",
         borderColor: "var(--sidebar-border)",

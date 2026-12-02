@@ -6,7 +6,9 @@ import { Heart } from "lucide-react";
 import ShopProductImage from "@/components/shop/ShopProductImage";
 import { Button } from "@/components/ui/Button";
 import { AddToCartButton } from "@/components/ui/AddToCartButton";
-import { SeasonPriceNote } from "@/components/holiday/SeasonCardDecor";
+import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
+import FestiveTag from "@/components/holiday/FestiveTag";
+import type { ProductAvailability } from "@/lib/holidayApi";
 import StorageBadge from "@/components/product/StorageBadge";
 import ProductOptionPicker from "@/components/product/ProductOptionPicker";
 import type {
@@ -30,6 +32,8 @@ export interface ShopProductDto {
   storage?: ProductStorage;
   storage_label?: string;
   ships_by_post?: boolean;
+  /** Order types the product can be ordered for ("all" = every order). */
+  available_for?: ProductAvailability;
   filling?: string;
   size?: string;
   family?: ProductFamilyInfo | null;
@@ -81,7 +85,10 @@ function ShopProductCard({
       ? product.categories[0]
       : null;
 
-  const priceNum = product.price ? parseFloat(String(product.price)) : NaN;
+  // Holiday baskets see the holiday price here, not the regular one.
+  const priceNum = useSeasonPrice(
+    product.price ? parseFloat(String(product.price)) : NaN
+  );
   const priceDisplay = Number.isFinite(priceNum)
     ? `£${priceNum.toFixed(2)}`
     : "See details";
@@ -92,7 +99,7 @@ function ShopProductCard({
   return (
     <article
       className={[
-        "group relative flex flex-col rounded-xl sm:rounded-2xl border overflow-hidden shadow-sm transition-all duration-200",
+        "season-frame group relative flex flex-col rounded-xl sm:rounded-2xl border overflow-hidden shadow-sm transition-all duration-200",
         "hover:shadow-lg sm:hover:-translate-y-0.5",
         "min-h-0 sm:min-h-[22rem]",
         "focus-within:ring-2 focus-within:ring-[var(--ring)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--background)]",
@@ -199,6 +206,11 @@ function ShopProductCard({
           )}
         </Link>
 
+        <FestiveTag
+          availableFor={product.available_for}
+          className="self-start mb-2 sm:mb-3"
+        />
+
         {onOptionSelect && product.options && product.options.length > 1 ? (
           <ProductOptionPicker
             options={product.options}
@@ -228,7 +240,6 @@ function ShopProductCard({
               >
                 {priceDisplay}
               </p>
-              <SeasonPriceNote price={priceNum} />
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">

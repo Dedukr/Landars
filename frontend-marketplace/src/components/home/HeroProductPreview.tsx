@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Package, ArrowRight } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
+import { useSeason } from "@/contexts/SeasonContext";
+import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
 import { fetchJsonCached } from "@/lib/jsonCache";
 
 interface Product {
@@ -45,10 +47,15 @@ function getProductImage(p: Product): string | null {
 export default function HeroProductPreview() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const { occasion } = useSeason();
+  const occasionId = occasion?.id ?? null;
+  // Holiday order types show the holiday price instead of the regular one.
+  const holidayPercent = useSeasonPercent();
 
   useEffect(() => {
     const qs = scopeProductsQueryString(
-      `limit=${HERO_PREVIEW_POOL_SIZE}&sort=created_at_desc&collapse_variants=1`
+      `limit=${HERO_PREVIEW_POOL_SIZE}&sort=created_at_desc&collapse_variants=1`,
+      occasionId
     );
     const controller = new AbortController();
     fetchJsonCached<{ results?: Product[] } | Product[]>(`/api/products/?${qs}`, {
@@ -65,7 +72,7 @@ export default function HeroProductPreview() {
         setLoaded(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [occasionId]);
 
   // Don't render anything until we know the fetch result
   if (!loaded || products.length === 0) return null;
@@ -153,7 +160,7 @@ export default function HeroProductPreview() {
               className="text-sm font-bold flex-shrink-0"
               style={{ color: "var(--accent)" }}
             >
-              £{parseFloat(product.price).toFixed(2)}
+              £{applySeasonPercent(parseFloat(product.price), holidayPercent).toFixed(2)}
             </span>
           </Link>
         );

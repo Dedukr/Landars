@@ -12,6 +12,8 @@ import {
 import { ShopMobileFilterDrawer } from "@/components/shop/ShopMobileFilterDrawer";
 import { ShopFilterPanelContent } from "@/components/shop/ShopFilterPanelContent";
 import OfferPills from "@/components/offers/OfferPills";
+import OccasionPicker from "@/components/holiday/OccasionPicker";
+import { useSeason } from "@/contexts/SeasonContext";
 import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
 import {
   type ShopListingFilters,
@@ -47,6 +49,7 @@ function sameIds(a: number[], b: number[]): boolean {
 
 export default function ShopContent() {
   const searchParams = useSearchParams();
+  const { occasion, cartIsPost } = useSeason();
 
   const initialSearchFromUrl = searchParams.get("q") ?? "";
   const urlParamsKey = searchParams.toString();
@@ -322,6 +325,14 @@ export default function ShopContent() {
             boxShadow: "var(--card-shadow)",
           }}
         >
+          {/* Order type: only rendered while Christmas / New Year ordering is open */}
+          <OccasionPicker
+            compact
+            row
+            selected={occasion}
+            isPost={cartIsPost}
+          />
+
           <div className="mb-6">
             <MemoCategoryDisplayGrid
               categories={displayCategories}

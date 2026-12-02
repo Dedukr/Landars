@@ -14,7 +14,7 @@ interface ProductImageGalleryProps {
 // tablet (one column) it stays a readable size instead of stretching across the page.
 const wrapperClass = "space-y-3 w-full mx-auto sm:max-w-[32rem] lg:max-w-none";
 const frameClass =
-  "relative w-full aspect-square rounded-2xl overflow-hidden border";
+  "season-frame relative w-full aspect-square rounded-2xl overflow-hidden border";
 
 function ProductImageGallery({
   imageUrls,

@@ -1,8 +1,10 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Package } from "lucide-react";
-import { SeasonPriceNote } from "@/components/holiday/SeasonCardDecor";
+import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
 
 interface HomeProduct {
   id: number;
@@ -36,7 +38,11 @@ function getFirstImage(product: HomeProduct): string | null {
 
 export default function HomeProductCard({ product, className = "" }: HomeProductCardProps) {
   const imageUrl = getFirstImage(product);
-  const price = product.price ? parseFloat(String(product.price)).toFixed(2) : null;
+  // Holiday baskets see the holiday price here, not the regular one.
+  const seasonPrice = useSeasonPrice(
+    product.price ? parseFloat(String(product.price)) : NaN
+  );
+  const price = Number.isFinite(seasonPrice) ? seasonPrice.toFixed(2) : null;
   const description = product.description
     ? product.description.length > 60
       ? product.description.slice(0, 60) + "…"
@@ -46,7 +52,7 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
   return (
     <Link
       href={`/product/${product.id}`}
-      className={`group flex flex-col rounded-2xl border overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${className}`}
+      className={`season-frame group flex flex-col rounded-2xl border overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${className}`}
       style={{
         background: "var(--card-bg)",
         borderColor: "var(--sidebar-border)",
@@ -127,14 +133,11 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
 
         <div className="flex items-center justify-between mt-auto pt-2">
           {price && (
-            <span className="flex flex-col">
-              <span
-                className="text-base font-bold"
-                style={{ color: "var(--primary)" }}
-              >
-                £{price}
-              </span>
-              <SeasonPriceNote price={parseFloat(price)} />
+            <span
+              className="text-base font-bold"
+              style={{ color: "var(--primary)" }}
+            >
+              £{price}
             </span>
           )}
           <span
