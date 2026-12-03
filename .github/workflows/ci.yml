@@ -1,0 +1,271 @@
+name: CI
+
+# Runs on every pull request, and is called by deploy.yml on every push to main.
+# With `push-images: true` (deploy.yml only) the images that PASSED are pushed to Docker Hub under the commit
+# SHA. Nothing here ever touches the server.
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      push-images:
+        type: boolean
+        default: false
+      release-sha:
+        type: string
+        default: ""
+      skip-tests:
+        type: boolean
+        default: false
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: false
+      DOCKERHUB_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY_NS: ${{ vars.DOCKERHUB_NAMESPACE || 'dedukr' }}
+  # Must match the server's CPU. Default amd64; for an ARM server set repo variables
+  # DEPLOY_PLATFORM=linux/arm64 and BUILD_RUNNER=ubuntu-24.04-arm (free on public repos).
+  PLATFORM: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
+  RELEASE_SHA: ${{ inputs.release-sha || github.sha }}
+  PUSH: ${{ inputs.push-images && 'true' || 'false' }}
+
+jobs:
+  # ------------------------------------------------------------------------------------------------ tooling
+  deploy-tooling:
+    name: Deploy tooling (lint, safety, compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: shellcheck
+        run: shellcheck -x -S warning deploy/deploy.sh deploy/lib.sh deploy/db-harden.sh deploy/tests/*.sh .github/ci/*.sh management/db_tunnel.sh
+
+      - name: Safety lint (the tooling must be unable to destroy data)
+        run: deploy/tests/lint.sh
+
+      - name: Compose templates render and keep the data external
+        run: |
+          set -euo pipefail
+          export ENV_FILE="$PWD/.github/ci/ci-environment.conf" DB_DIR=/tmp STATIC_VOLUME=s MEDIA_VOLUME=m INFRA_NETWORK=n \
+                 BACKEND_IMAGE=b FRONTEND_IMAGE=f NGINX_IMAGE=x RELEASE_TAG=t RELEASE_SHA=abc NGINX_TAG=t \
+                 CERTS_DIR=/tmp ACTIVE_DIR=/tmp
+          for slot in blue green; do
+            sed "s/__SLOT__/$slot/g" deploy/compose/slot.yml > "/tmp/slot-$slot.yml"
+            docker compose --env-file .github/ci/ci-environment.conf -f "/tmp/slot-$slot.yml" config --format json > "/tmp/slot-$slot.json"
+          done
+          docker compose --env-file .github/ci/ci-environment.conf -f deploy/compose/edge.yml config --format json > /tmp/edge.json
+          python3 - <<'PY'
+          import json
+          for name in ("slot-blue", "slot-green", "edge"):
+              d = json.load(open(f"/tmp/{name}.json"))
+              assert not ({"postgres", "redis"} & set(d["services"])), f"{name}: defines a database service"
+              for v in d.get("volumes", {}).values():
+                  assert v.get("external"), f"{name}: volume {v} is not external"
+              assert d["networks"]["default"].get("external"), f"{name}: network is not external"
+              for s, svc in d["services"].items():
+                  assert "depends_on" not in svc, f"{name}/{s}: depends_on"
+          print("compose templates ok")
+          PY
+
+      - name: Migration guard script compiles
+        run: python3 -m py_compile deploy/guard_migrations.py
+
+  # ------------------------------------------------------------------------------------------------ backend
+  backend:
+    name: Backend (build, tests, push)
+    runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build the production image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./backend
+          platforms: ${{ env.PLATFORM }}
+          load: true
+          provenance: false
+          tags: landars-ci/backend:test
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Django checks and tests (inside that exact image)
+        if: ${{ !inputs.skip-tests }}
+        run: .github/ci/run-backend-tests.sh landars-ci/backend:test
+
+      - name: Log in to Docker Hub
+        if: ${{ env.PUSH == 'true' }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push the tested image (tag = commit SHA)
+        if: ${{ env.PUSH == 'true' }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./backend
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY_NS }}/landar-backend:${{ env.RELEASE_SHA }}
+          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+          cache-from: type=gha,scope=backend
+
+  # ------------------------------------------------------------------------------------------------ frontend
+  frontend:
+    name: Frontend (lint, types, tests, build, push)
+    runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend-marketplace/package-lock.json
+
+      - name: Install
+        working-directory: frontend-marketplace
+        run: npm ci --no-audit --progress=false
+
+      - name: Lint
+        if: ${{ !inputs.skip-tests }}
+        working-directory: frontend-marketplace
+        run: npm run lint
+
+      - name: Type check
+        if: ${{ !inputs.skip-tests }}
+        working-directory: frontend-marketplace
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        if: ${{ !inputs.skip-tests }}
+        working-directory: frontend-marketplace
+        run: npm test -- --ci
+
+      # NEXT_PUBLIC_* values are baked into the JavaScript at build time and must equal the server's .env.
+      # They come from GitHub repository variables (Settings -> Secrets and variables -> Actions -> Variables).
+      - name: Build-time configuration
+        id: cfg
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+          URL_BASE: ${{ vars.URL_BASE }}
+          STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SUPPORT_PHONE: ${{ vars.NEXT_PUBLIC_SUPPORT_PHONE }}
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [ "$PUSH" = true ]; then
+            for v in NEXT_PUBLIC_API_BASE_URL URL_BASE STRIPE_PUBLISHABLE_KEY; do
+              if [ -z "${!v}" ]; then
+                echo "::error title=Missing repository variable::$v is not set. The frontend bakes it in at build time; copy the value from the server's .env into Settings > Secrets and variables > Actions > Variables. See docs/CICD_RUNBOOK.md."
+                exit 1
+              fi
+            done
+          else
+            # pull requests / forks: placeholders, the image is only built to prove the build works
+            : "${NEXT_PUBLIC_API_BASE_URL:=https://example.invalid/api}"; : "${URL_BASE:=https://example.invalid}"
+          fi
+          h() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
+          {
+            echo "api=$NEXT_PUBLIC_API_BASE_URL";   echo "url=$URL_BASE"
+            echo "stripe=$STRIPE_PUBLISHABLE_KEY";  echo "phone=$NEXT_PUBLIC_SUPPORT_PHONE"; echo "email=$NEXT_PUBLIC_SUPPORT_EMAIL"
+            echo "h_api=$(h "$NEXT_PUBLIC_API_BASE_URL")"; echo "h_url=$(h "$URL_BASE")"
+            echo "h_stripe=$(h "$STRIPE_PUBLISHABLE_KEY")"; echo "h_phone=$(h "$NEXT_PUBLIC_SUPPORT_PHONE")"; echo "h_email=$(h "$NEXT_PUBLIC_SUPPORT_EMAIL")"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to Docker Hub
+        if: ${{ env.PUSH == 'true' }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build the production image (and push it when this is a release)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./frontend-marketplace
+          platforms: ${{ env.PLATFORM }}
+          push: ${{ env.PUSH == 'true' }}
+          provenance: false
+          tags: ${{ env.REGISTRY_NS }}/landar-frontend-marketplace:${{ env.RELEASE_SHA }}
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ steps.cfg.outputs.api }}
+            URL_BASE=${{ steps.cfg.outputs.url }}
+            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ steps.cfg.outputs.stripe }}
+            NEXT_PUBLIC_SUPPORT_PHONE=${{ steps.cfg.outputs.phone }}
+            NEXT_PUBLIC_SUPPORT_EMAIL=${{ steps.cfg.outputs.email }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+            landars.cfg.api_base_url=${{ steps.cfg.outputs.h_api }}
+            landars.cfg.url_base=${{ steps.cfg.outputs.h_url }}
+            landars.cfg.stripe_publishable_key=${{ steps.cfg.outputs.h_stripe }}
+            landars.cfg.support_phone=${{ steps.cfg.outputs.h_phone }}
+            landars.cfg.support_email=${{ steps.cfg.outputs.h_email }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  # ------------------------------------------------------------------------------------------------ nginx
+  nginx:
+    name: nginx (config test, push)
+    runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./nginx
+          platforms: ${{ env.PLATFORM }}
+          load: true
+          provenance: false
+          tags: landars-ci/nginx:test
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,scope=nginx,mode=max
+
+      - name: nginx -t with throwaway certificates and a mounted upstream file (exactly how production runs it)
+        run: |
+          set -euo pipefail
+          d="$(mktemp -d)"; mkdir "$d/certs" "$d/active"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=landarsfood.com" \
+            -keyout "$d/certs/landarsfood.com.key.pem" -out "$d/certs/landarsfood.com.pem" 2>/dev/null
+          cp "$d/certs/landarsfood.com.pem" "$d/certs/cloudflare.crt"
+          printf 'set $backend_host backend-blue:8000;\nset $frontend_host frontend-blue:3000;\nset $release_id abcdef0;\n' > "$d/active/upstream.conf"
+          docker run --rm -v "$d/certs:/etc/ssl/landarsfood:ro" -v "$d/active:/etc/nginx/active:ro" landars-ci/nginx:test nginx -t
+          # and with the default baked into the image (development / plain compose)
+          docker run --rm -v "$d/certs:/etc/ssl/landarsfood:ro" landars-ci/nginx:test nginx -t
+
+      - name: Log in to Docker Hub
+        if: ${{ env.PUSH == 'true' }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push (tag = commit SHA)
+        if: ${{ env.PUSH == 'true' }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./nginx
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY_NS }}/landar-nginx:${{ env.RELEASE_SHA }}
+          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+          cache-from: type=gha,scope=nginx

@@ -1,0 +1,221 @@
+# One "slot" of the application tier (blue or green). NOT used directly: deploy.sh renders it with
+#   sed 's/__SLOT__/blue/g'   (or green)
+# and runs it as its own compose project (landars-blue / landars-green).
+#
+# What lives here: gunicorn (backend), Next.js (frontend), the two Celery workers and Celery beat -
+# everything that is replaced on a release. What does NOT live here, on purpose: postgres, redis and every
+# volume. They belong to the long-running infrastructure project and are only *referenced* below:
+#   - volumes/networks are `external: true`, so compose never creates, recreates or deletes them (a missing
+#     volume is an error instead of a silently created empty one);
+#   - there is no `depends_on`, so nothing here can start, stop or recreate postgres/redis.
+#
+# All ${...} values are provided by deploy.sh (exported) or by the server's .env (--env-file).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-env: &backend-env
+  PYTHONUNBUFFERED: "1"
+  # backend-__SLOT__ is the name the frontend and nginx use for this slot; it must pass Django's host check.
+  ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,frontend-marketplace,nginx},backend-__SLOT__"
+  POSTGRES_DB: "${POSTGRES_DB}"
+  POSTGRES_USER: "${POSTGRES_USER}"
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "${POSTGRES_PORT}"
+  CELERY_BROKER_URL: "redis://:${REDIS_PASSWORD}@redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://:${REDIS_PASSWORD}@redis:6379/0"
+  DJANGO_CACHE_REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379/1"
+
+x-celery-env: &celery-env
+  <<: *backend-env
+  CELERY_BROKER_SOCKET_CONNECT_TIMEOUT: "5"
+  CELERY_BROKER_SOCKET_TIMEOUT: "30"
+
+x-backend-volumes: &backend-volumes
+  - static_volume:/backend/static
+  - ${DB_DIR:?}:/backend/db
+  - development_files:/backend/media
+
+x-labels: &labels
+  landars.managed: "true"
+  landars.slot: "__SLOT__"
+  landars.release: "${RELEASE_SHA:?}"
+
+services:
+  backend-__SLOT__:
+    image: ${BACKEND_IMAGE:?}:${RELEASE_TAG:?}
+    container_name: landars-backend-__SLOT__
+    mem_limit: 1g
+    mem_reservation: 512m
+    env_file:
+      - ${ENV_FILE:?}
+    environment: *backend-env
+    volumes: *backend-volumes
+    expose:
+      - "8000"
+    healthcheck:
+      # Host header = the slot's own name, which deploy.sh adds to ALLOWED_HOSTS above.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health/', headers={'Host': 'backend-__SLOT__:8000'}), timeout=8)"
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    stop_grace_period: 40s
+    logging: *logging
+    labels:
+      <<: *labels
+      landars.role: web
+
+  frontend-__SLOT__:
+    image: ${FRONTEND_IMAGE:?}:${RELEASE_TAG:?}
+    container_name: landars-frontend-__SLOT__
+    mem_limit: 384m
+    mem_reservation: 192m
+    expose:
+      - "3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL}"
+      # Server-side (SSR/metadata) calls go to THIS slot's backend, never to a shared "backend" name.
+      METADATA_API_BASE_URL: "http://backend-__SLOT__:8000"
+      # Stable Server Action key (keeps old browser tabs working across releases).
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: "${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}"
+      HOSTNAME: "0.0.0.0"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 15s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *logging
+    labels:
+      <<: *labels
+      landars.role: web
+
+  # Both workers consume the "email" queue on purpose (see docker-compose.yml): auth mail must keep flowing
+  # even when only one of them is up.
+  celery-__SLOT__:
+    image: ${BACKEND_IMAGE:?}:${RELEASE_TAG:?}
+    container_name: landars-celery-__SLOT__
+    mem_limit: 768m
+    mem_reservation: 256m
+    # Background work yields CPU to the web tier when the host is busy (their start-up is the heaviest moment
+    # of a release). No effect when there is spare CPU.
+    cpu_shares: 256
+    working_dir: /backend
+    command:
+      - celery
+      - -A
+      - backend
+      - worker
+      - -l
+      - info
+      - -Q
+      - celery,email
+      - --concurrency
+      - "2"
+      - --prefetch-multiplier
+      - "1"
+      - --without-gossip
+      - --without-mingle
+      - --max-memory-per-child
+      - "250000"
+    env_file:
+      - ${ENV_FILE:?}
+    environment: *celery-env
+    volumes: *backend-volumes
+    restart: unless-stopped
+    # Warm shutdown: a running task is allowed to finish before the container is killed.
+    stop_grace_period: 90s
+    logging: *logging
+    labels:
+      <<: *labels
+      landars.role: worker
+
+  celery-email-__SLOT__:
+    image: ${BACKEND_IMAGE:?}:${RELEASE_TAG:?}
+    container_name: landars-celery-email-__SLOT__
+    mem_limit: 512m
+    mem_reservation: 256m
+    cpu_shares: 256
+    working_dir: /backend
+    command:
+      - celery
+      - -A
+      - backend
+      - worker
+      - -l
+      - info
+      - -Q
+      - email
+      - --concurrency
+      - "2"
+      - --prefetch-multiplier
+      - "1"
+      - -O
+      - fair
+      - --without-gossip
+      - --without-mingle
+      - --max-memory-per-child
+      - "200000"
+    env_file:
+      - ${ENV_FILE:?}
+    environment: *celery-env
+    volumes: *backend-volumes
+    restart: unless-stopped
+    stop_grace_period: 90s
+    logging: *logging
+    labels:
+      <<: *labels
+      landars.role: worker
+
+  # Exactly ONE beat may run at any time (two would double every scheduled job). deploy.sh stops the old
+  # slot's beat before it starts this one.
+  celery-beat-__SLOT__:
+    image: ${BACKEND_IMAGE:?}:${RELEASE_TAG:?}
+    container_name: landars-celery-beat-__SLOT__
+    mem_limit: 256m
+    mem_reservation: 64m
+    cpu_shares: 256
+    working_dir: /backend
+    command:
+      - celery
+      - -A
+      - backend
+      - beat
+      - -l
+      - info
+      - --schedule
+      - /tmp/celerybeat-schedule
+    env_file:
+      - ${ENV_FILE:?}
+    environment: *celery-env
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *logging
+    labels:
+      <<: *labels
+      landars.role: beat
+
+volumes:
+  static_volume:
+    external: true
+    name: ${STATIC_VOLUME:?}
+  development_files:
+    external: true
+    name: ${MEDIA_VOLUME:?}
+
+networks:
+  default:
+    external: true
+    name: ${INFRA_NETWORK:?}

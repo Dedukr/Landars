@@ -1,0 +1,205 @@
+name: Deploy
+
+# push to main  ->  CI (tests + build) -> images pushed under the commit SHA -> zero-downtime release.
+# Manual run    ->  same, or redeploy/roll back any previously built commit (input "sha").
+#
+# The release itself is deploy/deploy.sh on the server (blue/green, see docs/CICD_RUNBOOK.md). This workflow
+# only builds, ships the scripts, starts the release and streams its log.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit SHA to deploy. Empty = the tip of main (built now). An older SHA = ROLL BACK (its images must already exist)."
+        type: string
+        default: ""
+      bootstrap:
+        description: "FIRST release only: switch the old all-in-one compose stack to blue/green (one ~2s nginx blip)."
+        type: boolean
+        default: false
+      allow_breaking_migrations:
+        description: "Accept migrations that remove/rename columns or tables (old version may error for ~1 min). Quiet hour only."
+        type: boolean
+        default: false
+      skip_tests:
+        description: "EMERGENCY: build and deploy without running the test gate."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One release at a time, and a running release is never cancelled (a newer push waits; only the newest waits).
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  REGISTRY_NS: ${{ vars.DOCKERHUB_NAMESPACE || 'dedukr' }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.p.outputs.sha }}
+      build: ${{ steps.p.outputs.build }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - id: p
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Production deploys run from main only (this run is on $GITHUB_REF)."; exit 1
+          fi
+          if [ -n "$INPUT_SHA" ]; then
+            sha="$(git rev-parse --verify "${INPUT_SHA}^{commit}")" || { echo "::error::unknown commit $INPUT_SHA"; exit 1; }
+            build=false
+            echo "Redeploying/rolling back to already-built commit $sha"
+          else
+            sha="$GITHUB_SHA"; build=true
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub (to look for the images of the commit being redeployed)
+        if: ${{ steps.p.outputs.build == 'false' }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: The images of that commit must exist
+        if: ${{ steps.p.outputs.build == 'false' }}
+        run: |
+          set -euo pipefail
+          for img in landar-backend landar-frontend-marketplace landar-nginx; do
+            docker buildx imagetools inspect "$REGISTRY_NS/$img:${{ steps.p.outputs.sha }}" >/dev/null \
+              || { echo "::error::$REGISTRY_NS/$img:${{ steps.p.outputs.sha }} does not exist in the registry. Only commits that went through this pipeline can be redeployed."; exit 1; }
+          done
+
+  ci:
+    name: CI
+    needs: plan
+    if: ${{ needs.plan.outputs.build == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      push-images: true
+      release-sha: ${{ needs.plan.outputs.sha }}
+      skip-tests: ${{ inputs.skip_tests == true }}
+    secrets: inherit
+
+  deploy:
+    name: Release to production
+    needs: [plan, ci]
+    # Interlock: a push to main touches the server only once you have switched on automatic deploys
+    # (repository variable DEPLOY_ENABLED=true). A manual "Run workflow" always deploys.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    env:
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
+      BOOTSTRAP: ${{ inputs.bootstrap == true }}
+      ALLOW_BREAKING: ${{ inputs.allow_breaking_migrations == true }}
+      PROJECT_PATH: ${{ secrets.PROJECT_PATH }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          passphrase: ${{ secrets.SERVER_SSH_PASSPHRASE }}
+          known-hosts: ${{ secrets.SERVER_KNOWN_HOSTS }}
+
+      - name: Ship the deploy scripts to the server
+        run: |
+          set -euo pipefail
+          [ -n "$PROJECT_PATH" ] || { echo "::error::PROJECT_PATH secret is empty"; exit 1; }
+          q="$(printf '%q' "$PROJECT_PATH")"
+          tar -C deploy --exclude=./tests -czf - . | ssh prod "bash -c 'set -euo pipefail; P=$q; [ -d \"\$P\" ] || { echo \"PROJECT_PATH does not exist on the server\"; exit 1; }; rm -rf \"\$P/.cd.new\"; mkdir -p \"\$P/.cd.new\"; tar -xzf - -C \"\$P/.cd.new\"; chmod 755 \"\$P/.cd.new/deploy.sh\"; rm -rf \"\$P/.cd.old\"; if [ -d \"\$P/.cd\" ]; then mv \"\$P/.cd\" \"\$P/.cd.old\"; fi; mv \"\$P/.cd.new\" \"\$P/.cd\"'"
+          echo "deploy scripts installed"
+
+      - name: "Start the release (runs detached on the server: survives an SSH or runner failure)"
+        id: launch
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          INFRA_PROJECT: ${{ vars.INFRA_PROJECT }}
+          PG_VOLUME: ${{ vars.PG_VOLUME }}
+          INFRA_NETWORK: ${{ vars.INFRA_NETWORK }}
+          STATIC_VOLUME: ${{ vars.STATIC_VOLUME }}
+          MEDIA_VOLUME: ${{ vars.MEDIA_VOLUME }}
+        run: |
+          set -euo pipefail
+          q="$(printf '%q' "$PROJECT_PATH")"; u="$(printf '%q' "$DOCKERHUB_USERNAME")"; ns="$(printf '%q' "$REGISTRY_NS")"
+          flags=""
+          [ "$BOOTSTRAP" = true ] && flags="$flags --bootstrap"
+          [ "$ALLOW_BREAKING" = true ] && flags="$flags --allow-breaking-migrations"
+          # the registry token travels on stdin only (never in a command line or a file on the server)
+          # optional overrides for facts the preflight may reveal to be different on your server
+          extra=""
+          for v in INFRA_PROJECT PG_VOLUME INFRA_NETWORK STATIC_VOLUME MEDIA_VOLUME; do
+            val="${!v:-}"; [ -z "$val" ] || extra="$extra $v=$(printf '%q' "$val")"
+          done
+          out="$(printf '%s\n' "$DOCKERHUB_TOKEN" | ssh prod "env PROJECT_PATH=$q REGISTRY_NS=$ns DOCKERHUB_USERNAME=$u$extra bash $q/.cd/deploy.sh launch --sha $RELEASE_SHA $flags")"
+          echo "$out"
+          run_id="$(printf '%s\n' "$out" | sed -n 's/^RUN_ID=//p' | tail -1)"
+          [ -n "$run_id" ] || { echo "::error::the server did not start a release"; exit 1; }
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Follow the release
+        env:
+          RUN_ID: ${{ steps.launch.outputs.run_id }}
+        run: |
+          set -uo pipefail
+          q="$(printf '%q' "$PROJECT_PATH")"
+          rc=1
+          for attempt in 1 2 3 4 5 6 7 8; do
+            ssh prod "env PROJECT_PATH=$q bash $q/.cd/deploy.sh follow $RUN_ID"
+            rc=$?
+            # 255 = the SSH transport dropped; the release itself keeps running on the server: reconnect.
+            [ "$rc" -ne 255 ] && break
+            echo "::warning::SSH connection dropped (attempt $attempt) - the release keeps running on the server; reconnecting"
+            sleep 15
+          done
+          exit "$rc"
+
+      - name: Verify the live site from the outside
+        if: ${{ vars.SKIP_PUBLIC_CHECK != 'true' }}
+        run: |
+          set -euo pipefail
+          q="$(printf '%q' "$PROJECT_PATH")"
+          # parse KEY=VALUE lines from the server (never eval remote text)
+          while IFS='=' read -r k v; do
+            case "$k" in PUBLIC_HOST|RELEASE_SHORT|RELEASE_SHA|ACTIVE_SLOT) printf -v "$k" '%s' "$v" ;; esac
+          done < <(ssh prod "cat $q/.cd-state/last-deploy.env")
+          [ -n "${PUBLIC_HOST:-}" ] && [ -n "${RELEASE_SHORT:-}" ] || { echo "::error::could not read the release result from the server"; exit 1; }
+          url="https://$PUBLIC_HOST/"
+          echo "checking $url for release $RELEASE_SHORT"
+          for i in $(seq 1 12); do
+            hdr="$(curl -sS -o /dev/null -D - --max-time 20 "$url" 2>&1 | tr -d '\r' || true)"
+            code="$(printf '%s\n' "$hdr" | sed -n '1s/^HTTP[^ ]* \([0-9]*\).*/\1/p')"
+            rel="$(printf '%s\n' "$hdr" | awk 'tolower($1)=="x-release:"{print $2}')"
+            echo "  attempt $i: HTTP ${code:-?}, release ${rel:-none}"
+            if [ "$code" = 200 ] && [ "$rel" = "$RELEASE_SHORT" ]; then
+              { echo "### Released \`$RELEASE_SHORT\`"; echo; echo "- slot: **$ACTIVE_SLOT**"; echo "- commit: \`$RELEASE_SHA\`"; echo "- public check: HTTP 200, \`X-Release: $rel\`"; } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Public check failed::the server reports the release as live, but https://$PUBLIC_HOST/ did not answer 200 with X-Release: $RELEASE_SHORT (Cloudflare/DNS/cache?). The previous version has already been removed; check the site now."
+          exit 1

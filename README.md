@@ -441,149 +441,29 @@ aws s3 cp s3://your-bucket/backups/postgresql/backup_20240112_143022/ \
 
 ## 🚀 Deployment & CI/CD
 
-### Modern CI/CD Pipeline
-
-The platform features a comprehensive, modular CI/CD pipeline built with GitHub Actions, emphasizing security, reliability, and automatic rollback capabilities.
-
-#### Pipeline Architecture
+Every push to `main` is tested, built and released to production **without downtime** by GitHub Actions
+(`.github/workflows/`). The database and other data are never restarted, recreated or deleted by a release.
 
 ```
-.github/
-├── workflows/
-│   ├── ci.yml              # Continuous Integration (Pull Requests)
-│   ├── cd.yml              # Continuous Deployment (Main Branch)
-│   ├── security-scan.yml   # Security Scanning (Reusable)
-│   └── rollback.yml        # Manual Rollback
-└── actions/
-    ├── setup-backend/      # Backend environment setup
-    ├── setup-frontend/     # Frontend environment setup
-    └── docker-build-push/  # Docker build and push operations
+push to main ─► CI: backend tests · frontend lint/types/tests/build · nginx -t · deploy-script safety lint
+              ─► images pushed to Docker Hub tagged with the commit SHA
+              ─► deploy/deploy.sh on the server (blue/green):
+                   check server + data ► pg_dump ► start the new version next to the old one ►
+                   migrations (breaking ones are refused) ► smoke tests ► nginx reload ►
+                   swap Celery ► remove the old version        (any failure keeps/restores the old one)
 ```
 
-### CI Pipeline (Pull Requests)
+| | |
+|---|---|
+| `.github/workflows/ci.yml` | tests + build (pull requests and, via `deploy.yml`, every push to `main`) |
+| `.github/workflows/deploy.yml` | push to `main` → release; manual run → redeploy / **roll back to any built commit** |
+| `.github/workflows/server-preflight.yml` | read-only audit of the server (run before the first release) |
+| `.github/workflows/harden-postgres.yml` | closes Postgres to password guessing from the internet, zero downtime, self-reverting (see runbook §10) |
+| `deploy/` | the release machinery that runs on the server (`deploy.sh`, compose templates, migration guard) |
+| `deploy/tests/rehearsal.sh` | full rehearsal of bootstrap + releases + failures on a scratch stack (`deploy/tests/run-local.sh` on a Mac) |
 
-Automatically runs on all pull requests to ensure code quality:
-
-**Workflow Jobs:**
-
-1. **Code Quality** - Linting (ESLint, flake8, black) and TypeScript checks
-2. **Security Scan** - Dependency vulnerabilities, secret detection, container scanning
-3. **Backend Tests** - Django tests with PostgreSQL, 70% coverage threshold
-4. **Frontend Tests** - Jest tests with coverage, 70% coverage threshold
-5. **Build Test** - Verify Docker images build and start successfully
-
-**Key Features:**
-
-- ✅ Parallel execution for faster feedback
-- ✅ Comprehensive test coverage requirements
-- ✅ Security vulnerability blocking
-- ✅ Docker layer caching for speed
-
-### CD Pipeline (Main Branch)
-
-Automatic deployment to production with safety checks:
-
-**Workflow Jobs:**
-
-1. **Security Check** - Re-run security scans before deployment
-2. **Build & Push** - Build and push multi-platform Docker images
-3. **Pre-Deployment Backup** - Create database backup before deployment
-4. **Deploy** - Pull images, update containers, run migrations
-5. **Health Check** - Verify all services are healthy
-6. **Automatic Rollback** - Revert on failure (if health checks fail)
-7. **Cleanup** - Remove old Docker images
-
-**Key Features:**
-
-- ✅ Automatic rollback on deployment failure
-- ✅ Pre and post-deployment backups **with S3 upload**
-- ✅ Comprehensive health checks
-- ✅ Zero-downtime deployment
-- ✅ SHA-based image tagging for rollback capability
-- ✅ Off-site backup storage for disaster recovery
-
-### Security Features
-
-The CI/CD pipeline includes multiple security layers:
-
-**Dependency Scanning:**
-
-- `npm audit` for frontend dependencies
-- `safety` for Python dependencies
-- Fails on HIGH/CRITICAL vulnerabilities
-
-**Secret Detection:**
-
-- Gitleaks scans for leaked credentials
-- Prevents accidental secret commits
-
-**Container Scanning:**
-
-- Trivy scans Docker images
-- SARIF reports to GitHub Security tab
-
-**Code Security:**
-
-- Bandit for Python security issues
-- ESLint security rules for JavaScript
-
-### Manual Rollback
-
-Emergency rollback available via GitHub Actions:
-
-```bash
-# Via GitHub Actions UI:
-# 1. Go to Actions → Rollback workflow
-# 2. Click "Run workflow"
-# 3. Select options:
-#    - Target SHA (optional, defaults to previous)
-#    - Restore database (default: yes)
-#    - Backup name (optional, defaults to latest)
-```
-
-**Rollback Features:**
-
-- Safety backup before rollback
-- Code rollback to specific commit
-- Database restoration from backup
-- Health verification after rollback
-
-### Local Deployment Scripts
-
-For manual deployments or local testing:
-
-```bash
-# Deploy to production
-./management/deploy.sh
-
-# Run health checks
-./management/health_check.sh
-
-# Manual rollback
-./management/rollback.sh
-
-# Rollback to specific commit
-./management/rollback.sh --sha abc123def
-
-# Rollback without database restore
-./management/rollback.sh --no-db-restore
-```
-
-### Required GitHub Secrets
-
-Configure these secrets in your GitHub repository:
-
-```
-DOCKERHUB_USERNAME          # Docker Hub username
-DOCKERHUB_TOKEN            # Docker Hub access token
-SERVER_HOST                # Production server IP/hostname
-SERVER_USERNAME            # SSH username
-SERVER_SSH_KEY             # Private SSH key
-SERVER_SSH_PASSPHRASE      # SSH key passphrase (if any)
-SERVER_PORT                # SSH port (default: 22)
-PROJECT_PATH               # Absolute path to project on server
-CODECOV_TOKEN              # Codecov token (optional)
-```
+**Everything you need to set up and operate it is in [`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md).**
+`management/deploy.sh` and `management/rollback.sh` are retired (they ran `docker compose down` over the whole stack).
 
 ### Required Server Configuration
 
@@ -602,52 +482,6 @@ sudo apt update && sudo apt install awscli -y
 
 **Note:** Once configured, every backup (pre-deployment, post-deployment, manual) automatically uploads to S3.
 
-### Deployment Workflow
-
-**Automatic Deployment:**
-
-1. Create a pull request with your changes
-2. CI pipeline validates code quality and security
-3. Merge to main branch after approval
-4. CD pipeline automatically deploys to production
-5. Health checks verify deployment success
-6. Automatic rollback if any issues detected
-
-**Manual Deployment:**
-
-```bash
-# Connect to server
-ssh user@your-server
-
-# Navigate to project
-cd /path/to/project
-
-# Run deployment script
-./management/deploy.sh
-```
-
-### Monitoring Deployment
-
-**GitHub Actions:**
-
-- View deployment status in Actions tab
-- Check detailed logs for each step
-- Review security scan results
-
-**Server-side:**
-
-```bash
-# Check service status
-docker compose ps
-
-# View logs
-docker compose logs -f backend
-docker compose logs -f frontend-marketplace
-
-# Run health checks
-./management/health_check.sh
-```
-
 ### SSL Configuration
 
 ```bash
@@ -659,16 +493,6 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 # Or use Let's Encrypt (recommended)
 certbot certonly --standalone -d your-domain.com
 ```
-
-### Deployment Best Practices
-
-- ✅ Always test in a feature branch first
-- ✅ Ensure all tests pass before merging
-- ✅ Review security scan results
-- ✅ Monitor deployment logs
-- ✅ Verify health checks after deployment
-- ✅ Keep backup retention policy up to date
-- ✅ Document any manual steps required
 
 ## 🛠️ Development
 
