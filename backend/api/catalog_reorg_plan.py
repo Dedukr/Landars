@@ -70,6 +70,9 @@ SOLO_SHELVES: dict[int, str] = {
     103: "cold", 110: "cold", 112: "cold", 113: "cold", 277: "cold", 109: "cold",
     111: "sauces", 204: "sauces", 308: "sauces", 245: "sauces",
     58: "sausages", 223: "sausages", 168: "sausages", 246: "sausages",
+    # Added after the 2026-11-22 snapshot (found by the production dry run).
+    312: "desserts",  # Kutia – Traditional Ukrainian Christmas Dish
+    314: "sauces",    # Cod Liver & Cheese Spread
 }
 
 # A card normally sits on exactly one shelf. Only add a second shelf here when the dish
