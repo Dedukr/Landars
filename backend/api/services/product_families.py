@@ -212,6 +212,7 @@ def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dic
         by_family[member.family_id].append(
             {
                 "id": member.id,
+                "slug": member.slug,
                 "name": member.name,
                 "filling": member.filling,
                 "size": member.size,

@@ -16,9 +16,11 @@ import type {
   ProductOption,
   ProductStorage,
 } from "@/components/product/types";
+import { productHref } from "@/lib/productHref";
 
 export interface ShopProductDto {
   id: number;
+  slug?: string | null;
   name: string;
   description?: string | null;
   price: string;
@@ -144,7 +146,7 @@ function ShopProductCard({
       </div>
 
       <Link
-        href={`/product/${product.id}/`}
+        href={productHref(product)}
         prefetch={false}
         className="relative block shrink-0 aspect-square w-full outline-none bg-[var(--sidebar-bg)]"
         aria-label={`View ${product.name}`}
@@ -184,7 +186,7 @@ function ShopProductCard({
 
       <div className="flex flex-1 flex-col p-2.5 pt-2 sm:p-4 sm:pt-3">
         <Link
-          href={`/product/${product.id}/`}
+          href={productHref(product)}
           prefetch={false}
           className="outline-none rounded-md focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
@@ -244,7 +246,7 @@ function ShopProductCard({
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
             <Link
-              href={`/product/${product.id}/`}
+              href={productHref(product)}
               prefetch={false}
               className="hidden sm:inline text-sm font-medium underline-offset-4 hover:underline shrink-0"
               style={{ color: "var(--accent)" }}

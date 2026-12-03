@@ -5,6 +5,8 @@ import {
   prefetchSiblingDetails,
   productDetailUrl,
   productIdFromPath,
+  productIdForRef,
+  productRefFromPath,
   replaceProductUrl,
   seedProductDetail,
   peekProductDetail,
@@ -143,5 +145,32 @@ describe("seeding and prefetching", () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     prefetchSiblingDetails({ ...base, options: [] });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("productRefFromPath / productIdForRef", () => {
+  it("reads a slug or id from the address", () => {
+    expect(productRefFromPath("/product/beef-pelmeni/")).toBe("beef-pelmeni");
+    expect(productRefFromPath("/product/12")).toBe("12");
+    expect(productRefFromPath("/product/a/reviews/")).toBeNull();
+    expect(productRefFromPath("/shop/")).toBeNull();
+  });
+
+  it("finds the version a slug points at", () => {
+    const product = {
+      id: 1,
+      slug: "pelmeni-beef",
+      options: [{ id: 1, slug: "pelmeni-beef" }, { id: 2, slug: "pelmeni-lamb" }],
+    } as unknown as ProductDetail;
+    expect(productIdForRef("pelmeni-lamb", product)).toBe(2);
+    expect(productIdForRef("pelmeni-beef", product)).toBe(1);
+    expect(productIdForRef("nope", product)).toBeNull();
+    expect(productIdForRef("42", null)).toBe(42);
+    expect(productIdForRef("pelmeni-beef", null)).toBeNull();
+  });
+
+  it("rewrites the address to a slug", () => {
+    replaceProductUrl("pelmeni-lamb");
+    expect(window.location.pathname).toBe("/product/pelmeni-lamb/");
   });
 });

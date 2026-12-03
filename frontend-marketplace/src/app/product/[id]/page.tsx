@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ProductPageClient from "./ProductPageClient";
 import { fetchProductForServer } from "@/lib/serverProduct";
 
@@ -17,5 +17,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   // Unknown or switched-off product: answer 404 (search engines drop the URL) rather
   // than a 200 page that says "not found".
   if (missing) notFound();
+  // An old link (numeric id, or the address before a rename) goes to the current address.
+  if (product?.slug && product.slug !== id) permanentRedirect(`/product/${product.slug}/`);
   return <ProductPageClient key={id} routeId={id} initialProduct={product} />;
 }

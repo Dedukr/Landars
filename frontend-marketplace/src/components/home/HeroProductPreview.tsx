@@ -7,9 +7,11 @@ import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { useSeason } from "@/contexts/SeasonContext";
 import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
 import { fetchJsonCached } from "@/lib/jsonCache";
+import { productHref } from "@/lib/productHref";
 
 interface Product {
   id: number;
+  slug?: string | null;
   name: string;
   price: string;
   primary_image?: string | null;
@@ -102,7 +104,7 @@ export default function HeroProductPreview() {
         return (
           <Link
             key={product.id}
-            href={`/product/${product.id}`}
+            href={productHref(product)}
             className="group flex items-center gap-3 p-3 rounded-2xl border transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
             style={{
               background: "var(--card-bg)",

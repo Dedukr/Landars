@@ -35,8 +35,11 @@ import StorageBadge from "@/components/product/StorageBadge";
 import ProductOptionPicker from "@/components/product/ProductOptionPicker";
 import {
   prefetchSiblingDetails,
-  productIdFromPath,
+  fetchProductDetail,
+  productIdForRef,
+  productRefFromPath,
   replaceProductUrl,
+  seedProductDetail,
 } from "@/lib/productDetailClient";
 
 function normalizeDescription(raw: unknown): string | null {
@@ -79,7 +82,7 @@ function promoOffer(
 }
 
 interface ProductPageClientProps {
-  /** The id in the URL the page was rendered for. */
+  /** The slug (or an old numeric id) in the URL the page was rendered for. */
   routeId: string;
   /** The product as the server saw it (``null`` when it could not be loaded there). */
   initialProduct: ProductDetail | null;
@@ -99,31 +102,65 @@ export default function ProductPageClient({
   // filling / size / frozen / ready only rewrites the address (no Next navigation, no
   // server round trip) and swaps the parts of the page that belong to the version.
   const [productId, setProductId] = useState<number | null>(() => {
-    const fromPath = productIdFromPath(pathname);
-    const fromRoute = /^\d+$/.test(routeId) ? Number(routeId) : null;
-    return fromPath ?? fromRoute;
+    const ref = productRefFromPath(pathname) ?? routeId;
+    return productIdForRef(ref, initialProduct) ?? initialProduct?.id ?? null;
   });
+  // The server could not load the product for this slug: resolve the slug here.
+  const [resolving, setResolving] = useState(() => productId === null && !!routeId);
   useEffect(() => {
-    // Back / forward between addresses of this card.
-    const fromPath = productIdFromPath(pathname);
-    if (fromPath !== null) setProductId((current) => (current === fromPath ? current : fromPath));
-  }, [pathname]);
+    if (productId !== null) {
+      setResolving(false);
+      return;
+    }
+    const controller = new AbortController();
+    fetchProductDetail(productRefFromPath(pathname) ?? routeId, { signal: controller.signal })
+      .then((detail) => {
+        seedProductDetail(detail);
+        setProductId(detail.id);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setResolving(false);
+      });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
 
   const { product, status, pending, retry } = useProductDetail(productId, initialProduct);
+
+  useEffect(() => {
+    // Back / forward between addresses of this card.
+    const ref = productRefFromPath(pathname);
+    if (!ref) return;
+    const id = productIdForRef(ref, product);
+    if (id !== null) setProductId((current) => (current === id ? current : id));
+  }, [pathname, product]);
 
   const [signInPopupVariant, setSignInPopupVariant] =
     useState<SignInPopupVariant | null>(null);
   const [quantity, setQuantity] = useState(1);
+
+  // Opened through an address the product no longer has (client-side load): show the
+  // current one. Addresses of this card's other versions are left alone.
+  useEffect(() => {
+    const ref = productRefFromPath(pathname);
+    if (!ref || !product?.slug || pending) return;
+    if (productIdForRef(ref, product) === null) replaceProductUrl(product.slug);
+  }, [pathname, product, pending]);
 
   const selectedId = product?.id ?? null;
   useEffect(() => {
     setQuantity(1);
   }, [selectedId]);
 
-  const handleOptionSelect = useCallback((id: number) => {
-    setProductId(id);
-    replaceProductUrl(id);
-  }, []);
+  const handleOptionSelect = useCallback(
+    (id: number) => {
+      setProductId(id);
+      const option = product?.options?.find((o) => o.id === id);
+      replaceProductUrl(option?.slug || id);
+    },
+    [product]
+  );
 
   // Warm the other versions of this card so picking one is instant.
   useEffect(() => {
@@ -239,7 +276,7 @@ export default function ProductPageClient({
     if (newQuantity >= 1 && newQuantity <= 99) setQuantity(newQuantity);
   };
 
-  if (status === "loading") {
+  if (status === "loading" || (resolving && productId === null)) {
     return <ProductDetailSkeleton />;
   }
 

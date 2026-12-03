@@ -20,6 +20,7 @@ export type ProductStorage = "frozen" | "ready";
  */
 export interface ProductOption {
   id: number;
+  slug?: string | null;
   name: string;
   filling: string;
   size: string;
@@ -47,6 +48,8 @@ export interface ProductFamilyInfo {
 /** Product shape from GET /api/products/:id/ (aligned with shop listing where possible). */
 export interface ProductDetail {
   id: number;
+  /** Page address (/product/<slug>). */
+  slug?: string | null;
   name: string;
   description?: string | undefined;
   price: string;

@@ -3,6 +3,7 @@ import type { ProductAvailability } from "@/lib/holidayApi";
 /** Product shape returned from `/api/products/:id/` for wishlist display. */
 export interface WishlistProduct {
   id: number;
+  slug?: string | null;
   name: string;
   description?: string;
   price: string;

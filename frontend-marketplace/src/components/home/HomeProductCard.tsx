@@ -5,9 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Package } from "lucide-react";
 import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
+import { productHref } from "@/lib/productHref";
 
 interface HomeProduct {
   id: number;
+  slug?: string | null;
   name: string;
   description?: string | null;
   price: string;
@@ -51,7 +53,7 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
 
   return (
     <Link
-      href={`/product/${product.id}`}
+      href={productHref(product)}
       className={`season-frame group flex flex-col rounded-2xl border overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${className}`}
       style={{
         background: "var(--card-bg)",

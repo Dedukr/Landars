@@ -27,6 +27,12 @@ urlpatterns = [
     # Product endpoints
     path("products/", ProductList.as_view(), name="product-list"),
     path("products/<int:product_id>/", ProductDetail.as_view(), name="product-detail"),
+    # The storefront page address: /api/products/<slug>/ (numeric ids match the route above).
+    path(
+        "products/<slug:product_ref>/",
+        ProductDetail.as_view(),
+        name="product-detail-by-slug",
+    ),
     path(
         "products/<int:product_id>/reviews/",
         ProductReviewListCreate.as_view(),

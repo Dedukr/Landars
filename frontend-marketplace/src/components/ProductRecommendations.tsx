@@ -15,9 +15,11 @@ import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { Button } from "@/components/ui/Button";
 import { collectProductImageUrls } from "@/components/product/collectProductImageUrls";
 import type { ProductDetail } from "@/components/product/types";
+import { productHref } from "@/lib/productHref";
 
 interface Product {
   id: number;
+  slug?: string | null;
   name: string;
   description?: string;
   price: string;
@@ -249,7 +251,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
                 borderColor: "var(--sidebar-border)",
               }}
             >
-              <Link href={`/product/${product.id}/`} className="block shrink-0 outline-none">
+              <Link href={productHref(product)} className="block shrink-0 outline-none">
                 <div
                   className="relative aspect-square w-full bg-[var(--sidebar-bg)]"
                   style={{ borderBottom: "1px solid var(--sidebar-border)" }}

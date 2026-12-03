@@ -12,6 +12,7 @@ import { productAvailableForOccasion } from "@/lib/holidayApi";
 import { getPrimaryProductImageUrl } from "@/lib/productImageUrl";
 import { formatGbpPrice } from "@/lib/formatPrice";
 import type { WishlistProduct } from "@/lib/wishlistTypes";
+import { productHref } from "@/lib/productHref";
 
 interface WishlistItemCardProps {
   product: WishlistProduct;
@@ -127,7 +128,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
     >
       <div className="relative shrink-0 aspect-square w-full bg-[var(--sidebar-bg)]">
         <Link
-          href={`/product/${product.id}/`}
+          href={productHref(product)}
           className="absolute inset-0 z-0 block outline-none bg-[var(--sidebar-bg)]"
           aria-label={`View ${displayName}`}
         >
@@ -186,7 +187,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
 
       <div className="flex flex-1 flex-col p-4 pt-3 gap-3">
         <Link
-          href={`/product/${product.id}/`}
+          href={productHref(product)}
           prefetch={false}
           className="outline-none rounded-md min-w-0"
         >
@@ -252,7 +253,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
                   : "Add to basket"}
             </Button>
             <Link
-              href={`/product/${product.id}/`}
+              href={productHref(product)}
               prefetch={false}
               className="text-center text-sm font-semibold underline-offset-4 hover:underline py-1 min-h-[44px] inline-flex items-center justify-center rounded-md transition-colors hover:opacity-90"
               style={{ color: "var(--accent)" }}

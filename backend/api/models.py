@@ -10,6 +10,7 @@ from django.core.validators import (
     MinValueValidator,
 )
 from django.db import models
+from django.utils.text import slugify
 from django.utils import timezone
 
 from backend.file_storage import ImageReferenceField
@@ -272,6 +273,17 @@ class Product(models.Model):
         CHRISTMAS_NEW_YEAR = "christmas_new_year", "Christmas and New Year orders only"
 
     name = models.CharField(max_length=255)
+    slug = models.SlugField(
+        max_length=255,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=(
+            "Page address (/product/<slug>). Built from the name, filling, size and "
+            "storage and updated when they change; old addresses keep redirecting."
+        ),
+    )
     description = models.TextField(blank=True, null=True)
     active = models.BooleanField(
         default=True,
@@ -425,6 +437,44 @@ class Product(models.Model):
                 "storage type. Change one of them."
             )
 
+    def build_slug(self) -> str:
+        """A unique, never purely numeric address built from the product's identity."""
+        parts = [self.name, self.filling, self.size]
+        if self.storage == self.Storage.FROZEN:
+            parts.append("frozen")
+        base = slugify(" ".join(p for p in parts if p))[:240].strip("-") or "product"
+        if base.isdigit():
+            # ``/product/123`` must keep meaning "the product with id 123".
+            base = f"product-{base}"
+        candidate, n = base, 2
+        others = Product.objects.exclude(pk=self.pk) if self.pk else Product.objects.all()
+        while others.filter(slug=candidate).exists():
+            candidate = f"{base}-{n}"
+            n += 1
+        return candidate
+
+    def save(self, *args, **kwargs):
+        """Keep the slug in step with name / filling / size / storage.
+
+        When it changes, the old address goes to ``ProductSlugHistory`` so existing
+        links keep opening the product (the page then redirects to the new address).
+        """
+        old_slug = self.slug
+        new_slug = self.build_slug()
+        if new_slug != old_slug:
+            self.slug = new_slug
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "slug"}
+        super().save(*args, **kwargs)
+        if new_slug != old_slug:
+            # An address in use again (renamed back, or taken over) is no redirect any more.
+            ProductSlugHistory.objects.filter(slug=new_slug).delete()
+            if old_slug:
+                ProductSlugHistory.objects.update_or_create(
+                    slug=old_slug, defaults={"product": self}
+                )
+
     def has_options(self) -> bool:
         """True when this product shares its card with at least one other product."""
         if not self.family_id:
@@ -504,6 +554,23 @@ class Product(models.Model):
     #         return stock.quantity
     #     except Stock.DoesNotExist:
     #         return 0
+
+
+class ProductSlugHistory(models.Model):
+    """An address a product used to have; it still opens the product (via a redirect)."""
+
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="old_slugs"
+    )
+    slug = models.SlugField(max_length=255, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Old product address"
+        verbose_name_plural = "Old product addresses"
+
+    def __str__(self):
+        return f"{self.slug} -> #{self.product_id}"
 
 
 class ProductReview(models.Model):
