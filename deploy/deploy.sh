@@ -800,10 +800,9 @@ publish_next_static() {
 revert_to_old() {
   warn "reverting to the previous version"
   local ids
-  # old workers back first (they were only stopped), so mail/tasks keep flowing
-  ids="$(old_workers | tr '\n' ' ')"
-  # shellcheck disable=SC2086
-  [[ -z "$ids" ]] || docker start $ids >/dev/null 2>&1 || true
+  # Order matters: traffic back first, then the abandoned slot goes (its beat and workers included), and only then
+  # the old workers start again. Starting them earlier would run TWO Celery beats for a moment (scheduled jobs
+  # twice) and compete for CPU exactly when customers return to the old version. Tasks wait in Redis meanwhile.
   if [[ "$MODE" == bootstrap ]]; then
     restore_legacy_nginx
   else
@@ -816,6 +815,9 @@ revert_to_old() {
     sleep "$DRAIN_SECONDS"
   fi
   remove_new_slot
+  ids="$(old_workers | tr '\n' ' ')"
+  # shellcheck disable=SC2086
+  [[ -z "$ids" ]] || docker start $ids >/dev/null 2>&1 || true
   if [[ "$MODE" == steady ]]; then
     VERIFY_HOST="${VERIFY_HOST:-localhost}"
     verify_via_nginx "$(short_sha "$(state_get RELEASE_SHA)")" && ok "old version is serving again" || warn "COULD NOT CONFIRM the old version is serving - check the site NOW"

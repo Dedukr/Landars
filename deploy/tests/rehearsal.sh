@@ -265,6 +265,8 @@ load_report() { # <label> -> sets LOAD_TOTAL LOAD_BAD
     awk '$3 != 200' <<<"$win" | head -8 | while read -r ts p code t rc; do
       printf '      not-200: %s %s code=%s after %ss (curl exit %s)\n' "$(date -d "@$ts" +%H:%M:%S 2>/dev/null || echo "$ts")" "$p" "$code" "$t" "$rc"
     done
+    # what nginx itself logged in that window (upstream refused / timed out / name not resolved ...)
+    docker logs --since "$LOAD_FROM_TS" rh-nginx 2>&1 | grep -E '\[(error|crit|alert|emerg)\]' | tail -6 | sed 's/^/      nginx: /' || true
   fi
 }
 live_release() { curl -sk -o /dev/null -D - --connect-to "localhost:$SP:$VERIFY_ADDR:$SP" "https://localhost:$SP/health/" | tr -d '\r' | awk 'tolower($1)=="x-release:"{print $2}'; }
@@ -331,8 +333,9 @@ sc_bootstrap() {
   check "postgres/redis untouched (same container, never restarted, volume intact, 1000 rows)" db_intact
   check "the new migration was applied" test "$(psql_rh "select count(*) from information_schema.tables where table_name='rh_new_table'")" = 1
   check "a verified pre-deploy dump exists" test "$(find "$PROJECT/.cd-state/backups" -name '*.dump' | grep -c .)" -ge 1
+  # (suffix match: Docker Desktop reports the host path with its own prefix, e.g. /host_mnt/private/var/...)
   check "nginx reads its config from the host directory (config changes need no restart)" \
-        test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/nginx"}}{{.Source}}{{end}}{{end}}' rh-nginx)" = "$PROJECT/.cd-state/edge/etc"
+        grep -q '/\.cd-state/edge/etc$' <<<"$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/nginx"}}{{.Source}}{{end}}{{end}}' rh-nginx)"
   check "this release's Next.js assets are served by nginx from the shared directory" \
         test "$(asset_code "$V2")" = 200 -a -f "$PROJECT/.cd-state/next-static/rh/$V2.js"
   check "a stray 'docker compose up' in the project dir would only manage postgres+redis" \
@@ -539,7 +542,7 @@ sc_dbharden() {
   check "AFTER: the same stranger is rejected before any password is asked" grep -q 'pg_hba.conf rejects connection' <<<"$out"
 
   out="$(harden 2>&1)" || true
-  check "apply is idempotent" grep -q 'already hardened' <<<"$out"
+  check "apply again is safe: it only reloads and re-verifies" grep -q 'hardened rules are loaded and the application logs in' <<<"$out"
   ACTION=status; rc=0; harden >/dev/null 2>&1 || rc=$?
   check "status reports a safe state" test "$rc" = 0
 
