@@ -1,10 +1,14 @@
 # The edge: nginx. Rendered/run by deploy.sh as compose project "landars-edge".
 #
 # nginx is the only thing bound to ports 80/443, so it can never exist twice. It is NOT replaced on a normal
-# release: a release changes which application slot it forwards to by rewriting the mounted
-# /etc/nginx/active/upstream.conf and running `nginx -s reload` (no restart, no dropped connection).
-# It is recreated only when the nginx image itself changed (a few seconds), or once when switching away from
-# the old single-compose layout.
+# release. Everything a release changes reaches it through host directories + `nginx -s reload` (no restart,
+# no dropped connection):
+#   - /etc/nginx               the whole nginx configuration, copied out of the release's nginx image
+#   - /etc/nginx/active        which application slot receives traffic (upstream.conf)
+#   - /srv/next/_next/static   Next.js assets of recent releases (old browser tabs keep working)
+# The container is recreated only when the nginx binary or this file changes (deploy.sh needs
+# --allow-nginx-restart for that: a few seconds of blip), or once when switching away from the old
+# single-compose layout.
 
 services:
   nginx:
@@ -18,8 +22,14 @@ services:
     volumes:
       - static_volume:/backend/static:ro
       - ${CERTS_DIR:?}:/etc/ssl/landarsfood:ro
-      # Directory (not a single file): deploy.sh replaces upstream.conf by atomic rename.
+      # Directories (not single files): deploy.sh replaces their content and then reloads nginx. Read-only for
+      # nginx itself: only a release changes its configuration.
+      - ${EDGE_CONF_DIR:?}:/etc/nginx:ro
       - ${ACTIVE_DIR:?}:/etc/nginx/active:ro
+      - ${NEXT_STATIC_DIR:?}:/srv/next/_next/static:ro
+    # the image's entrypoint generates a throwaway localhost certificate at every start: keep it out of the host dir
+    tmpfs:
+      - /etc/nginx/localhost-tls
     healthcheck:
       test: ["CMD", "wget", "-q", "--tries=1", "-O", "/dev/null", "--header=Host:localhost", "http://127.0.0.1/nginx-health"]
       interval: 15s
@@ -37,6 +47,8 @@ services:
       landars.managed: "true"
       landars.role: edge
       landars.release: "${RELEASE_SHA:?}"
+      # fingerprint of this file: a different one means the container must be recreated to match it
+      landars.edge_spec: "${EDGE_SPEC:?}"
 
 volumes:
   static_volume:

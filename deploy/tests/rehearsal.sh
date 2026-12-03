@@ -7,8 +7,12 @@
 #   1. bootstrap   old layout -> blue/green          (the only release with a few seconds of nginx blip)
 #   2. release     blue -> green with a NEW migration  (must show ZERO failed requests, data intact)
 #   3. release     green -> blue
-#   4. failures    broken frontend / breaking migration / fault after the switch / concurrent release
-#                  -> each must leave the previous version serving, again with ZERO failed requests
+#   4. failures    broken frontend / breaking migration / NOT NULL column / fault after the switch / concurrent
+#                  release -> each must leave the previous version serving, again with ZERO failed requests
+#      along the way: an nginx CONFIG change goes live by reload (no restart, zero failures) and is rolled back
+#      with a failed release; old browser tabs still get their JS chunks; the old version's static manifest
+#      entries survive; the Celery beat schedule survives the worker swap
+#   5. edge        a change that needs nginx recreated is refused unless explicitly allowed
 #   5. data        postgres+redis never restarted, volumes untouched, sentinel rows intact
 #
 # Inputs (environment):
@@ -38,7 +42,8 @@ V2=2222222222222222222222222222222222222222   # new migration
 V3=3333333333333333333333333333333333333333   # new migration
 VBADFE=4444444444444444444444444444444444444444
 VBREAK=5555555555555555555555555555555555555555
-V6=6666666666666666666666666666666666666666
+V6=6666666666666666666666666666666666666666      # also carries an nginx CONFIG change (extra server on :8099)
+VNOTNULL=7777777777777777777777777777777777777777 # adds a NOT NULL column without db_default
 LOADLOG="$RH/load.log"
 PASS=0; FAIL=0
 
@@ -119,7 +124,7 @@ cfg_hash() { printf '%s' "$(grep -E "^$1=" "$PROJECT/.env" | head -1 | cut -d= -
 
 # build_backend <sha> <migration-file-name|-> <migration-body|->  (cumulative: derived from the previous tag)
 build_backend() {
-  local sha=$1 base=$2 mig_name=${3:--} mig_body=${4:--} df
+  local sha=$1 base=$2 mig_name=${3:--} mig_body=${4:--} extra=${5:-} df
   df="FROM $base
 LABEL org.opencontainers.image.revision=$sha"
   if [[ "$mig_name" != - ]]; then
@@ -127,6 +132,8 @@ LABEL org.opencontainers.image.revision=$sha"
     df="$df
 RUN echo '$b64' | base64 -d > /backend/notifications/migrations/$mig_name.py"
   fi
+  [[ -z "$extra" ]] || df="$df
+$extra"
   printf '%s\n' "$df" | docker build -q -t "rh-scratch/backend:$sha" - >/dev/null
 }
 
@@ -139,12 +146,20 @@ LABEL org.opencontainers.image.revision=$sha \\
       landars.cfg.stripe_publishable_key=$(cfg_hash STRIPE_PUBLISHABLE_KEY) \\
       landars.cfg.support_phone=$(cfg_hash NEXT_PUBLIC_SUPPORT_PHONE) \\
       landars.cfg.support_email=$(cfg_hash NEXT_PUBLIC_SUPPORT_EMAIL)"
+  df="$df
+RUN mkdir -p /app/.next/static/rh && echo '/* chunk of $sha */' > /app/.next/static/rh/$sha.js"
   [[ -z "$broken" ]] || df="$df
 CMD [\"sh\",\"-c\",\"echo frontend crashed on purpose; exit 1\"]"
   printf '%s\n' "$df" | docker build -q -t "rh-scratch/frontend:$sha" - >/dev/null
 }
 
 build_nginx() { docker build -q --label "org.opencontainers.image.revision=$1" -t "rh-scratch/nginx:$1" "$NGINX_CTX" >/dev/null; }
+# same nginx binary, one extra config file: a server on :8099 answering "v2" (checked from inside the container)
+build_nginx_conf_change() {
+  local b64; b64="$(printf 'server { listen 8099; location / { return 200 "v2"; } }\n' | base64 | tr -d '\n')"
+  printf 'FROM rh-scratch/nginx:%s\nRUN echo %s | base64 -d > /etc/nginx/conf.d/rh-version.conf\nLABEL org.opencontainers.image.revision=%s\n' "$1" "$b64" "$1" \
+    | docker build -q -t "rh-scratch/nginx:$1" - >/dev/null
+}
 
 build_versions() {
   say "building rehearsal images (versions derived from the current backend/frontend/nginx)"
@@ -161,16 +176,24 @@ class Migration(migrations.Migration):
 class Migration(migrations.Migration):
     dependencies = [("notifications", "9002_rh_add_table2")]
     operations = [migrations.RunSQL("DROP TABLE IF EXISTS rh_new_table2", reverse_sql=migrations.RunSQL.noop)]'
+  local m7='from django.db import migrations, models
+class Migration(migrations.Migration):
+    dependencies = [("notifications", "9002_rh_add_table2")]
+    operations = [migrations.AddField(model_name="notificationlog", name="rh_flag", field=models.BooleanField(default=False))]'
   build_backend "$V1" rh-scratch/backend:base
-  build_backend "$V2" "rh-scratch/backend:$V1" 9001_rh_add_table "$m2"
-  build_backend "$V3" "rh-scratch/backend:$V2" 9002_rh_add_table2 "$m3"
+  # V2 ships a static file that V3 no longer has: the live V2 must keep resolving it while V3 is rolled out
+  build_backend "$V2" "rh-scratch/backend:$V1" 9001_rh_add_table "$m2" \
+    "RUN mkdir -p /backend/api/static/rh && echo only-in-v2 > /backend/api/static/rh/only-v2.txt"
+  build_backend "$V3" "rh-scratch/backend:$V2" 9002_rh_add_table2 "$m3" "RUN rm -f /backend/api/static/rh/only-v2.txt"
   build_backend "$VBADFE" "rh-scratch/backend:$V3"
   build_backend "$VBREAK" "rh-scratch/backend:$V3" 9003_rh_breaking "$m5"
   build_backend "$V6" "rh-scratch/backend:$V3"
+  build_backend "$VNOTNULL" "rh-scratch/backend:$V3" 9004_rh_not_null "$m7"
   local v
-  for v in "$V1" "$V2" "$V3" "$V6" "$VBREAK"; do build_frontend "$v"; done
+  for v in "$V1" "$V2" "$V3" "$V6" "$VBREAK" "$VNOTNULL"; do build_frontend "$v"; done
   build_frontend "$VBADFE" broken
-  for v in "$V1" "$V2" "$V3" "$VBADFE" "$VBREAK" "$V6"; do build_nginx "$v"; done
+  for v in "$V1" "$V2" "$V3" "$VBADFE" "$VBREAK" "$VNOTNULL"; do build_nginx "$v"; done
+  build_nginx "$V6"; build_nginx_conf_change "$V6"
 }
 
 # ---------------------------------------------------------------------------------- helpers
@@ -179,6 +202,11 @@ psql_rh() { docker exec rh-postgres-1 sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psq
 
 legacy_up() {
   say "starting the OLD single-compose production layout (project rh)"
+  # Docker Desktop races when several containers copy the image's /backend/media into the SAME fresh volume at
+  # once ("mkdir ... file exists"). Populate it once up front, labelled as compose's own volume.
+  docker volume create --label com.docker.compose.project=rh --label com.docker.compose.volume=development_files \
+    rh_development_files >/dev/null
+  docker run --rm -v rh_development_files:/backend/media --entrypoint true "rh-scratch/backend:$V1"
   "${LEGACY[@]}" up -d --wait --wait-timeout 300 2>&1 | tail -3
   "${LEGACY[@]}" exec -T backend python manage.py migrate --noinput >/dev/null
   psql_rh "create table rh_sentinel(id int primary key, note text); insert into rh_sentinel select g, md5(g::text) from generate_series(1,1000) g" >/dev/null
@@ -196,7 +224,7 @@ install_scripts() { rm -rf "$PROJECT/.cd"; mkdir -p "$PROJECT/.cd"; cp -R "$REPO
 server_env() { # the environment the real server would have (defaults) + rehearsal knobs
   env PROJECT_PATH="$PROJECT" INFRA_PROJECT=rh PG_VOLUME=rh_postgres_data NGINX_CONTAINER=rh-nginx \
       BACKEND_IMAGE=rh-scratch/backend FRONTEND_IMAGE=rh-scratch/frontend NGINX_IMAGE=rh-scratch/nginx \
-      VERIFY_ADDR="$VERIFY_ADDR" SKIP_PULL=1 DRAIN_SECONDS=4 MIN_FREE_GB=1 KEEP_IMAGES=1000 \
+      VERIFY_ADDR="$VERIFY_ADDR" SKIP_PULL=1 DRAIN_SECONDS=4 MIN_FREE_GB=1 KEEP_IMAGES=1000 BEAT_VOLUME=rh_celerybeat \
       ${RH_EXPLICIT_PATHS:+CERTS_DIR="$PROJECT/nginx/certs" DB_DIR="$PROJECT/backend/db"} "$@"
 }
 
@@ -241,6 +269,11 @@ load_report() { # <label> -> sets LOAD_TOTAL LOAD_BAD
 }
 live_release() { curl -sk -o /dev/null -D - --connect-to "localhost:$SP:$VERIFY_ADDR:$SP" "https://localhost:$SP/health/" | tr -d '\r' | awk 'tolower($1)=="x-release:"{print $2}'; }
 state_of() { sed -n "s/^$1=//p" "$PROJECT/.cd-state/state.env" 2>/dev/null; }
+asset_code() { curl -sk -o /dev/null -w '%{http_code}' --connect-to "localhost:$SP:$VERIFY_ADDR:$SP" "https://localhost:$SP/_next/static/rh/$1.js"; }
+conf_v2() { docker exec rh-nginx wget -qO- --tries=1 --timeout=3 http://127.0.0.1:8099/ 2>/dev/null || true; }
+nginx_started() { docker inspect -f '{{.State.StartedAt}}' rh-nginx; }
+manifest_has() { docker run --rm -v rh_static_volume:/s --entrypoint python "rh-scratch/backend:$V3" -c "import json,sys; sys.exit(0 if '$1' in json.load(open('/s/staticfiles.json'))['paths'] else 1)"; }
+beat_schedule_kept() { [[ -n "$(docker run --rm -v rh_celerybeat:/b --entrypoint ls "rh-scratch/backend:$V3" /b 2>/dev/null)" ]]; }
 count_containers() { docker ps -a --format '{{.Names}}' | grep -c "$1" || true; }
 db_intact() {
   [[ "$(psql_rh 'select count(*) from rh_sentinel')" == "$SENT_BEFORE" ]] \
@@ -298,6 +331,10 @@ sc_bootstrap() {
   check "postgres/redis untouched (same container, never restarted, volume intact, 1000 rows)" db_intact
   check "the new migration was applied" test "$(psql_rh "select count(*) from information_schema.tables where table_name='rh_new_table'")" = 1
   check "a verified pre-deploy dump exists" test "$(find "$PROJECT/.cd-state/backups" -name '*.dump' | grep -c .)" -ge 1
+  check "nginx reads its config from the host directory (config changes need no restart)" \
+        test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/nginx"}}{{.Source}}{{end}}{{end}}' rh-nginx)" = "$PROJECT/.cd-state/edge/etc"
+  check "this release's Next.js assets are served by nginx from the shared directory" \
+        test "$(asset_code "$V2")" = 200 -a -f "$PROJECT/.cd-state/next-static/rh/$V2.js"
   check "a stray 'docker compose up' in the project dir would only manage postgres+redis" \
         test "$(cd "$PROJECT" && docker compose -p rh config --services | sort | tr '\n' ' ')" = "postgres redis "
   # bootstrap is allowed a short nginx blip; report it
@@ -317,6 +354,11 @@ sc_steady() {
   check "nginx container was never restarted by a steady release" test "$(docker inspect -f '{{.State.StartedAt}}' rh-nginx)" = "$NGINX_STARTED"
   check "data and infrastructure untouched" db_intact
   check "migration 9002 applied" test "$(psql_rh "select count(*) from information_schema.tables where table_name='rh_new_table2'")" = 1
+  check "a browser tab still on ${V2:0:7} gets its lazily-loaded JS chunk (the new frontend does not have it)" \
+        test "$(asset_code "$V2")" = 200 -a "$(docker exec landars-frontend-green sh -c "test -e /app/.next/static/rh/$V2.js && echo has || echo lacks")" = lacks
+  check "static manifest keeps names only the previous release used (its restarted workers can still render)" manifest_has rh/only-v2.txt
+  check "the new release's static names are in the manifest too" manifest_has admin/css/base.css
+  check "Celery beat schedule is on the shared volume (a daily job due during the swap is not skipped)" beat_schedule_kept
 
   say "SCENARIO steady release: green -> blue (release $V6, no migration)"
   load_mark; rc=0; release "$V6" || rc=$?
@@ -324,6 +366,8 @@ sc_steady() {
   check "release succeeded" test "$rc" = 0
   check "ZERO failed requests" test "$LOAD_BAD" = 0
   check "customers now get release ${V6:0:7}, slot blue" test "$(live_release)" = "${V6:0:7}" -a "$(state_of ACTIVE_SLOT)" = blue
+  check "the new nginx CONFIG is live (extra server answers v2)" test "$(conf_v2)" = v2
+  check "...and nginx was reloaded, never restarted" test "$(nginx_started)" = "$NGINX_STARTED"
   check "data and infrastructure untouched" db_intact
 }
 
@@ -348,6 +392,15 @@ sc_failures() {
   check "migration 9003 was NOT applied" test "$(psql_rh "select count(*) from django_migrations where name='9003_rh_breaking'")" = 0
   check "ZERO failed requests, still on the previous release" test "$LOAD_BAD" = 0 -a "$(live_release)" = "${was_rel:0:7}"
 
+  say "SCENARIO failure: a NOT NULL column without db_default is blocked (old version's INSERTs would fail)"
+  load_mark; rc=0; release "$VNOTNULL" || rc=$?
+  load_report "not-null-column release"
+  check "release was refused" test "$rc" != 0
+  check "output explains it (AddField ... NOT NULL without db_default)" \
+        grep -q 'BREAKING notifications.9004_rh_not_null: AddField' "$PROJECT/.cd-state/runs/$(cat "$PROJECT/.cd-state/runs/LATEST").log"
+  check "the column was NOT added" test "$(psql_rh "select count(*) from information_schema.columns where column_name='rh_flag'")" = 0
+  check "ZERO failed requests, still on the previous release" test "$LOAD_BAD" = 0 -a "$(live_release)" = "${was_rel:0:7}"
+
   say "SCENARIO failure: fault injected AFTER the traffic switch -> automatic revert"
   load_mark; EXTRA_FLAGS=(); rc=0
   DEPLOY_TEST_FAULT=after_switch release "$V3" || rc=$?
@@ -356,6 +409,7 @@ sc_failures() {
   check "traffic is back on the previous release" test "$(live_release)" = "${was_rel:0:7}" -a "$(state_of ACTIVE_SLOT)" = "$was_slot"
   check "ZERO failed requests (switch and switch-back included)" test "$LOAD_BAD" = 0
   check "old workers are running again" test "$(docker inspect -f '{{.State.Running}}' "landars-celery-$was_slot")" = true -a "$(docker inspect -f '{{.State.Running}}' "landars-celery-beat-$was_slot")" = true
+  check "the previous nginx config is back too (the release had removed the :8099 server)" test "$(conf_v2)" = v2
   check "no containers of the failed slot remain" test "$(count_containers "landars-.*-$([[ $was_slot == blue ]] && echo green || echo blue)")" = 0
   check "data and infrastructure untouched" db_intact
 
@@ -376,6 +430,7 @@ sc_failures() {
   check "concurrent release refused" test "$rc" != 0 -a -n "$(grep 'already running' <<<"$out")"
   server_env bash "$PROJECT/.cd/deploy.sh" follow >/dev/null 2>&1 || true
   check "the held release still finished and the site is fine" test "$(live_release)" = "${V3:0:7}"
+  check "its nginx config is live: the file it no longer ships was removed (no :8099 server)" test -z "$(conf_v2)"
 
   say "SCENARIO: breaking migration is applied only when explicitly allowed"
   load_mark; EXTRA_FLAGS=(--allow-breaking-migrations); rc=0
@@ -383,6 +438,50 @@ sc_failures() {
   load_report "allowed-breaking release"
   check "release succeeded with the override" test "$rc" = 0 -a "$(live_release)" = "${VBREAK:0:7}"
   check "ZERO failed requests" test "$LOAD_BAD" = 0
+  check "data and infrastructure untouched" db_intact
+}
+
+sc_crash() {
+  local rc was_slot
+  was_slot="$(state_of ACTIVE_SLOT)"
+  say "SCENARIO crash: the release process is SIGKILLed right after the traffic switch (host reboot / OOM killer)"
+  load_mark; rc=0; DEPLOY_TEST_FAULT=kill_after_switch release "$V6" || rc=$?
+  load_report "killed release"
+  check "the killed release reported failure" test "$rc" != 0
+  check "customers kept being served (by the new version: nothing could revert it), ZERO failed requests" \
+        test "$(live_release)" = "${V6:0:7}" -a "$LOAD_BAD" = 0
+  check "state.env still names the old slot (the mismatch the next release must sort out)" test "$(state_of ACTIVE_SLOT)" = "$was_slot"
+
+  load_mark; rc=0; release "$VBREAK" || rc=$?
+  load_report "release after the crash"
+  check "the next release recognised the interrupted one and succeeded" \
+        test "$rc" = 0 -a -n "$(grep -l 'interrupted after its traffic switch' "$PROJECT/.cd-state/runs/$(cat "$PROJECT/.cd-state/runs/LATEST").log")"
+  check "live = state, release ${VBREAK:0:7}, ZERO failed requests" \
+        test "$(live_release)" = "${VBREAK:0:7}" -a "$(state_of RELEASE_SHA)" = "$VBREAK" -a "$LOAD_BAD" = 0
+  check "exactly one Celery beat and both workers running, nothing of the other slot left" \
+        test "$(docker ps --format '{{.Names}}' | grep -c '^landars-celery-beat')" = 1 \
+             -a "$(docker ps --format '{{.Names}}' | grep -cE "^landars-celery(-email)?-$(state_of ACTIVE_SLOT)$")" = 2 \
+             -a "$(count_containers "landars-.*-$([[ $(state_of ACTIVE_SLOT) == blue ]] && echo green || echo blue)")" = 0
+  check "data and infrastructure untouched" db_intact
+}
+
+sc_edge() {
+  local rc out before
+  say "SCENARIO edge: a change that needs nginx RECREATED is refused unless explicitly allowed"
+  before="$(nginx_started)"
+  load_mark; rc=0; EDGE_SPEC=rh-changed-spec release "$V6" || rc=$?
+  load_report "refused nginx-recreate release"
+  check "release was refused (needs allow_nginx_restart)" \
+        test "$rc" != 0 -a -n "$(grep -l 'allow_nginx_restart' "$PROJECT/.cd-state/runs/$(cat "$PROJECT/.cd-state/runs/LATEST").log")"
+  check "nginx untouched, still the previous release, ZERO failed requests" \
+        test "$(nginx_started)" = "$before" -a "$(live_release)" = "${VBREAK:0:7}" -a "$LOAD_BAD" = 0
+
+  load_mark; rc=0; EXTRA_FLAGS=(--allow-nginx-restart)
+  EDGE_SPEC=rh-changed-spec release "$V6" || rc=$?; EXTRA_FLAGS=()
+  load_report "allowed nginx-recreate release"
+  check "with the flag: release succeeded, nginx was recreated, new config live" \
+        test "$rc" = 0 -a "$(nginx_started)" != "$before" -a "$(live_release)" = "${V6:0:7}" -a "$(conf_v2)" = v2
+  echo "  nginx recreate blip: $(awk -v from="$LOAD_FROM_TS" '$1>=from && $3!=200 {n++} END{print n+0}' "$LOADLOG") failed requests (expected: a few, only with the flag)"
   check "data and infrastructure untouched" db_intact
 }
 
@@ -500,6 +599,8 @@ main() {
   NGINX_STARTED="$(docker inspect -f '{{.State.StartedAt}}' rh-nginx 2>/dev/null || true)"
   if want steady;    then sc_steady;    fi
   if want failures;  then sc_failures;  fi
+  if want crash;     then sc_crash;     fi
+  if want edge;      then sc_edge;      fi
   if want dbbind;    then sc_dbbind;    fi
   stop_load
   sc_final

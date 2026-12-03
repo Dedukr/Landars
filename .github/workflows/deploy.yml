@@ -23,6 +23,10 @@ on:
         description: "Accept migrations that remove/rename columns or tables (old version may error for ~1 min). Quiet hour only."
         type: boolean
         default: false
+      allow_nginx_restart:
+        description: "Accept recreating nginx (new nginx binary / edge.yml): 2-5 s blip on 80/443. Quiet hour only."
+        type: boolean
+        default: false
       skip_tests:
         description: "EMERGENCY: build and deploy without running the test gate."
         type: boolean
@@ -47,6 +51,7 @@ jobs:
     outputs:
       sha: ${{ steps.p.outputs.sha }}
       build: ${{ steps.p.outputs.build }}
+      digests: ${{ steps.existing.outputs.digests }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -77,14 +82,23 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: The images of that commit must exist
+      - name: The images of that commit must exist (their digests are pinned for the release)
+        id: existing
         if: ${{ steps.p.outputs.build == 'false' }}
+        env:
+          SHA: ${{ steps.p.outputs.sha }}
         run: |
           set -euo pipefail
-          for img in landar-backend landar-frontend-marketplace landar-nginx; do
-            docker buildx imagetools inspect "$REGISTRY_NS/$img:${{ steps.p.outputs.sha }}" >/dev/null \
-              || { echo "::error::$REGISTRY_NS/$img:${{ steps.p.outputs.sha }} does not exist in the registry. Only commits that went through this pipeline can be redeployed."; exit 1; }
+          digests=""
+          for pair in backend:landar-backend frontend:landar-frontend-marketplace nginx:landar-nginx; do
+            ref="$REGISTRY_NS/${pair#*:}:$SHA"
+            d="$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])' || true)"
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] \
+              || { echo "::error::$ref does not exist in the registry. Only commits that went through this pipeline can be redeployed."; exit 1; }
+            echo "$ref -> $d"
+            digests="$digests${digests:+,}${pair%%:*}=$d"
           done
+          echo "digests=$digests" >> "$GITHUB_OUTPUT"
 
   ci:
     name: CI
@@ -104,7 +118,9 @@ jobs:
     needs: [plan, ci]
     # Interlock: a push to main touches the server only once you have switched on automatic deploys
     # (repository variable DEPLOY_ENABLED=true). A manual "Run workflow" always deploys.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true') }}
+    # A fresh build must have PASSED (tests + push of the new images); "skipped" is accepted only for an explicit
+    # redeploy of an already-built commit (input sha), never for a push.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && ((needs.plan.outputs.build == 'true' && needs.ci.result == 'success') || (needs.plan.outputs.build == 'false' && needs.ci.result == 'skipped')) && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: production
@@ -112,9 +128,19 @@ jobs:
       RELEASE_SHA: ${{ needs.plan.outputs.sha }}
       BOOTSTRAP: ${{ inputs.bootstrap == true }}
       ALLOW_BREAKING: ${{ inputs.allow_breaking_migrations == true }}
+      ALLOW_NGINX_RESTART: ${{ inputs.allow_nginx_restart == true }}
       PROJECT_PATH: ${{ secrets.PROJECT_PATH }}
+      # what the server must run, byte for byte: the digests CI just pushed, or (redeploy) those found in the registry
+      IMAGE_DIGESTS: ${{ needs.plan.outputs.build == 'true' && format('backend={0},frontend={1},nginx={2}', needs.ci.outputs.backend-digest, needs.ci.outputs.frontend-digest, needs.ci.outputs.nginx-digest) || needs.plan.outputs.digests }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Image digests are known
+        run: |
+          set -euo pipefail
+          echo "$IMAGE_DIGESTS" | tr ',' '\n'
+          [[ "$IMAGE_DIGESTS" =~ ^backend=sha256:[0-9a-f]{64},frontend=sha256:[0-9a-f]{64},nginx=sha256:[0-9a-f]{64}$ ]] \
+            || { echo "::error::missing image digests - refusing to deploy images that cannot be pinned"; exit 1; }
 
       - uses: ./.github/actions/ssh-setup
         with:
@@ -149,13 +175,14 @@ jobs:
           flags=""
           [ "$BOOTSTRAP" = true ] && flags="$flags --bootstrap"
           [ "$ALLOW_BREAKING" = true ] && flags="$flags --allow-breaking-migrations"
+          [ "$ALLOW_NGINX_RESTART" = true ] && flags="$flags --allow-nginx-restart"
           # the registry token travels on stdin only (never in a command line or a file on the server)
           # optional overrides for facts the preflight may reveal to be different on your server
           extra=""
           for v in INFRA_PROJECT PG_VOLUME INFRA_NETWORK STATIC_VOLUME MEDIA_VOLUME; do
             val="${!v:-}"; [ -z "$val" ] || extra="$extra $v=$(printf '%q' "$val")"
           done
-          out="$(printf '%s\n' "$DOCKERHUB_TOKEN" | ssh prod "env PROJECT_PATH=$q REGISTRY_NS=$ns DOCKERHUB_USERNAME=$u$extra bash $q/.cd/deploy.sh launch --sha $RELEASE_SHA $flags")"
+          out="$(printf '%s\n' "$DOCKERHUB_TOKEN" | ssh prod "env PROJECT_PATH=$q REGISTRY_NS=$ns DOCKERHUB_USERNAME=$u IMAGE_DIGESTS=$IMAGE_DIGESTS$extra bash $q/.cd/deploy.sh launch --sha $RELEASE_SHA $flags")"
           echo "$out"
           run_id="$(printf '%s\n' "$out" | sed -n 's/^RUN_ID=//p' | tail -1)"
           [ -n "$run_id" ] || { echo "::error::the server did not start a release"; exit 1; }

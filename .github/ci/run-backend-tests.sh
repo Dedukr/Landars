@@ -51,6 +51,14 @@ echo "::group::makemigrations --check (a model change without a migration would 
 manage makemigrations --check --dry-run
 echo "::endgroup::"
 
+echo "::group::new migrations are safe while the previous version still serves traffic"
+docker run --rm --env-file "$ENVF" -e DEBUG=True \
+  -v "$REPO/deploy/guard_migrations.py:/guard/guard_migrations.py:ro" \
+  -v "$HERE/check_new_migrations.py:/ci/check_new_migrations.py:ro" \
+  -v "$HERE/migration-baseline.txt:/ci/migration-baseline.txt:ro" \
+  "$IMAGE" python /ci/check_new_migrations.py
+echo "::endgroup::"
+
 # Same coverage as the developer runs by hand: default discovery (".") + the apps default discovery skips
 # (api has no __init__.py, reconciliation) addressed explicitly.
 API_MODULES=()

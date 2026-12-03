@@ -23,6 +23,11 @@ sha256_of() { # sha256 of a string, no trailing newline
   else printf '%s' "$1" | shasum -a 256 | cut -d' ' -f1; fi
 }
 
+sha256_file() { # sha256 of a file's content
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum <"$1" | cut -d' ' -f1
+  else shasum -a 256 <"$1" | cut -d' ' -f1; fi
+}
+
 # Run a command with a time limit when `timeout` exists (it does on every Linux server).
 tmo() { local secs=$1; shift; if command -v timeout >/dev/null 2>&1; then timeout "$secs" "$@"; else "$@"; fi; }
 

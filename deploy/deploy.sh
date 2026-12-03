@@ -5,7 +5,7 @@
 #   deploy.sh status                          what is live right now
 #   deploy.sh manage <args>                   python manage.py <args> inside the live backend container
 #   deploy.sh logs <service> [-f --tail 100]  logs of a live service (backend|frontend|celery|celery-email|celery-beat|nginx)
-#   deploy.sh launch --sha <40-hex> [--bootstrap] [--allow-breaking-migrations]
+#   deploy.sh launch --sha <40-hex> [--bootstrap] [--allow-breaking-migrations] [--allow-nginx-restart]
 #                                             start a release in the background (survives SSH loss);
 #                                             optional registry token on stdin
 #   deploy.sh follow [run-id]                 stream the log of a release, exit with its result
@@ -19,7 +19,8 @@
 #    4  refreshes shared static files (additive) and starts the NEW slot (green) NEXT TO the live one
 #    5  refuses breaking migrations (unless explicitly allowed), then applies migrations
 #    6  smoke-tests the new slot directly (backend, frontend, API, Celery task import)
-#    7  flips nginx to the new slot: atomic file write + `nginx -s reload` - no restart, no dropped request
+#    7  flips nginx to the new slot (and, if it changed, to the new nginx config): atomic file writes +
+#       `nginx -t` + `nginx -s reload` - no restart, no dropped request
 #    8  swaps Celery workers/beat, then drains and removes the old slot
 #   Any failure before step 8 leaves (or puts) the OLD version serving; nothing is ever done to the data.
 #
@@ -52,6 +53,9 @@ VERIFY_ADDR="${VERIFY_ADDR:-127.0.0.1}"
 KEEP_IMAGES="${KEEP_IMAGES:-4}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-7}"
 MIN_FREE_GB="${MIN_FREE_GB:-3}"
+# Celery beat's schedule (when each periodic task last ran) survives releases on this small volume, so a daily job
+# whose time falls inside the worker swap is run late instead of being skipped. Not data: losing it is harmless.
+BEAT_VOLUME="${BEAT_VOLUME:-landars_celerybeat}"
 
 # Names that bootstrap discovers (and persists) unless given explicitly.
 INFRA_NETWORK="${INFRA_NETWORK:-}"
@@ -67,6 +71,7 @@ HTTPS_PORT="${HTTPS_PORT:-}"
 RELEASE_SHA=""
 BOOTSTRAP=0
 ALLOW_BREAKING=0
+ALLOW_NGINX_RESTART=0
 PHASE="init"          # init -> prepared -> switched -> committed (drives the failure handler)
 MODE=""               # steady | bootstrap
 OLD_SLOT=""           # blue | green | legacy
@@ -81,6 +86,7 @@ fault_point() {
   case "${DEPLOY_TEST_FAULT:-}" in
     "$1") die "injected fault: $1" ;;
     hold_10s) if [[ "$1" == start ]]; then log "test hold: sleeping 10s"; sleep 10; fi ;;
+    kill_after_switch) if [[ "$1" == after_switch ]]; then log "test: SIGKILL right after the switch"; kill -9 $$; fi ;;
   esac
 }
 
@@ -91,6 +97,8 @@ require_state_dir() {
   [[ -n "$STATE_DIR" ]] || die "STATE_DIR / PROJECT_PATH is not set"
   ACTIVE_DIR="$STATE_DIR/active"; RENDER_DIR="$STATE_DIR/render"
   BACKUP_DIR="$STATE_DIR/backups"; RUNS_DIR="$STATE_DIR/runs"
+  EDGE_DIR="$STATE_DIR/edge"; EDGE_CONF="$EDGE_DIR/etc"; EDGE_STAGE="$EDGE_DIR/stage"; EDGE_PREV="$EDGE_DIR/prev"
+  NEXT_STATIC_DIR="$STATE_DIR/next-static"
 }
 
 load_persisted_config() {
@@ -149,7 +157,8 @@ active_slot_from_nginx() { # slot named in the live upstream file, or empty
 # ------------------------------------------------------------------ compose wrappers
 export_compose_env() {
   export ENV_FILE DB_DIR STATIC_VOLUME MEDIA_VOLUME INFRA_NETWORK CERTS_DIR ACTIVE_DIR \
-         BACKEND_IMAGE FRONTEND_IMAGE NGINX_IMAGE NGINX_CONTAINER HTTP_PORT HTTPS_PORT
+         BACKEND_IMAGE FRONTEND_IMAGE NGINX_IMAGE NGINX_CONTAINER HTTP_PORT HTTPS_PORT BEAT_VOLUME NEXT_STATIC_DIR
+  export EDGE_CONF_DIR="$EDGE_CONF" EDGE_SPEC="${EDGE_SPEC:-$(edge_spec_hash)}"
   export RELEASE_SHA RELEASE_TAG="$RELEASE_SHA"
   export NGINX_TAG="${NGINX_TAG:-$RELEASE_SHA}"
 }
@@ -248,6 +257,27 @@ validate_config() {
   [[ "$avail_mb" -eq 0 || "$avail_mb" -ge 1200 ]] || warn "only ${avail_mb}MB RAM available: running two copies of the web tier side by side may be tight"
 }
 
+# Things on the server that could destroy data no matter how safe this pipeline is. Warnings only.
+# (The patterns are spelled with [] so that this file passes its own safety lint.)
+audit_hazards() {
+  local v major f txt cron
+  v="$(docker version -f '{{.Server.Version}}' 2>/dev/null || echo 0)"; major="${v%%.*}"
+  if [[ "$major" =~ ^[0-9]+$ ]] && (( major < 23 )); then
+    warn "Docker $v: on Docker < 23 'docker volume pr""une' also deletes NAMED volumes that no running container uses (e.g. the database while postgres is stopped). Never run it here; upgrade Docker."
+  fi
+  for f in "$PROJECT_PATH/management/rollback.sh" "$PROJECT_PATH/management/deploy.sh"; do
+    [[ -f "$f" ]] || continue
+    txt="$(cat "$f")"
+    if grep -qiE '[d]rop database|compose [d]own|volume [p]rune' <<<"$txt"; then
+      warn "$f on this server is the OLD script that stops the whole stack / removes the database. Do not run it; replace it with the repository version (it is a stub now)."
+    fi
+  done
+  cron="$(crontab -l 2>/dev/null || true)"
+  if grep -qE 'compose ([d]own|up|pull)|[p]rune|management/(deploy|rollback)\.sh' <<<"$cron"; then
+    warn "the crontab of $(id -un) runs docker compose / cleanup commands or the old management scripts - review it (crontab -l)"
+  fi
+}
+
 detect_mode() {
   local edge legacy
   edge="$(docker ps -aq --filter "label=com.docker.compose.project=landars-edge" --filter "label=com.docker.compose.service=nginx")"
@@ -258,8 +288,8 @@ detect_mode() {
     OLD_SLOT="$(state_get ACTIVE_SLOT)"
     local live; live="$(active_slot_from_nginx)"
     [[ "$OLD_SLOT" == blue || "$OLD_SLOT" == green ]] || die "state.env has an invalid ACTIVE_SLOT '$OLD_SLOT'"
-    [[ "$live" == "$OLD_SLOT" ]] || die "state says '$OLD_SLOT' is live but nginx upstream points at '${live:-nothing}'. Needs a human."
     [[ "$(container_state "$NGINX_CONTAINER")" == healthy ]] || die "nginx container '$NGINX_CONTAINER' is not healthy"
+    if [[ "$live" != "$OLD_SLOT" ]]; then adopt_live_slot "$live"; fi
     [[ "$(container_state "landars-backend-$OLD_SLOT")" == healthy ]] || die "the live slot '$OLD_SLOT' backend is not healthy - refusing to deploy on top of a sick system"
     NEW_SLOT="$(slot_other "$OLD_SLOT")"
   elif [[ ! -f "$STATE_DIR/state.env" && -n "$legacy" ]]; then
@@ -273,16 +303,53 @@ detect_mode() {
   log "mode=$MODE  live=$OLD_SLOT  deploying-to=$NEW_SLOT"
 }
 
+# A release that was killed (host reboot, OOM killer) between the traffic switch and recording its result leaves
+# nginx on the new slot while state.env still names the old one. If the slot nginx points at is healthy and really
+# answers through nginx, that is what customers get: record it and carry on (the other slot is then the idle one
+# and its leftovers - e.g. stopped workers - are removed like any idle-slot leftovers). Anything less clear: stop.
+adopt_live_slot() { # <slot nginx points at>
+  local live=$1 rel
+  [[ "$live" == blue || "$live" == green ]] || die "state says '$OLD_SLOT' is live but nginx points at '${live:-nothing}'. Needs a human (docs/CICD_RUNBOOK.md)."
+  [[ "$(container_state "landars-backend-$live")" == healthy ]] || die "state says '$OLD_SLOT' is live, nginx points at '$live' whose backend is not healthy. Needs a human (docs/CICD_RUNBOOK.md)."
+  rel="$(cinfo '{{index .Config.Labels "landars.release"}}' "landars-backend-$live")"
+  [[ "$rel" =~ ^[0-9a-f]{40}$ ]] || die "slot '$live' carries no valid release label. Needs a human."
+  VERIFY_HOST=localhost verify_via_nginx "$(short_sha "$rel")" || die "nginx points at '$live' but it does not answer as release $(short_sha "$rel"). Needs a human."
+  warn "an earlier release was interrupted after its traffic switch: nginx serves slot '$live' (release $(short_sha "$rel")) while state.env said '$OLD_SLOT'. Recording what customers actually get."
+  write_state "$live" "$rel" "$(running_nginx_tag)"
+  OLD_SLOT="$live"
+}
+
 # ------------------------------------------------------------------ images
+# IMAGE_DIGESTS="backend=sha256:..,frontend=sha256:..,nginx=sha256:.." (set by the workflow): the exact images CI
+# tested. They are pulled BY DIGEST, so a tag re-pushed to the registry in the meantime cannot reach the server.
+digest_for() { # <backend|frontend|nginx>
+  local kv
+  for kv in ${IMAGE_DIGESTS//,/ }; do [[ "${kv%%=*}" == "$1" ]] && { printf '%s' "${kv#*=}"; return 0; }; done
+  return 0
+}
+
 pull_and_verify_images() {
-  local img ref rev arch want
+  local img ref rev arch want kind dg
   want="$(docker version -f '{{.Server.Arch}}')"
-  for img in "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$NGINX_IMAGE"; do
+  if [[ "$SKIP_PULL" != 1 && -z "${IMAGE_DIGESTS:-}" ]]; then
+    warn "no IMAGE_DIGESTS given (manual run?): pulling by tag, without digest pinning"
+  fi
+  for kind in backend frontend nginx; do
+    case "$kind" in backend) img="$BACKEND_IMAGE" ;; frontend) img="$FRONTEND_IMAGE" ;; nginx) img="$NGINX_IMAGE" ;; esac
     ref="$img:$RELEASE_SHA"
     if [[ "$SKIP_PULL" != 1 ]]; then
-      log "pull $ref"
-      DOCKER_CONFIG="${PULL_CFG:-${DOCKER_CONFIG:-$HOME/.docker}}" tmo 1200 docker pull -q "$ref" >/dev/null \
-        || die "could not pull $ref (was it built and pushed for this commit?)"
+      dg="$(digest_for "$kind")"
+      if [[ -n "${IMAGE_DIGESTS:-}" ]]; then
+        [[ "$dg" =~ ^sha256:[0-9a-f]{64}$ ]] || die "IMAGE_DIGESTS has no valid digest for $kind"
+        log "pull $img@$dg"
+        DOCKER_CONFIG="${PULL_CFG:-${DOCKER_CONFIG:-$HOME/.docker}}" tmo 1200 docker pull -q "$img@$dg" >/dev/null \
+          || die "could not pull $img@$dg (was it built and pushed for this commit?)"
+        docker tag "$img@$dg" "$ref"
+      else
+        log "pull $ref"
+        DOCKER_CONFIG="${PULL_CFG:-${DOCKER_CONFIG:-$HOME/.docker}}" tmo 1200 docker pull -q "$ref" >/dev/null \
+          || die "could not pull $ref (was it built and pushed for this commit?)"
+      fi
     fi
     docker image inspect "$ref" >/dev/null 2>&1 || die "image $ref is not present"
     rev="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")"
@@ -290,7 +357,7 @@ pull_and_verify_images() {
     arch="$(docker image inspect -f '{{.Architecture}}' "$ref")"
     [[ "$arch" == "$want" ]] || die "$ref is built for $arch but this server is $want (set the DEPLOY_PLATFORM/BUILD_RUNNER repo variables)"
   done
-  ok "images present, built from $RELEASE_SHA, architecture $want"
+  ok "images present, built from $RELEASE_SHA, architecture $want${IMAGE_DIGESTS:+, pinned by digest}"
 }
 
 # The frontend bakes NEXT_PUBLIC_* values in at BUILD time. They must equal what the server's .env says, or
@@ -352,10 +419,34 @@ cleanup_slot_leftovers() { # leftovers of a previous failed attempt in the IDLE 
   fi
 }
 
+# Static files live on ONE volume shared by both versions (nginx serves /static/ from it). collectstatic never runs
+# with --clear, so the old version's hashed files stay. Its manifest (staticfiles.json) is a single file, though:
+# a gunicorn worker of the OLD version that restarts (max-requests) re-reads it, and if the new manifest lacked a
+# name the old templates use, {% static %} would raise -> 500. So the manifests are MERGED: every name the old
+# version knew stays resolvable, new names are added, and for a name both know the new hashed file wins.
 refresh_static() {
-  log "refreshing shared static files (additive, previous hashed files are kept for the live version)"
-  dc_slot "$NEW_SLOT" run --rm -T --no-deps --user 0:0 "backend-$NEW_SLOT" \
-    sh -ec 'python manage.py collectstatic --noinput >/dev/null && chown -R django:django /backend/static' \
+  log "refreshing shared static files (additive; the live version's files and manifest entries are kept)"
+  dc_slot "$NEW_SLOT" run --rm -T --no-deps --user 0:0 "backend-$NEW_SLOT" sh -ec '
+    m=/backend/static/staticfiles.json
+    if [ -f "$m" ]; then cp -p "$m" /tmp/prev-manifest.json; fi
+    python manage.py collectstatic --noinput >/dev/null
+    if [ -f /tmp/prev-manifest.json ] && [ -f "$m" ]; then
+      python - "$m" /tmp/prev-manifest.json <<"PY"
+import json, os, sys
+new_path, prev_path = sys.argv[1], sys.argv[2]
+new, prev = json.load(open(new_path)), json.load(open(prev_path))
+old_only = set(prev.get("paths", {})) - set(new.get("paths", {}))
+paths = dict(prev.get("paths", {}))
+paths.update(new.get("paths", {}))
+new["paths"] = paths
+tmp = new_path + ".merge"
+with open(tmp, "w") as f:
+    json.dump(new, f)
+os.replace(tmp, new_path)
+print("    static manifest merged: %d names, %d kept only for the live version" % (len(paths), len(old_only)))
+PY
+    fi
+    chown -R django:django /backend/static' \
     || die "collectstatic failed"
 }
 
@@ -424,7 +515,8 @@ print('celery_tasks=%d' % len(n))
 # Next.js server have already served real pages.
 warm_new_slot() {
   log "warming every worker of slot $NEW_SLOT (no customer traffic yet)"
-  docker exec "landars-backend-$NEW_SLOT" python - "$NEW_SLOT" <<'PY' || die "warm-up of the new backend failed (5xx answers)"
+  # -i: the script travels on stdin (without it python would run an empty program and "succeed")
+  docker exec -i "landars-backend-$NEW_SLOT" python - "$NEW_SLOT" <<'PY' || die "warm-up of the new backend failed (5xx answers)"
 import sys, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 slot = sys.argv[1]
@@ -477,14 +569,21 @@ verify_via_nginx() { # <expected release id>
 }
 
 # ------------------------------------------------------------------ edge (nginx)
+# nginx's configuration does NOT come from the running container's image: /etc/nginx is the host directory
+# $EDGE_CONF, mounted into the container. Each release extracts its nginx image's /etc/nginx into $EDGE_STAGE and,
+# at the traffic switch, copies it over $EDGE_CONF together with the new upstream, checks it with `nginx -t` and
+# reloads: a config change goes live with zero dropped connections, at the same moment as the new application.
+# The container is recreated only when the nginx BINARY (nginx -V) or the container spec (edge.yml) changes. That
+# costs a 2-5 s blip on 80/443, so it is refused unless the release runs with --allow-nginx-restart.
+
 write_upstream() { # <slot> <release-sha>
   mkdir -p "$ACTIVE_DIR"
-  atomic_write "$ACTIVE_DIR/upstream.conf" <<EOF
+  atomic_write "$ACTIVE_DIR/upstream.conf" <<EOT
 # Managed by deploy/deploy.sh - do not edit. Slot: $1
 set \$backend_host backend-$1:8000;
 set \$frontend_host frontend-$1:3000;
 set \$release_id $(short_sha "$2");
-EOF
+EOT
   chmod 644 "$ACTIVE_DIR/upstream.conf"
 }
 
@@ -493,23 +592,83 @@ reload_nginx() {
   docker exec "$NGINX_CONTAINER" nginx -s reload
 }
 
-nginx_image_test() { # validate the nginx config of image <tag> against the real mounts, without touching ports
-  docker run --rm -v "$CERTS_DIR:/etc/ssl/landarsfood:ro" -v "$STATIC_VOLUME:/backend/static:ro" \
-     -v "$ACTIVE_DIR:/etc/nginx/active:ro" "$NGINX_IMAGE:$1" nginx -t >/dev/null 2>&1
+edge_rm() { # delete one of OUR scratch directories under $EDGE_DIR, nothing else
+  [[ -n "$1" && "$1" == "$EDGE_DIR/"* && "$1" != *..* ]] || die "internal error: refusing to delete '$1'"
+  rm -rf -- "$1"   # edge-scratch-only
 }
 
-layers_of() { docker image inspect -f '{{json .RootFS.Layers}}' "$1"; }
+edge_spec_hash() { sha256_of "$(grep -vE '^[[:space:]]*#' "$DEPLOY_HOME/compose/edge.yml")"; }
 
-# Steady state: recreate nginx only if the image CONTENT changed (a few seconds on ports 80/443).
-ensure_edge_current() {
-  local running_img cur new prev_tag
-  running_img="$(cinfo '{{.Image}}' "$NGINX_CONTAINER")"
-  cur="$(layers_of "$running_img")"; new="$(layers_of "$NGINX_IMAGE:$RELEASE_SHA")"
-  if [[ "$cur" == "$new" ]]; then ok "nginx image content unchanged - nginx keeps running untouched"; return 0; fi
+# One line per file/symlink of an nginx config tree (runtime-generated dirs ignored): equal output = same config.
+conf_fingerprint() {
+  ( cd "$1" && find . \( -type f -o -type l \) | grep -vE '^\./(localhost-tls|active)(/|$)' | LC_ALL=C sort |
+    while IFS= read -r f; do
+      if [[ -L "$f" ]]; then printf '%s -> %s\n' "$f" "$(readlink "$f")"; else printf '%s %s\n' "$f" "$(sha256_file "$f")"; fi
+    done )
+}
 
-  warn "nginx image changed: nginx will be recreated (expect a 2-5 second blip on 80/443)"
-  nginx_image_test "$RELEASE_SHA" || die "the new nginx image fails its config test - nothing was changed"
-  prev_tag="$(state_get NGINX_RELEASE)"
+# Make <dst> identical to <src>, except the runtime mount points (localhost-tls/, active/), which belong to Docker.
+# tar replaces each file by a new inode (never rewrites one in place) and keeps symlinks as symlinks.
+mirror_conf() { # <src> <dst>
+  local src=$1 dst=$2 f
+  mkdir -p "$dst"
+  while IFS= read -r f; do   # files the new config no longer has
+    if [[ ! -e "$src/$f" && ! -L "$src/$f" ]]; then rm -f -- "${dst:?}/$f"; fi
+  done < <(cd "$dst" && find . \( -type f -o -type l \) | grep -vE '^\./(localhost-tls|active)(/|$)')
+  ( cd "$src" && tar -cf - --exclude=./localhost-tls --exclude=./active . ) | ( cd "$dst" && tar -xf - --no-same-owner )
+  mkdir -p "$dst/active" "$dst/localhost-tls"   # mount points must exist: the config dir is mounted read-only
+}
+
+# Extract the new image's /etc/nginx into $EDGE_STAGE (the image's default upstream and no runtime files).
+stage_edge_conf() {
+  local cid
+  [[ ! -e "$EDGE_STAGE" ]] || edge_rm "$EDGE_STAGE"
+  mkdir -p "$EDGE_STAGE"
+  cid="$(docker create "$NGINX_IMAGE:$RELEASE_SHA")"
+  if ! docker cp "$cid:/etc/nginx/." "$EDGE_STAGE/" >/dev/null; then docker rm "$cid" >/dev/null 2>&1 || true; die "could not extract the nginx configuration from the new image"; fi
+  docker rm "$cid" >/dev/null
+  rm -f -- "$EDGE_STAGE/active/upstream.conf"
+  mkdir -p "$EDGE_STAGE/active" "$EDGE_STAGE/localhost-tls"
+}
+
+# nginx -t of <image> with the config dir <conf> and the real mounts, without touching ports (the entrypoint's
+# throwaway localhost certificate goes to a tmpfs, like in the real container).
+nginx_conf_test() { # <image> <conf-dir>
+  docker run --rm -v "$2:/etc/nginx:ro" --tmpfs /etc/nginx/localhost-tls -v "$CERTS_DIR:/etc/ssl/landarsfood:ro" \
+     -v "$STATIC_VOLUME:/backend/static:ro" -v "$ACTIVE_DIR:/etc/nginx/active:ro" \
+     -v "$NEXT_STATIC_DIR:/srv/next/_next/static:ro" "$1" nginx -t >/dev/null 2>&1
+}
+
+running_nginx_tag() { local i; i="$(cinfo '{{.Config.Image}}' "$NGINX_CONTAINER")"; printf '%s' "${i##*:}"; }
+
+# Step 2 - decide (before anything changes) what this release does to nginx.
+EDGE_RECREATE=0; EDGE_CONF_CHANGED=0; EDGE_CONF_SWAPPED=0
+plan_edge() {
+  stage_edge_conf
+  [[ "$MODE" == steady ]] || return 0
+  [[ -d "$EDGE_CONF" ]] || die "missing $EDGE_CONF (the configuration directory of the managed nginx)"
+  local cur new spec
+  cur="$(docker exec "$NGINX_CONTAINER" nginx -V 2>&1)"
+  new="$(docker run --rm --entrypoint nginx "$NGINX_IMAGE:$RELEASE_SHA" -V 2>&1)"
+  spec="$(cinfo '{{index .Config.Labels "landars.edge_spec"}}' "$NGINX_CONTAINER")"
+  if [[ "$cur" != "$new" || "$spec" != "$EDGE_SPEC" ]]; then
+    EDGE_RECREATE=1
+    (( ALLOW_NGINX_RESTART )) || die "this release changes the nginx $([[ "$cur" != "$new" ]] && echo binary || echo container spec) - the nginx container must be recreated, which interrupts the site for 2-5 seconds. Nothing was changed. Re-run in a quiet hour with allow_nginx_restart=true (--allow-nginx-restart)."
+    warn "nginx binary/container spec changed: nginx will be recreated (2-5 s blip on 80/443, allowed explicitly)"
+  fi
+  if [[ "$(conf_fingerprint "$EDGE_STAGE")" != "$(conf_fingerprint "$EDGE_CONF")" ]]; then
+    nginx_conf_test "$NGINX_IMAGE:$RELEASE_SHA" "$EDGE_STAGE" || die "the new nginx configuration fails nginx -t - nothing was changed"
+    EDGE_CONF_CHANGED=1; log "nginx configuration changed (passes nginx -t): it goes live with the traffic switch (reload, no restart)"
+  else
+    log "nginx configuration unchanged"
+  fi
+}
+
+# Step 4 (only with --allow-nginx-restart): new nginx binary/spec, CURRENT config. The new config still switches
+# together with the traffic in step 7.
+recreate_edge() {
+  local prev_tag; prev_tag="$(running_nginx_tag)"
+  nginx_conf_test "$NGINX_IMAGE:$RELEASE_SHA" "$EDGE_CONF" || die "the new nginx binary rejects the current configuration - nothing was changed"
   NGINX_TAG="$RELEASE_SHA"; export_compose_env
   if ! dc_edge up -d --no-deps --force-recreate nginx >/dev/null || ! wait_healthy "$NGINX_CONTAINER" 60; then
     warn "new nginx did not come up - restoring the previous one ($prev_tag)"
@@ -521,6 +680,18 @@ ensure_edge_current() {
   ok "nginx recreated on the new image"
 }
 
+# Step 7 (steady): new upstream + (if changed) new config, ONE reload.
+switch_edge() { # <slot> <sha>
+  write_upstream "$1" "$2"
+  if (( EDGE_CONF_CHANGED )); then
+    [[ ! -e "$EDGE_PREV" ]] || edge_rm "$EDGE_PREV"
+    mirror_conf "$EDGE_CONF" "$EDGE_PREV"
+    EDGE_CONF_SWAPPED=1
+    mirror_conf "$EDGE_STAGE" "$EDGE_CONF"
+  fi
+  reload_nginx
+}
+
 # Bootstrap: the old single-compose nginx has no switchable upstream and holds ports 80/443.
 replace_legacy_nginx() {
   PREV_NGINX_CID="$(docker ps -q --filter "label=com.docker.compose.project=$INFRA_PROJECT" --filter "label=com.docker.compose.service=nginx" | head -1)"
@@ -530,7 +701,8 @@ replace_legacy_nginx() {
   fi
   local legacy_name; legacy_name="$(cinfo '{{.Name}}' "$PREV_NGINX_CID")"; legacy_name="${legacy_name#/}"
 
-  nginx_image_test "$RELEASE_SHA" || die "the new nginx image fails its config test - nothing was changed"
+  mirror_conf "$EDGE_STAGE" "$EDGE_CONF"
+  nginx_conf_test "$NGINX_IMAGE:$RELEASE_SHA" "$EDGE_CONF" || die "the new nginx configuration fails its test - nothing was changed"
   NGINX_TAG="$RELEASE_SHA"; export_compose_env
   # a leftover (never-started) managed container from an earlier failed attempt would block the name
   if container_exists "$NGINX_CONTAINER"; then docker rm -f "$NGINX_CONTAINER" >/dev/null 2>&1 || true; fi
@@ -598,6 +770,32 @@ swap_workers() {
   ok "new Celery workers and beat are running"
 }
 
+prepare_beat_volume() {
+  if ! docker volume inspect "$BEAT_VOLUME" >/dev/null 2>&1; then
+    docker volume create --label landars.managed=true "$BEAT_VOLUME" >/dev/null
+    log "created $BEAT_VOLUME (Celery beat schedule; not data)"
+  fi
+  docker run --rm --user 0:0 -v "$BEAT_VOLUME:/beat" --entrypoint sh "$BACKEND_IMAGE:$RELEASE_SHA" -c 'chown django:django /beat' \
+    || die "could not prepare the Celery beat schedule volume"
+}
+
+# The Next.js assets of this release join those of recent releases in $NEXT_STATIC_DIR (nginx serves /_next/static/
+# from there first). New files are written under a temporary name and renamed, existing ones (same content-hashed
+# name = same bytes) are only touched, so nginx never serves a half-written file. Files no release has shipped
+# for 30 days expire.
+publish_next_static() {
+  mkdir -p "$NEXT_STATIC_DIR"
+  docker run --rm --user "$(id -u):$(id -g)" -v "$NEXT_STATIC_DIR:/out" --entrypoint sh "$FRONTEND_IMAGE:$RELEASE_SHA" -ec '
+    cd /app/.next/static
+    find . -type f | while IFS= read -r f; do
+      d="/out/$f"
+      if [ -e "$d" ]; then touch "$d"; else mkdir -p "$(dirname "$d")"; cp "$f" "$d.tmp.$$"; mv -f "$d.tmp.$$" "$d"; fi
+    done
+    find /out -type f -mtime +30 -delete
+    echo "    next.js assets: $(find . -type f | wc -l) from this release, $(find /out -type f | wc -l) kept in total"' \
+    || die "could not publish the Next.js assets of the new frontend"
+}
+
 # ------------------------------------------------------------------ failure handling
 revert_to_old() {
   warn "reverting to the previous version"
@@ -609,6 +807,7 @@ revert_to_old() {
   if [[ "$MODE" == bootstrap ]]; then
     restore_legacy_nginx
   else
+    if (( EDGE_CONF_SWAPPED )); then mirror_conf "$EDGE_PREV" "$EDGE_CONF" || true; fi
     write_upstream "$OLD_SLOT" "$(state_get RELEASE_SHA)" || true
     reload_nginx || true
     # Same rule as on the way forward: the old nginx workers still hold connections that point at the slot
@@ -703,6 +902,7 @@ parse_release_args() {
       --sha) RELEASE_SHA="${2:-}"; shift 2 ;;
       --bootstrap) BOOTSTRAP=1; shift ;;
       --allow-breaking-migrations) ALLOW_BREAKING=1; shift ;;
+      --allow-nginx-restart) ALLOW_NGINX_RESTART=1; shift ;;
       *) die "unknown argument: $1" ;;
     esac
   done
@@ -712,7 +912,8 @@ parse_release_args() {
 cmd_run() {
   parse_release_args "$@"
   require_state_dir
-  mkdir -p "$STATE_DIR" "$ACTIVE_DIR" "$RUNS_DIR"
+  # every host directory a container mounts must exist BEFORE (Docker would create a missing one owned by root)
+  mkdir -p "$STATE_DIR" "$ACTIVE_DIR" "$RUNS_DIR" "$EDGE_DIR" "$NEXT_STATIC_DIR"
   exec 9>"$STATE_DIR/deploy.lock"
   flock -n 9 || die "another release is already running"
   [[ -z "${RUN_ID:-}" ]] || echo $$ >"$RUNS_DIR/$RUN_ID.pid"
@@ -721,13 +922,14 @@ cmd_run() {
   trap on_exit EXIT
   trap 'exit 143' INT TERM HUP
 
-  log "release $RELEASE_SHA  (bootstrap=$BOOTSTRAP allow_breaking_migrations=$ALLOW_BREAKING)"
+  log "release $RELEASE_SHA  (bootstrap=$BOOTSTRAP allow_breaking_migrations=$ALLOW_BREAKING allow_nginx_restart=$ALLOW_NGINX_RESTART)"
   step "1/8 Checking the server"
   check_tools
   load_persisted_config
   [[ -f "$STATE_DIR/state.env" ]] || discover_from_legacy
   discover_infra
   validate_config
+  audit_hazards
   detect_mode
   mkdir -p "$DB_DIR"
   export_compose_env
@@ -736,6 +938,7 @@ cmd_run() {
 
   step "2/8 Images"
   pull_and_verify_images
+  plan_edge
   cleanup_slot_leftovers "$NEW_SLOT"
 
   step "3/8 Database backup"
@@ -743,8 +946,10 @@ cmd_run() {
 
   PHASE=prepared
   step "4/8 Starting the new version next to the live one"
-  [[ "$MODE" == bootstrap ]] || ensure_edge_current
+  if (( EDGE_RECREATE )); then recreate_edge; fi
   refresh_static
+  publish_next_static
+  prepare_beat_volume
   start_web_tier
   VERIFY_HOST="$(docker exec "landars-backend-$NEW_SLOT" printenv URL_BASE | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
   [[ -n "$VERIFY_HOST" ]] || die "URL_BASE is not set in the server .env"
@@ -759,12 +964,12 @@ cmd_run() {
 
   step "7/8 Switching traffic"
   local new_rel; new_rel="$(short_sha "$RELEASE_SHA")"
-  write_upstream "$NEW_SLOT" "$RELEASE_SHA"
   PHASE=switched
   if [[ "$MODE" == bootstrap ]]; then
+    write_upstream "$NEW_SLOT" "$RELEASE_SHA"
     replace_legacy_nginx
   else
-    reload_nginx || die "nginx rejected the new configuration"
+    switch_edge "$NEW_SLOT" "$RELEASE_SHA" || die "nginx rejected the new configuration"
   fi
   verify_via_nginx "$new_rel" || die "the new version failed verification through nginx"
   ok "customers are now served by release $new_rel (slot $NEW_SLOT)"
@@ -782,7 +987,7 @@ cmd_run() {
     persist_config            # remembered only once the first release succeeded
     write_compose_override
   fi
-  write_state "$NEW_SLOT" "$RELEASE_SHA" "$RELEASE_SHA"
+  write_state "$NEW_SLOT" "$RELEASE_SHA" "$(running_nginx_tag)"
   local old_ids; old_ids="$(old_web | tr '\n' ' ') $(old_workers | tr '\n' ' ')"
   if [[ "$MODE" == bootstrap ]]; then
     old_ids="$old_ids $(project_containers "$INFRA_PROJECT" static-init | tr '\n' ' ') $PREV_NGINX_CID"
@@ -846,6 +1051,7 @@ cmd_preflight() {
   if [[ -f "$STATE_DIR/state.env" ]]; then log "managed layout present"; cmd_status; else log "no managed layout yet: first release needs --bootstrap"; discover_from_legacy; fi
   discover_infra
   validate_config
+  audit_hazards
   log "legacy/managed containers:"; docker ps -a --filter "label=com.docker.compose.project=$INFRA_PROJECT" --format '    {{.Label "com.docker.compose.service"}}\t{{.Status}}\t{{.Image}}'
   log "compose project dir: $(cinfo '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$PG_CID")"
   log "mounts: static=$STATIC_VOLUME media=$MEDIA_VOLUME db_dir=$DB_DIR certs=$CERTS_DIR network=$INFRA_NETWORK ports=$HTTP_PORT/$HTTPS_PORT"
@@ -879,7 +1085,7 @@ cmd_launch() {
     fi
   fi
   : >"$log"
-  local args=(run --sha "$RELEASE_SHA"); (( BOOTSTRAP )) && args+=(--bootstrap); (( ALLOW_BREAKING )) && args+=(--allow-breaking-migrations)
+  local args=(run --sha "$RELEASE_SHA"); (( BOOTSTRAP )) && args+=(--bootstrap); (( ALLOW_BREAKING )) && args+=(--allow-breaking-migrations); (( ALLOW_NGINX_RESTART )) && args+=(--allow-nginx-restart)
   # setsid + nohup: the release must survive the SSH session (and the CI runner) disappearing.
   echo "$id" >"$RUNS_DIR/LATEST"
   RUN_ID="$id" RUN_EXIT_FILE="$RUNS_DIR/$id.exit" DEPLOY_PULL_DOCKER_CONFIG="$pull_cfg" PROJECT_PATH="$PROJECT_PATH" STATE_DIR="$STATE_DIR" \

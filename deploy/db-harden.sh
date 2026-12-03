@@ -135,7 +135,18 @@ build_new_hba() { # stdin: current file -> stdout: hardened file (awk, on the ho
 
 cmd_apply() {
   find_pg
-  is_hardened && { ok "already hardened - nothing to do"; cmd_status || true; return 0; }
+  if is_hardened; then
+    # The FILE is hardened - but a run killed between writing it and pg_reload_conf() would leave Postgres on the
+    # old rules in memory. Reloading is harmless, so always do it and verify again.
+    log "pg_hba.conf already carries the hardening block: (re)loading it and verifying"
+    [[ "$(hba_errors)" == 0 ]] || die "pg_hba.conf has invalid lines - not reloading it; restore pg_hba.conf.pre-hardening.* by hand"
+    verify_rule_order || die "the hardening block in pg_hba.conf is not in effect as expected - check the file by hand"
+    pg_sql "select pg_reload_conf()" >/dev/null; sleep 2
+    app_can_login || die "after reloading, the application could not be confirmed to log in - check the site NOW (revert: action=revert)"
+    ok "hardened rules are loaded and the application logs in"
+    cmd_status || true
+    return 0
+  fi
   local cur method ts
   cur="$(hba_read)"
   grep -qE '^[[:space:]]*host[[:space:]]+all[[:space:]]+all[[:space:]]+(all|0\.0\.0\.0/0)[[:space:]]' <<<"$cur" \
