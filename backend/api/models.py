@@ -238,8 +238,8 @@ class ProductFamily(models.Model):
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
-        verbose_name = "Product family (card)"
-        verbose_name_plural = "Product families (cards)"
+        verbose_name = "Product"
+        verbose_name_plural = "Products"
         ordering = ["name"]
 
     def __str__(self):
@@ -386,7 +386,8 @@ class Product(models.Model):
     # )
 
     class Meta:
-        verbose_name_plural = "Products"
+        verbose_name = "Product variation"
+        verbose_name_plural = "Product variations"
         ordering = ["name"]
         indexes = [
             models.Index(fields=["name"]),

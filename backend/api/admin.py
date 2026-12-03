@@ -603,8 +603,8 @@ class FamilyProductInline(admin.StackedInline):
     formset = FamilyProductFormSet
     extra = 0
     show_change_link = True
-    verbose_name = "Version"
-    verbose_name_plural = "Versions of this card (one per filling × size × storage)"
+    verbose_name = "Variation"
+    verbose_name_plural = "Variations of this product (one per filling × size × storage)"
     fieldsets = (
         (
             None,
