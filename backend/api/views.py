@@ -40,6 +40,7 @@ from .models import (
     Order,
     OrderItem,
     Product,
+    ProductSlugHistory,
     ProductCategory,
     ProductImage,
     ProductReview,
@@ -366,8 +367,33 @@ class ProductDetail(APIView):
             return [AllowAny()]
         return [IsAuthenticated(), IsAdminUser()]
 
+    @staticmethod
+    def _resolve_id(product_ref):
+        """Numeric ids stay valid; anything else is a slug (``None`` when unknown)."""
+        if str(product_ref).isdigit():
+            return int(product_ref)
+        found = (
+            Product.objects.filter(slug=product_ref).values_list("id", flat=True).first()
+        )
+        if found is not None:
+            return found
+        # An address the product had before it was renamed.
+        return (
+            ProductSlugHistory.objects.filter(slug=product_ref)
+            .values_list("product_id", flat=True)
+            .first()
+        )
+
+    def dispatch(self, request, *args, **kwargs):
+        ref = kwargs.pop("product_ref", None)
+        if ref is not None:
+            product_id = self._resolve_id(ref)
+            # An unknown slug has no id; -1 never matches a row, so every method answers 404.
+            kwargs["product_id"] = product_id if product_id is not None else -1
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request, product_id):
-        """Retrieve a single product by ID with all images (shared cache + validators)."""
+        """Retrieve a single product by id or slug with all images (shared cache + validators)."""
         return cached_catalog_response(
             request,
             product_detail_cache_key(product_id),

@@ -3,7 +3,6 @@ from decimal import Decimal
 from account.serializers import AddressSerializer
 from django.db import transaction
 from django.db.models import Q
-from django.utils.text import slugify
 from rest_framework import serializers
 from shipping.models import Shipment
 
@@ -366,7 +365,7 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
 
     def get_product_slug(self, obj):
         product = self._accessible_product(obj)
-        return slugify(product.name) if product else None
+        return product.slug if product else None
 
     def get_review_type(self, obj):
         # Use product_id (not the live FK) so the badge is correct even when the
@@ -502,7 +501,7 @@ class ReviewAdminSerializer(serializers.ModelSerializer):
         return obj.product.name if (obj.product_id and obj.product) else None
 
     def get_product_slug(self, obj):
-        return slugify(obj.product.name) if (obj.product_id and obj.product) else None
+        return obj.product.slug if (obj.product_id and obj.product) else None
 
     def get_review_type(self, obj):
         return "product" if obj.product_id else "shop"
@@ -570,7 +569,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         return obj.product.name if (obj.product_id and obj.product) else None
 
     def get_product_slug(self, obj):
-        return slugify(obj.product.name) if (obj.product_id and obj.product) else None
+        return obj.product.slug if (obj.product_id and obj.product) else None
 
     def get_review_type(self, obj):
         return "product" if obj.product_id else "shop"
@@ -622,6 +621,7 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
         model = Product
         fields = [
             "id",
+            "slug",
             "name",
             "description",
             "base_price",
@@ -768,6 +768,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id",
+            "slug",
             "name",
             "description",
             "price",

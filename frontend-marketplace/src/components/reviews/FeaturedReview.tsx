@@ -102,7 +102,7 @@ export default function FeaturedReview({ review }: FeaturedReviewProps) {
 
           {hasProductLink && (
             <Link
-              href={`/product/${review.product_slug}`}
+              href={`/product/${review.product_slug}/`}
               className="inline-flex items-center gap-1.5 text-sm font-medium rounded-xl px-4 py-2 border transition-opacity hover:opacity-70 w-fit"
               style={{
                 borderColor: "var(--sidebar-border)",

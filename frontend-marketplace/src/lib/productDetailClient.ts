@@ -16,6 +16,7 @@ export const PRODUCT_DETAIL_REVALIDATE_MS = 20 * 1000;
 /** At most this many other versions are warmed up in the background. */
 const MAX_SIBLING_PREFETCH = 12;
 
+/** ``id`` is a numeric id or a page slug; the API accepts both. */
 export function productDetailUrl(id: number | string): string {
   return `/api/products/${id}/`;
 }
@@ -33,7 +34,7 @@ export function seedProductDetail(product: ProductDetail): void {
 }
 
 export function fetchProductDetail(
-  id: number,
+  id: number | string,
   options: { signal?: AbortSignal; force?: boolean } = {}
 ): Promise<ProductDetail> {
   return fetchJsonCached<ProductDetail>(productDetailUrl(id), {
@@ -90,6 +91,7 @@ export function optimisticVersion(
 }
 
 const PRODUCT_PATH = /^\/product\/(\d+)\/?$/;
+const PRODUCT_REF_PATH = /^\/product\/([A-Za-z0-9_-]+)\/?$/;
 
 /** ``/product/123/`` → ``123`` (``null`` for any other path). */
 export function productIdFromPath(pathname: string | null | undefined): number | null {
@@ -97,10 +99,30 @@ export function productIdFromPath(pathname: string | null | undefined): number |
   return match ? Number(match[1]) : null;
 }
 
+/** ``/product/beef-pelmeni/`` → ``beef-pelmeni`` (a slug or a numeric id; ``null`` otherwise). */
+export function productRefFromPath(pathname: string | null | undefined): string | null {
+  const match = pathname ? PRODUCT_REF_PATH.exec(pathname) : null;
+  return match ? match[1]! : null;
+}
+
+/**
+ * The id of the version a page address points at, found among the versions already
+ * loaded (this product and the other versions on its card). ``null`` when unknown.
+ */
+export function productIdForRef(
+  ref: string,
+  product: ProductDetail | null | undefined
+): number | null {
+  if (/^\d+$/.test(ref)) return Number(ref);
+  if (!product) return null;
+  if (product.slug === ref) return product.id;
+  return (product.options ?? []).find((option) => option.slug === ref)?.id ?? null;
+}
+
 /** Swap the address bar to another version of the card without a Next navigation. */
-export function replaceProductUrl(id: number): void {
+export function replaceProductUrl(ref: string | number): void {
   if (typeof window === "undefined") return;
-  const href = `/product/${id}/`;
+  const href = `/product/${ref}/`;
   if (window.location.pathname === href) return;
   window.history.replaceState(null, "", href);
 }

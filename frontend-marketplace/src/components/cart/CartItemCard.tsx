@@ -9,9 +9,11 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { getPrimaryProductImageUrl } from "@/lib/productImageUrl";
 import { getAuthUrl } from "@/utils/authHelpers";
 import StorageBadge from "@/components/product/StorageBadge";
+import { productHref } from "@/lib/productHref";
 
 interface Product {
   id: number;
+  slug?: string | null;
   name: string;
   price: string;
   image_url?: string | null;
@@ -94,7 +96,7 @@ const CartItemCard = memo<CartItemCardProps>(
         <div className="flex gap-3 sm:gap-4">
           {/* Product image */}
           <Link
-            href={`/product/${product.id}`}
+            href={productHref(product)}
             className="shrink-0"
             tabIndex={-1}
             aria-hidden="true"
@@ -124,7 +126,7 @@ const CartItemCard = memo<CartItemCardProps>(
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <Link
-                  href={`/product/${product.id}`}
+                  href={productHref(product)}
                   className="font-semibold text-sm leading-snug hover:underline line-clamp-2 transition-colors"
                   style={{ color: "var(--foreground)" }}
                 >

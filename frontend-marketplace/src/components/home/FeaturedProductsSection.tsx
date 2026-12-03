@@ -7,6 +7,7 @@ import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { Ornament } from "@/components/holiday/SeasonArt";
 import { useSeason } from "@/contexts/SeasonContext";
 import { fetchJsonCached } from "@/lib/jsonCache";
+import { productHref } from "@/lib/productHref";
 
 // ─────────────────────────────────────────────────────────────────
 // Uses `sort` query param (e.g. created_at_desc) from ProductList API.
@@ -15,6 +16,7 @@ import { fetchJsonCached } from "@/lib/jsonCache";
 
 interface Product {
   id: number;
+  slug?: string | null;
   name: string;
   description?: string | null;
   price: string;
@@ -178,7 +180,7 @@ export default function FeaturedProductsSection({
                 return (
                   <Link
                     key={product.id}
-                    href={`/product/${product.id}`}
+                    href={productHref(product)}
                     className="group flex gap-4 p-4 rounded-2xl border transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
                     style={{
                       background: "var(--card-bg)",

@@ -139,7 +139,7 @@ export default function ReviewCard({ review, maxCommentLength = 200 }: ReviewCar
       {/* Product link */}
       {hasProductLink && (
         <Link
-          href={`/product/${review.product_slug}`}
+          href={`/product/${review.product_slug}/`}
           className="inline-flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-70 mt-auto pt-2 border-t"
           style={{ color: "var(--muted-foreground)", borderColor: "var(--sidebar-border)" }}
         >

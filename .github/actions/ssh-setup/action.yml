@@ -1,0 +1,69 @@
+name: SSH to the production server
+description: >
+  Loads the deploy key into an ssh-agent (the key never stays on disk), pins the server's host key and writes
+  an ssh alias called "prod". Values come in as inputs because composite actions cannot read secrets directly.
+inputs:
+  host:        { description: Server address,                required: true }
+  port:        { description: SSH port,                      required: false, default: "22" }
+  username:    { description: SSH user,                      required: true }
+  key:         { description: Private key,                   required: true }
+  passphrase:  { description: Key passphrase (may be empty), required: false, default: "" }
+  known-hosts: { description: "Pinned host key line(s) for the server (output of ssh-keyscan). Empty = trust on first use for this run only", required: false, default: "" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        IN_HOST: ${{ inputs.host }}
+        IN_PORT: ${{ inputs.port }}
+        IN_USER: ${{ inputs.username }}
+        IN_KEY: ${{ inputs.key }}
+        IN_PASSPHRASE: ${{ inputs.passphrase }}
+        IN_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        set -euo pipefail
+        [ -n "$IN_HOST" ] && [ -n "$IN_USER" ] && [ -n "$IN_KEY" ] || { echo "::error::SERVER_HOST / SERVER_USERNAME / SERVER_SSH_KEY secrets are not set"; exit 1; }
+        IN_PORT="${IN_PORT:-22}"
+        install -d -m 700 ~/.ssh
+
+        eval "$(ssh-agent -s)" >/dev/null
+        echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+        echo "SSH_AGENT_PID=$SSH_AGENT_PID" >> "$GITHUB_ENV"
+
+        keyfile="$(mktemp)"; chmod 600 "$keyfile"
+        printf '%s\n' "$IN_KEY" > "$keyfile"
+        if [ -n "$IN_PASSPHRASE" ]; then
+          askpass="$(mktemp)"; chmod 700 "$askpass"
+          printf '#!/bin/sh\nprintf "%%s\\n" "$SSH_KEY_PASSPHRASE"\n' > "$askpass"
+          SSH_KEY_PASSPHRASE="$IN_PASSPHRASE" SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=none \
+            ssh-add "$keyfile" </dev/null >/dev/null 2>&1 || { rm -f "$keyfile" "$askpass"; echo "::error::could not load the SSH key (wrong passphrase or malformed key)"; exit 1; }
+          rm -f "$askpass"
+        else
+          ssh-add "$keyfile" </dev/null >/dev/null 2>&1 || { rm -f "$keyfile"; echo "::error::could not load the SSH key"; exit 1; }
+        fi
+        rm -f "$keyfile"
+
+        if [ -n "$IN_KNOWN_HOSTS" ]; then
+          printf '%s\n' "$IN_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        else
+          echo "::warning::SERVER_KNOWN_HOSTS is not set: the server's host key is accepted on first contact in every run. Add the secret (see docs/CICD_RUNBOOK.md) to pin it."
+          ssh-keyscan -p "$IN_PORT" -H "$IN_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::could not reach the server on the SSH port (SERVER_HOST/SERVER_PORT correct? firewall?)"; exit 1; }
+        fi
+        chmod 600 ~/.ssh/known_hosts
+
+        cat > ~/.ssh/config <<CFG
+        Host prod
+          HostName $IN_HOST
+          Port $IN_PORT
+          User $IN_USER
+          StrictHostKeyChecking yes
+          UserKnownHostsFile ~/.ssh/known_hosts
+          ServerAliveInterval 15
+          ServerAliveCountMax 8
+          ConnectTimeout 30
+          LogLevel ERROR
+        CFG
+        sed -i 's/^        //' ~/.ssh/config
+        chmod 600 ~/.ssh/config
+        ssh prod 'echo "ssh ok: $(whoami)@$(hostname -s)"' | sed -E 's/@.*/@<server>/'

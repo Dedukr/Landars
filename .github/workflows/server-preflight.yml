@@ -1,0 +1,83 @@
+name: Server preflight (read-only)
+
+# Run this BEFORE the first release, and any time you wonder "is the server set up the way the pipeline expects?".
+# It connects with the same secrets as the deploy, uploads the deploy scripts, and runs `deploy.sh preflight`,
+# which only READS: it verifies the SSH secrets, finds the running stack, checks that postgres/redis are healthy
+# on their data volumes, that the database is not empty, and which .env values are present.
+# It never starts, stops, recreates or deletes anything. The log of this run is public (the repo is public), so
+# the script prints structure and names only - never values or secrets.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      PROJECT_PATH: ${{ secrets.PROJECT_PATH }}
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          passphrase: ${{ secrets.SERVER_SSH_PASSPHRASE }}
+          known-hosts: ${{ secrets.SERVER_KNOWN_HOSTS }}
+
+      - name: Upload the deploy scripts (a new directory .cd next to the project; nothing else is written)
+        run: |
+          set -euo pipefail
+          [ -n "$PROJECT_PATH" ] || { echo "::error::PROJECT_PATH secret is empty"; exit 1; }
+          q="$(printf '%q' "$PROJECT_PATH")"
+          tar -C deploy --exclude=./tests -czf - . | ssh prod "bash -c 'set -euo pipefail; P=$q; [ -d \"\$P\" ] || { echo \"PROJECT_PATH does not exist on the server\"; exit 1; }; rm -rf \"\$P/.cd.new\"; mkdir -p \"\$P/.cd.new\"; tar -xzf - -C \"\$P/.cd.new\"; chmod 755 \"\$P/.cd.new/deploy.sh\"; rm -rf \"\$P/.cd.old\"; if [ -d \"\$P/.cd\" ]; then mv \"\$P/.cd\" \"\$P/.cd.old\"; fi; mv \"\$P/.cd.new\" \"\$P/.cd\"'"
+
+      - name: Audit
+        env:
+          REGISTRY_NS: ${{ vars.DOCKERHUB_NAMESPACE || 'dedukr' }}
+          INFRA_PROJECT: ${{ vars.INFRA_PROJECT }}
+          PG_VOLUME: ${{ vars.PG_VOLUME }}
+          INFRA_NETWORK: ${{ vars.INFRA_NETWORK }}
+          STATIC_VOLUME: ${{ vars.STATIC_VOLUME }}
+          MEDIA_VOLUME: ${{ vars.MEDIA_VOLUME }}
+        run: |
+          set -euo pipefail
+          q="$(printf '%q' "$PROJECT_PATH")"; ns="$(printf '%q' "$REGISTRY_NS")"
+          extra=""
+          for v in INFRA_PROJECT PG_VOLUME INFRA_NETWORK STATIC_VOLUME MEDIA_VOLUME; do
+            val="${!v:-}"; [ -z "$val" ] || extra="$extra $v=$(printf '%q' "$val")"
+          done
+          ssh prod "env DB_HARDEN_PUBLIC_LOG=1 PROJECT_PATH=$q REGISTRY_NS=$ns$extra bash $q/.cd/deploy.sh preflight"
+
+      - name: What does a stranger on the internet see on the database ports?
+        if: ${{ always() }}
+        run: |
+          set -uo pipefail
+          exposed=0
+          for port in 5432 5433; do
+            if ! timeout 8 bash -c "exec 3<>/dev/tcp/$SERVER_HOST/$port" 2>/dev/null; then
+              echo "port $port: no answer (closed or filtered) - best possible result"; continue
+            fi
+            out="$(PGCONNECT_TIMEOUT=8 PGPASSWORD=probe psql "host=$SERVER_HOST port=$port user=probe dbname=probe sslmode=prefer" -tAc 'select 1' 2>&1 || true)"
+            case "$out" in
+              *"pg_hba.conf rejects connection"*|*"no pg_hba.conf entry"*)
+                echo "port $port: answers, but pg_hba rejects every internet address BEFORE a password is asked (guarded)" ;;
+              *"password authentication failed"*|*"no password supplied"*|*"does not exist"*|*"authentication"*)
+                echo "::error title=Postgres reachable from the internet::port $port lets strangers try passwords. Run the 'Harden Postgres' workflow (action=apply). See docs/CICD_RUNBOOK.md section 10."
+                exposed=1 ;;
+              *) echo "port $port: answers, but not like Postgres (unknown); treating as closed" ;;
+            esac
+          done
+          exit "$exposed"

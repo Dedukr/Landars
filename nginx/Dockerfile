@@ -12,6 +12,8 @@ RUN apk add --no-cache openssl
 COPY nginx.conf.main /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY https-app.conf /etc/nginx/snippets/https-app.conf
+# Default upstream (dev). Production bind-mounts /etc/nginx/active from the host to switch releases.
+COPY active/upstream.conf /etc/nginx/active/upstream.conf
 COPY localhost-cert.cnf /etc/nginx/localhost-cert.cnf
 COPY docker-entrypoint.d/20-localhost-cert.sh /docker-entrypoint.d/20-localhost-cert.sh
 RUN chmod +x /docker-entrypoint.d/20-localhost-cert.sh
