@@ -41,20 +41,32 @@ new = sorted(
 )
 print(f"migrations not in the baseline: {len(new)}")
 
-# Tables created by any of the new migrations: the serving version has never seen them, so a NOT NULL column on
-# them cannot break its INSERTs (the same rule as the deploy guard, which keeps its set over the whole plan).
-created = {
-    (app, op.name_lower)
-    for app, name in new
-    for op in loader.graph.nodes[(app, name)].operations
-    if isinstance(op, ops.CreateModel)
-}
+# Migrations the base of this change already has (written by run-backend-tests.sh; empty = unknown). A table created
+# by a migration of THIS change is new: the serving version never writes to it, so a NOT NULL column on it cannot
+# break its INSERTs (the deploy guard applies the same rule to the server's pending plan). A table created by a
+# migration that already shipped is not exempt. Without a base, only the same migration's CreateModel counts.
+shipped = set()
+if os.path.exists("/ci/shipped-migrations.txt"):
+    with open("/ci/shipped-migrations.txt") as f:
+        shipped = {line.strip() for line in f if line.strip()}
+created_in_change = set()
+if shipped:
+    created_in_change = {
+        (app, op.name_lower)
+        for app, name in new
+        if f"{app}.{name}" not in shipped
+        for op in loader.graph.nodes[(app, name)].operations
+        if isinstance(op, ops.CreateModel)
+    }
 
 errors, notes = [], []
 for app, name in new:
     migration = loader.graph.nodes[(app, name)]
     state_before = loader.project_state((app, name), at_end=False)
+    created = set(created_in_change)
     for op in migration.operations:
+        if isinstance(op, ops.CreateModel):
+            created.add((app, op.name_lower))
         nn = guard.not_null_reason(op, app, state_before, created)
         if nn:
             errors.append(f"{app}.{name}: {nn}")

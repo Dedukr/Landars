@@ -317,10 +317,11 @@ adopt_live_slot() { # <slot nginx points at>
   rel="$(cinfo '{{index .Config.Labels "landars.release"}}' "landars-backend-$live")"
   [[ "$rel" =~ ^[0-9a-f]{40}$ ]] || die "slot '$live' carries no valid release label. Needs a human."
   VERIFY_HOST=localhost verify_via_nginx "$(short_sha "$rel")" || die "nginx points at '$live' but it does not answer as release $(short_sha "$rel"). Needs a human."
-  warn "an earlier release was interrupted after its traffic switch: nginx serves slot '$live' (release $(short_sha "$rel")) while state.env said '$OLD_SLOT'. Recording what customers actually get."
-  write_state "$live" "$rel" "$(running_nginx_tag)"
+  warn "an earlier release was interrupted after its traffic switch: nginx serves slot '$live' (release $(short_sha "$rel")) while state.env said '$OLD_SLOT'. Adopting what customers actually get."
   OLD_SLOT="$live"
   ADOPTED_REL="$rel"
+  # state.env is written by ensure_live_workers, only once Celery runs in this slot: if moving the workers fails,
+  # the next release sees the same mismatch and tries again instead of removing the idle slot's (only) workers.
 }
 
 # After adopt_live_slot: the live slot must run Celery (beat + both workers) before anything removes the idle slot,
@@ -333,18 +334,28 @@ ensure_live_workers() {
   for s in celery-beat celery celery-email; do
     [[ -n "$(docker ps -q --filter "name=^landars-$s-$live\$")" ]] || missing=1
   done
-  (( missing )) || { ok "Celery beat/workers already run in the live slot $live"; return 0; }
+  if (( ! missing )); then
+    write_state "$live" "$ADOPTED_REL" "$(running_nginx_tag)"
+    ok "Celery beat/workers already run in the live slot $live; recorded it as live"
+    return 0
+  fi
   warn "the interrupted release did not finish its worker swap: moving Celery beat/workers to the live slot $live"
   ids="$(for s in celery-beat celery celery-email; do docker ps -q --filter "name=^landars-$s-$idle\$"; done | tr '\n' ' ')"
   # shellcheck disable=SC2086
   [[ -z "${ids// /}" ]] || docker stop -t 100 $ids >/dev/null 2>&1 || true
   if ! ( RELEASE_SHA="$ADOPTED_REL"; export_compose_env
          dc_slot "$live" up -d --no-deps "celery-$live" "celery-email-$live" "celery-beat-$live" >/dev/null ); then
+    # whatever part of the live slot's Celery did start goes down again first: never two beats or two worker pools
+    local partial
+    partial="$(for s in celery-beat celery celery-email; do docker ps -q --filter "name=^landars-$s-$live\$"; done | tr '\n' ' ')"
+    # shellcheck disable=SC2086
+    [[ -z "${partial// /}" ]] || docker stop -t 100 $partial >/dev/null 2>&1 || true
     # shellcheck disable=SC2086
     [[ -z "${ids// /}" ]] || docker start $ids >/dev/null 2>&1 || true
-    die "could not start Celery in the live slot $live; the previous workers were started again. Needs a human (docs/CICD_RUNBOOK.md)."
+    die "could not start Celery in the live slot $live; the previous workers were started again and state.env was left unchanged. Needs a human (docs/CICD_RUNBOOK.md)."
   fi
-  ok "Celery beat/workers run in the live slot $live (release $(short_sha "$ADOPTED_REL"))"
+  write_state "$live" "$ADOPTED_REL" "$(running_nginx_tag)"
+  ok "Celery beat/workers run in the live slot $live (release $(short_sha "$ADOPTED_REL")); recorded it as live"
 }
 
 # ------------------------------------------------------------------ images
