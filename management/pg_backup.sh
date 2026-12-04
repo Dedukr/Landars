@@ -72,6 +72,38 @@ defer_application_restart_for_development_refresh() {
     [[ "${DEVELOPMENT_DB_REFRESH:-}" == "1" ]]
 }
 
+# Blue/green servers (deploy/deploy.sh) run the app as landars-backend-blue / -green and record the live
+# slot in .cd-state/state.env; the compose `backend` service is not used there, and starting it would put a
+# second, stale copy of the app next to the live one. So when that state file exists, every backend action
+# below goes to the live slot's container. Without it (a development machine) the compose service is used.
+live_slot_backend() {
+    local state="${PROJECT_DIR:-.}/.cd-state/state.env" slot
+    [[ -f "$state" ]] || return 1
+    slot="$(sed -n 's/^ACTIVE_SLOT=//p' "$state" | head -1)"
+    [[ "$slot" == blue || "$slot" == green ]] || return 1
+    printf 'landars-backend-%s' "$slot"
+}
+
+restart_backend_service() { # restart_backend_service up|restart   (compose verb used off blue/green)
+    local live
+    if live="$(live_slot_backend)"; then
+        docker restart "$live" >/dev/null 2>&1
+    elif [[ "$1" == up ]]; then
+        docker compose up -d backend >/dev/null 2>&1 || docker-compose up -d backend >/dev/null 2>&1
+    else
+        docker compose restart backend >/dev/null 2>&1 || docker-compose restart backend >/dev/null 2>&1
+    fi
+}
+
+backend_manage() { # backend_manage <manage.py args...>
+    local live
+    if live="$(live_slot_backend)"; then
+        docker exec "$live" python manage.py "$@"
+    else
+        docker compose exec -T backend python manage.py "$@" || docker-compose exec -T backend python manage.py "$@"
+    fi
+}
+
 # Color codes for enhanced output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -1148,37 +1180,29 @@ restore_postgresql_backup() {
         else
         # Only start backend and run migrations if restoring to the main database
     log_info "🚀 Starting backend service..."
-        if docker compose up -d backend >/dev/null 2>&1 || docker-compose up -d backend >/dev/null 2>&1; then
+        if restart_backend_service up; then
         log_success "Backend service started"
     else
         log_warning "Failed to start backend service (may already be running)"
     fi
-    
+
         # Wait for backend to be ready
     log_info "⏳ Waiting for backend to be ready..."
     sleep 10
-    
+
         # Run migrations to ensure everything is in sync
     log_info "🔄 Running Django migrations..."
-        if docker compose exec backend python manage.py migrate >/dev/null 2>&1 || docker-compose exec backend python manage.py migrate >/dev/null 2>&1; then
+        if backend_manage migrate --noinput >/dev/null 2>&1; then
         log_success "Django migrations completed"
     else
         log_warning "Django migrations failed - this might be normal if database is already up to date"
     fi
-    
+
         # Final verification with user count
     log_info "🔍 Final verification..."
     local user_count=0
-        user_count=$(docker compose exec backend python manage.py shell -c "
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-    print(User.objects.count())
-        " 2>/dev/null | tail -1 | tr -d ' ' || echo "0") || docker-compose exec backend python manage.py shell -c "
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        print(User.objects.count())
-        " 2>/dev/null | tail -1 | tr -d ' ' || echo "0"
-    
+        user_count=$(backend_manage shell -c "from django.contrib.auth import get_user_model; print(get_user_model().objects.count())" 2>/dev/null | tail -1 | tr -d ' ')
+
     # Ensure user_count is numeric
     if ! [[ "$user_count" =~ ^[0-9]+$ ]]; then
         user_count=0
@@ -1393,7 +1417,7 @@ promote_database() {
         log_info "Application writers stay stopped until local development files are erased."
     else
     log_info "🚀 Restarting backend service..."
-    if docker compose restart backend >/dev/null 2>&1 || docker-compose restart backend >/dev/null 2>&1; then
+    if restart_backend_service restart; then
         log_success "✓ Backend service restarted"
     else
         log_warning "⚠️  Failed to restart backend service (may need manual restart)"
@@ -1404,7 +1428,7 @@ promote_database() {
     sleep 10
     
     log_info "🔄 Running Django migrations..."
-    if docker compose exec backend python manage.py migrate >/dev/null 2>&1 || docker-compose exec backend python manage.py migrate >/dev/null 2>&1; then
+    if backend_manage migrate --noinput >/dev/null 2>&1; then
         log_success "✓ Django migrations completed"
     else
         log_warning "⚠️  Django migrations failed (may be normal if database is up to date)"
@@ -2289,7 +2313,7 @@ restore_pitr_backup() {
         else
         # Restart backend service
         log_info "🚀 Restarting backend service..."
-        if docker compose restart backend >/dev/null 2>&1 || docker-compose restart backend >/dev/null 2>&1; then
+        if restart_backend_service restart; then
             log_success "Backend service restarted"
         else
             log_warning "Backend service restart may have failed (check manually)"
@@ -2301,7 +2325,7 @@ restore_pitr_backup() {
         
         # Run migrations
         log_info "🔄 Running Django migrations..."
-        if docker compose exec -T backend python manage.py migrate --noinput >/dev/null 2>&1 || docker-compose exec -T backend python manage.py migrate --noinput >/dev/null 2>&1; then
+        if backend_manage migrate --noinput >/dev/null 2>&1; then
             log_success "Django migrations completed"
         else
             log_warning "Migrations may have failed (check manually)"

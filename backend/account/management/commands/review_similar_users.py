@@ -10,6 +10,11 @@ Examples::
     python manage.py review_similar_users
     python manage.py review_similar_users --threshold 0.95
     python manage.py review_similar_users --dry-run --limit 20
+
+Where to run it:
+
+* server (blue/green, live slot, interactive): ``.cd/deploy.sh manage review_similar_users``
+* local: ``docker compose exec backend python manage.py review_similar_users``
 """
 
 from __future__ import annotations
