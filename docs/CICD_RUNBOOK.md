@@ -36,7 +36,7 @@ push ─► CI (параллельно)                         ─► рели�
 | Запрещённые команды | `compose down`, `volume rm/prune`, `network rm`, `system prune`, `docker rm -v`, `DROP/TRUNCATE/DELETE`, остановка postgres/redis. CI **падает**, если такая команда появится в скриптах деплоя (`deploy/tests/lint.sh`). |
 | `makemigrations` на сервере | Больше не выполняется. «Модель изменена без миграции» ловит CI. |
 | Postgres из интернета | `pg_hba` отклоняет посторонние адреса до запроса пароля, порт привязан к `127.0.0.1`; доступ для вас — SSH-туннель (§10). |
-| Старые скрипты | `management/deploy.sh` и `management/rollback.sh` обезврежены (выходят с ошибкой): они делали `compose down` по всему стеку и `DROP DATABASE`. |
+| Старые скрипты | `management/deploy.sh` и `management/rollback.sh` удалены из репозитория (они делали `compose down` по всему стеку и `DROP DATABASE`). Релиз и откат — только через workflow **Deploy** (§5). |
 
 ## 3. Правила миграций (важно)
 
@@ -130,8 +130,10 @@ Actions → **Deploy** → Run workflow → поставить галочку **
 
 ## 5. Повседневная работа
 
-* **Обычный релиз** — просто `git push` в `main`. Следите во вкладке Actions → Deploy.
+* **Ветки** — работа идёт в `dev` (и в ветках от неё); `main` — то, что на проде. Релиз = слить `dev` в `main`.
+* **Обычный релиз** — push (merge) в `main`. Следите во вкладке Actions → Deploy.
 * **Pull request** — запускается только CI (тесты и сборка), на сервер ничего не уходит, секреты форкам недоступны.
+  Если PR меняет `deploy/**`, `nginx/**` или `docker-compose.yml`, дополнительно идёт **Deploy rehearsal** (§5.1).
 * **Откат** — Actions → Deploy → Run workflow → `sha` = нужный (ранее собранный) коммит. Это обычный релиз без
   простоя из готовых образов (~2 мин). Образы есть у каждого коммита, прошедшего через этот пайплайн.
 * **Повторить тот же релиз** — тем же способом, `sha` = текущий.
@@ -140,6 +142,26 @@ Actions → **Deploy** → Run workflow → поставить галочку **
 Если релиз упал: пока шаг 7 («переключение») не прошёл — клиенты вообще ничего не заметили. Если сбой
 после переключения — скрипт сам возвращает старую версию (nginx снова на неё, воркеры старой версии
 запускаются обратно). В логе — причина.
+
+### 5.1 Все workflow
+
+| Workflow | Когда | Что делает |
+|---|---|---|
+| `ci.yml` (**CI**) | каждый pull request; из `deploy.yml` при push в `main` | shellcheck + `deploy/tests/lint.sh` + проверка compose-шаблонов; backend: сборка образа, `check`, `makemigrations --check`, тесты внутри образа; frontend (Node 24): `npm ci`, lint, `tsc --noEmit`, jest, сборка образа; nginx: `nginx -t`. При релизе пушит образы `:<sha>` в Docker Hub. |
+| `deploy.yml` (**Deploy**) | push в `main`, ручной запуск | §1, §4.5, §5. Входы: `sha`, `bootstrap`, `allow_breaking_migrations`, `skip_tests`. |
+| `deploy-rehearsal.yml` (**Deploy rehearsal**) | PR, меняющий `deploy/**`, `nginx/**`, `docker-compose.yml` или сам workflow; ручной запуск | Полная репетиция на одноразовой копии стека на раннере: bootstrap, два релиза под постоянной нагрузкой (ноль ошибок), намеренные сбои и откаты. Сервер и секреты не трогает. Локально то же: `deploy/tests/run-local.sh`. |
+| `server-preflight.yml` (**Server preflight (read-only)**) | вручную | §4.4. |
+| `harden-postgres.yml` (**Harden Postgres**) | вручную, `action` = `status` / `apply` / `revert` | §10. |
+
+Deploy, preflight и Harden Postgres делят одну очередь (`concurrency: production-deploy`): к серверу одновременно
+ходит только один из них.
+
+### 5.2 Версии и обновления
+
+* Node 24 везде: `setup-node` в CI (`node-version: 24`), образ фронтенда `node:24-alpine`, `@types/node` `^24`.
+  Backend — Python 3.12 (`python:3.12-alpine`).
+* Все GitHub Actions закреплены по SHA коммита (`uses: …@<sha> # vX.Y.Z`). Обновляет их Dependabot
+  (`.github/dependabot.yml`): раз в неделю один сгруппированный PR в `dev` с префиксом `ci`.
 
 ## 6. Команды на сервере
 
@@ -172,6 +194,7 @@ tail -50 .cd-state/runs/$(cat .cd-state/runs/LATEST).log   # лог послед
 | CI: «Missing repository variable» | §4.2. |
 | `Public check failed` в конце | Сервер считает релиз живым, но снаружи (Cloudflare/DNS) не видно `X-Release`. Старая версия уже удалена: проверьте сайт. |
 | Два релиза подряд | Второй ждёт первый (`concurrency`). Промежуточные коммиты пропускаются — деплоится последний. |
+| Нужно откатить и базу | Workflow откатывает только код. Базу — вручную, из дампа `.cd-state/backups/` или `management/pg_backup.sh restore` (§6). |
 | Деплой «завис» в Actions | Релиз идёт на сервере независимо от Actions. `deploy.sh status` и лог в `.cd-state/runs/`. |
 
 ## 8. Чего не делать

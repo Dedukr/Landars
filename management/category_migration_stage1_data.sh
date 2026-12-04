@@ -57,10 +57,11 @@
 #   2. ./management/category_migration_stage1_data.sh --status
 #      → must show: model .parent=True, parent_id=present, VERDICT: READY for stage 1
 #   3. ./management/category_migration_stage1_data.sh
-#   4. ./management/deploy.sh          # deploy new code + schema migration
+#   4. GitHub Actions -> Deploy        # release new code + schema migration
+#                                      # (tick allow_breaking_migrations: it drops a column)
 #   5. ./management/category_migration_stage2_finalize.sh
 #
-#   Do NOT run deploy.sh or `docker compose pull/up` before step 3.
+#   Do NOT release the new code or run `docker compose pull/up` before step 3.
 #   The running backend image must still be the OLD one (with ProductCategory.parent).
 #
 # Usage:
@@ -217,7 +218,7 @@ preflight() {
         error "  model .parent=True  AND  database parent_id column present"
         error ""
         error "On this machine the schema is already migrated (typical after dev testing or"
-        error "after ./management/deploy.sh). That is NOT the prod pre-migration state."
+        error "after the new code was released). That is NOT the prod pre-migration state."
         error ""
         error "On production (unchanged deploy), run first:"
         error "  ./management/category_migration_stage1_data.sh --status"
@@ -433,8 +434,9 @@ Data migration is done and validated. The database now has:
 NEXT STEPS (do NOT skip):
   1. Deploy the full code changes normally (models.py parent-field removal + the
      auto-generated migration 0053_alter_productcategory_options_and_more, updated
-     admin/serializers/views/services, and the frontend rebuild), e.g. via your usual:
-       ./management/deploy.sh
+     admin/serializers/views/services, and the frontend rebuild): GitHub Actions ->
+     Deploy -> Run workflow, with allow_breaking_migrations ticked (deploy/deploy.sh
+     refuses a migration that removes a field otherwise).
      This will apply the schema migration that drops ProductCategory.parent.
   2. Once that deploy is confirmed healthy, run:
        ./management/category_migration_stage2_finalize.sh

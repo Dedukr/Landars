@@ -96,7 +96,7 @@ print_category_migration_status() {
             echo "VERDICT: READY for ./management/category_migration_stage1_data.sh"
             echo ""
             echo "This is the expected state on production BEFORE the category redesign deploy."
-            echo "Do NOT run ./management/deploy.sh or 'docker compose pull/up' before stage 1."
+            echo "Do NOT release the new code (Deploy workflow in GitHub Actions) or run 'docker compose pull/up' before stage 1."
             return 0
             ;;
         ready_stage2)

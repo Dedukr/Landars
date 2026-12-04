@@ -34,8 +34,7 @@ Landars Food Platform is a full-stack food delivery application designed for res
 - **Modern Tech Stack**: Django 5.2, Next.js 15, PostgreSQL, Docker
 - **Enterprise Security**: JWT authentication, rate limiting, account lockout
 - **Advanced Backup**: Point-in-Time Recovery (PITR) with WAL archiving
-- **Production Ready**: Comprehensive monitoring, logging, and deployment scripts
-- **Scalable Architecture**: Microservices-ready with container orchestration
+- **Zero-downtime releases**: blue/green deploys from GitHub Actions, rollback to any built commit
 
 ## ✨ Features
 
@@ -75,15 +74,13 @@ Landars Food Platform is a full-stack food delivery application designed for res
 
 ### 🚀 DevOps & CI/CD
 
-- **GitHub Actions Pipeline** - Modular, security-first CI/CD
-- **Automatic Rollback** - Reverts on deployment failure
-- **Security Scanning** - Dependency, secret, and container scanning
-- **Docker Containerization** - Multi-platform builds with caching
-- **Docker Compose** orchestration
-- **Nginx Reverse Proxy** with SSL support
-- **Automated Testing** - Unit, integration, and build tests
-- **Health Monitoring** - Comprehensive post-deployment checks
-- **Environment Configuration** with secure secrets management
+- **GitHub Actions CI** - backend tests inside the production image, frontend lint/types/jest/build, `nginx -t`, shellcheck and a safety lint for the deploy scripts
+- **Blue/green releases** - the new version starts next to the old one, nginx is reloaded (not restarted) to switch
+- **Automatic recovery** - a failed release leaves or puts the previous version back; rollback = redeploy an older commit
+- **Pre-release backup** - every release takes and verifies a `pg_dump` first
+- **Docker images tagged by commit SHA** on Docker Hub (single platform, `linux/amd64` by default)
+- **Nginx reverse proxy** with TLS
+- **SHA-pinned GitHub Actions**, kept current by a weekly Dependabot PR
 
 ## 🏗️ Architecture
 
@@ -94,8 +91,10 @@ graph TB
     end
 
     subgraph "Backend Layer"
-        B[Django REST API<br/>Port 8000]
+        B[Django REST API<br/>Gunicorn, port 8000]
+        G[Celery workers + beat]
         C[PostgreSQL Database<br/>Port 5432]
+        H[Redis<br/>broker + cache]
     end
 
     subgraph "Infrastructure Layer"
@@ -104,9 +103,12 @@ graph TB
         F[AWS S3 Storage]
     end
 
-    A --> D
+    D --> A
     D --> B
     B --> C
+    B --> H
+    G --> H
+    G --> C
     B --> F
 
     style A fill:#61dafb
@@ -119,78 +121,72 @@ graph TB
 
 ```
 FoodPlatform/
-├── backend/                    # Django REST API
-│   ├── account/               # User authentication & management
-│   ├── api/                   # Core business logic
-│   ├── backend/               # Django settings & configuration
-│   ├── static/                # Static files
-│   ├── templates/             # Email templates
-│   └── requirements.txt      # Python dependencies
-├── frontend-marketplace/      # Next.js frontend application
-│   ├── src/
-│   │   ├── app/              # Next.js app router pages
-│   │   ├── components/       # React components
-│   │   ├── contexts/         # React contexts
-│   │   ├── hooks/            # Custom React hooks
-│   │   └── utils/            # Utility functions
-│   └── package.json           # Node.js dependencies
-├── postgresql/               # PostgreSQL configuration
-├── nginx/                    # Nginx configuration
-├── management/               # Deployment & maintenance scripts
-├── db_backups/              # Database backup storage
-├── docker compose.yml       # Container orchestration
-└── README.md               # This file
+├── .github/
+│   ├── workflows/             # CI, Deploy, Deploy rehearsal, Server preflight, Harden Postgres
+│   ├── actions/ssh-setup/     # composite action: SSH to the production server
+│   ├── ci/                    # backend test gate, CI env placeholders, known failures
+│   └── dependabot.yml         # weekly SHA-pin updates for GitHub Actions (PR into dev)
+├── backend/                   # Django REST API (Python 3.12)
+│   ├── account/               # users, auth, profiles
+│   ├── api/                   # catalog, cart, orders, checkout
+│   ├── backend/               # settings, urls, Celery app
+│   ├── billing/ shipping/ festival/ notifications/ reconciliation/
+│   ├── templates/             # email templates
+│   └── requirements.txt
+├── frontend-marketplace/      # Next.js 15 storefront (Node 24)
+│   ├── src/                   # app router pages, components, hooks, utils
+│   └── e2e/                   # Playwright tests
+├── deploy/                    # release machinery that runs on the server
+│   ├── deploy.sh lib.sh       # blue/green release (see docs/CICD_RUNBOOK.md)
+│   ├── db-harden.sh           # pg_hba hardening used by the Harden Postgres workflow
+│   ├── guard_migrations.py    # refuses breaking migrations during a release
+│   ├── compose/               # slot.yml (blue/green app tier), edge.yml (nginx)
+│   └── tests/                 # lint.sh (safety lint), rehearsal.sh, run-local.sh
+├── docs/CICD_RUNBOOK.md       # CI/CD and operations runbook (Russian)
+├── management/                # backup, health-check and maintenance scripts
+├── nginx/                     # nginx image and config
+├── postgresql/                # PostgreSQL image and config
+└── docker-compose.yml         # full stack for development; postgres + redis on the server
 ```
 
 ## 🔧 Prerequisites
 
-Before running the application, ensure you have the following installed:
+- **Docker** with the **Compose v2** plugin (`docker compose`)
+- **Node.js 24** and npm, to work on the frontend outside Docker (CI and the image use Node 24)
+- **Git**
 
-- **Docker** (20.10+) and **Docker Compose** (2.0+)
-- **Node.js** (18+) and **npm** (9+) for local development
-- **Python** (3.12+) for backend development
-- **Git** for version control
+Python is not needed on the host: the backend runs and is tested inside its Docker image (Python 3.12).
 
 ## 🚀 Installation
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone <repository-url>
 cd FoodPlatform
+git checkout dev
 ```
 
-### 2. Environment Setup
+### 2. Create `.env`
+
+There is no `.env.example` in the repository. Create `.env` in the project root with the variables listed under
+[Configuration](#configuration).
+
+### 3. Start the stack
 
 ```bash
-# Copy environment template
-cp .env.example .env
-
-# Edit environment variables
-nano .env
-```
-
-### 3. Start the Application
-
-```bash
-# Start all services
-docker compose up -d
-
-# Check service status
+docker compose up -d --build
 docker compose ps
 ```
 
-### 4. Database Setup
+`static-init` collects static files on start; `backend`, `celery`, `celery-email`, `celery-beat`,
+`frontend-marketplace`, `nginx`, `postgres` and `redis` follow.
+
+### 4. Database setup
 
 ```bash
-# Run database migrations
 docker compose exec backend python manage.py migrate
-
-# Create superuser
 docker compose exec backend python manage.py createsuperuser
-
-# Collect static files
-docker compose exec backend python manage.py collectstatic
 ```
 
 ## ⚙️ Configuration
@@ -245,95 +241,53 @@ BUSINESS_POSTAL_CODE=Your Postal Code
 ### Generate Secret Key
 
 ```bash
-cd backend
-python generate_secret_key.py
+docker compose run --rm --no-deps backend python generate_secret_key.py
 ```
+
+The frontend's `NEXT_PUBLIC_*` values (and `URL_BASE`, `STRIPE_PUBLISHABLE_KEY`) are baked in at build time. For
+production builds they come from GitHub repository variables and must equal the server's `.env`; see
+[`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md) §4.2.
 
 ## 🎮 Usage
 
-### Access Points
+### Access points (local `docker compose`)
 
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
-- **Admin Panel**: http://localhost:8000/admin
-- **API Documentation**: http://localhost:8000/api/
+- **Site** (through nginx): https://localhost (nginx generates a throwaway `localhost` certificate unless
+  `nginx/certs/localhost.crt` / `.key` exist)
+- **Django admin**: https://localhost/admin/
+- **Backend directly**: http://127.0.0.1:8000 (published on loopback only)
+- **Health**: https://localhost/health/ (Django), https://localhost/nginx-health (nginx)
 
-### Development Commands
+The frontend container is not published on a host port; it is reached through nginx.
+
+### Everyday commands
 
 ```bash
-# Backend development
-docker compose exec backend bash
-python manage.py runserver
-python manage.py shell
-python manage.py test
-
-# Frontend development
-docker compose exec frontend-marketplace bash
-npm run dev
-npm run build
-npm run lint
-
-# Database operations
-docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py shell
 docker compose exec backend python manage.py makemigrations
-docker compose exec backend python manage.py collectstatic
+docker compose exec backend python manage.py migrate
+docker compose logs -f backend
 ```
+
+`docker compose exec backend` runs the code baked into the image. After changing backend code, rebuild
+(`docker compose up -d --build backend`) or mount the source into a one-off container (see [Testing](#testing)).
 
 ## 📚 API Documentation
 
-### Authentication Endpoints
+URL prefixes, from `backend/backend/urls.py`:
 
-```http
-POST /api/auth/register/          # User registration
-POST /api/auth/login/            # User login
-POST /api/auth/logout/           # User logout
-POST /api/auth/refresh/          # Token refresh
-POST /api/auth/verify-email/     # Email verification
-POST /api/auth/resend-verification/ # Resend verification email
-POST /api/auth/forgot-password/  # Password reset request
-POST /api/auth/reset-password/  # Password reset confirmation
-```
+| Prefix | App |
+|---|---|
+| `/api/auth/` | `account` — register, login, logout, token, user/profile, password change/reset, email verification, payment methods |
+| `/api/` | `api` — products, categories, category groups, reviews, holiday events, wishlist, cart, orders |
+| `/api/payments/` | payments (`api/payment_urls.py`) |
+| `/api/shipping/` | `shipping` |
+| `/api/festival/` | `festival` |
+| `/pay/` | `billing` |
+| `/admin/` | Django admin |
+| `/health/` | liveness check |
 
-### User Management
-
-```http
-GET    /api/users/profile/       # Get user profile
-PUT    /api/users/profile/       # Update user profile
-GET    /api/users/payment-methods/ # Get payment methods
-POST   /api/users/payment-methods/ # Add payment method
-DELETE /api/users/payment-methods/{id}/ # Remove payment method
-```
-
-### Product Management
-
-```http
-GET    /api/products/            # List products
-GET    /api/products/{id}/       # Get product details
-GET    /api/categories/          # List categories
-GET    /api/categories/{id}/     # Get category details
-```
-
-### Order Management
-
-```http
-GET    /api/orders/              # List user orders
-POST   /api/orders/               # Create new order
-GET    /api/orders/{id}/          # Get order details
-PUT    /api/orders/{id}/          # Update order
-DELETE /api/orders/{id}/          # Cancel order
-```
-
-### Cart & Wishlist
-
-```http
-GET    /api/cart/                 # Get cart items
-POST   /api/cart/add/             # Add item to cart
-PUT    /api/cart/update/{id}/     # Update cart item
-DELETE /api/cart/remove/{id}/     # Remove cart item
-GET    /api/wishlist/             # Get wishlist
-POST   /api/wishlist/add/         # Add to wishlist
-DELETE /api/wishlist/remove/{id}/ # Remove from wishlist
-```
+See each app's `urls.py` for the exact routes and methods.
 
 ## 🔒 Security Features
 
@@ -362,87 +316,64 @@ DELETE /api/wishlist/remove/{id}/ # Remove from wishlist
 ### Production bot and abuse prevention
 
 - **Nginx**: POST to `/` returns 405; root path is rate-limited to throttle crawlers and scanners.
-- **Cloudflare** (recommended): WAF rule to block POST `/`, Bot Fight Mode, and optional rate limiting—see [docs/SECURITY_PRODUCTION.md](docs/SECURITY_PRODUCTION.md).
+- **Cloudflare** (recommended): WAF rule to block POST `/`, Bot Fight Mode, and optional rate limiting.
+- **Postgres**: published on `127.0.0.1` only; `pg_hba` can be hardened with zero downtime by the
+  **Harden Postgres** workflow. Remote access is through an SSH tunnel (`management/db_tunnel.sh`). See
+  [`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md) §10.
 
 ## 💾 Backup & Recovery
 
-### Automated Backup System
+There are two independent backup paths:
 
-The platform includes a comprehensive backup system with **automatic S3 cloud storage**:
+- **Every release** takes a `pg_dump -Fc`, verifies it, and keeps the last 7 in `<project>/.cd-state/backups/` on
+  the server. These stay on the server.
+- **`management/pg_backup.sh`** — manual/scheduled SQL dumps, PITR base backups and WAL archiving, with upload to S3
+  when AWS credentials are configured.
 
 ```bash
-# Create backup (automatically uploads to S3 if configured)
-./management/pg_backup.sh backup
-
-# Create comprehensive backup (SQL + PITR)
-./management/pg_backup.sh full-backup
-
-# Check backup status
-./management/pg_backup.sh status
-
-# Restore from backup
-./management/pg_backup.sh restore
+./management/pg_backup.sh backup          # SQL dump
+./management/pg_backup.sh full-backup     # SQL dump + PITR base backup
+./management/pg_backup.sh stats           # backup statistics
+./management/pg_backup.sh pitr-status     # WAL archiving status
+./management/pg_backup.sh help            # all commands
 ```
 
-### 🔄 AWS S3 Backup (Built-in)
+### Restore
 
-Your backup system **already has S3 integration**! Just configure these in your `.env` file:
+Restores are manual; nothing in CI restores a database.
 
 ```bash
-# AWS S3 Configuration
+# Into <db>_restore, leaving the live database alone (default)
+./management/pg_backup.sh restore <backup_file>
+
+# Restore, validate and swap into live (keeps the old database)
+./management/pg_backup.sh restore <backup_file> --promote
+
+# Point-in-time recovery
+./management/pg_backup.sh pitr-restore --target-time '2025-12-17 15:30:00'
+```
+
+A restore restarts the compose `backend` service; on a server that runs blue/green, restart the live slot
+afterwards: `docker restart landars-backend-<slot>` (`.cd/deploy.sh status` shows the slot).
+
+### S3
+
+With these in `.env` (and the AWS CLI on the server), `pg_backup.sh` uploads to
+`s3://$AWS_STORAGE_BUCKET_NAME/db_backups/…`:
+
+```bash
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_STORAGE_BUCKET_NAME=your-backup-bucket
 AWS_S3_REGION_NAME=us-east-1
 ```
 
-**Features:**
-
-- ✅ Automatic upload on every backup
-- ✅ Works in CI/CD pipeline
-- ✅ Encrypted and secure
-- ✅ Version history maintained
-- ✅ Disaster recovery ready
-
-**Setup:**
-
-1. Install AWS CLI on server: `sudo apt install awscli -y`
-2. Add credentials to `.env` file (see above)
-3. Create S3 bucket: `aws s3 mb s3://your-bucket-name`
-4. Backups automatically upload to S3 on every backup operation
-
-### Point-in-Time Recovery (PITR)
-
-```bash
-# Restore to specific point in time
-./management/pg_backup.sh pitr-restore --target-time '2024-01-15 14:30:00'
-```
-
-### Restore from S3
-
-```bash
-# Download backup from S3
-aws s3 cp s3://your-bucket/backups/postgresql/backup_20240112_143022/ \
-  ./db_backups/backup_20240112_143022/ --recursive
-
-# Restore downloaded backup
-./management/rollback.sh --backup backup_20240112_143022
-```
-
-### Backup Features
-
-- **Automated Daily Backups**: Scheduled backup creation
-- **S3 Integration**: Automatic cloud backup to AWS S3 (already built-in!)
-- **WAL Archiving**: Continuous transaction log archiving
-- **Backup Verification**: Automated backup integrity checks
-- **Cleanup Automation**: Intelligent cleanup of old backups
-- **Off-Site Storage**: Every backup automatically uploaded to S3
-- **Disaster Recovery**: Restore from S3 even if server is lost
+To restore from S3, copy the dump down with `aws s3 cp` and pass its path to `pg_backup.sh restore`.
 
 ## 🚀 Deployment & CI/CD
 
-Every push to `main` is tested, built and released to production **without downtime** by GitHub Actions
-(`.github/workflows/`). The database and other data are never restarted, recreated or deleted by a release.
+Work lands on `dev`; `main` is production. Every push to `main` is tested, built and released **without downtime**
+by GitHub Actions. The database and other data are never restarted, recreated or deleted by a release.
 
 ```
 push to main ─► CI: backend tests · frontend lint/types/tests/build · nginx -t · deploy-script safety lint
@@ -453,202 +384,149 @@ push to main ─► CI: backend tests · frontend lint/types/tests/build · ngin
                    swap Celery ► remove the old version        (any failure keeps/restores the old one)
 ```
 
-| | |
-|---|---|
-| `.github/workflows/ci.yml` | tests + build (pull requests and, via `deploy.yml`, every push to `main`) |
-| `.github/workflows/deploy.yml` | push to `main` → release; manual run → redeploy / **roll back to any built commit** |
-| `.github/workflows/server-preflight.yml` | read-only audit of the server (run before the first release) |
-| `.github/workflows/harden-postgres.yml` | closes Postgres to password guessing from the internet, zero downtime, self-reverting (see runbook §10) |
-| `deploy/` | the release machinery that runs on the server (`deploy.sh`, compose templates, migration guard) |
-| `deploy/tests/rehearsal.sh` | full rehearsal of bootstrap + releases + failures on a scratch stack (`deploy/tests/run-local.sh` on a Mac) |
+| Workflow | Runs on | Does |
+|---|---|---|
+| `ci.yml` | every pull request; called by `deploy.yml` | tests + image builds (pushes images only when called for a release) |
+| `deploy.yml` | push to `main`; manual run | release. Manual inputs: `sha` (empty = tip of `main`, an older SHA = **roll back** to that already-built commit), `bootstrap`, `allow_breaking_migrations`, `skip_tests` |
+| `deploy-rehearsal.yml` | PRs touching `deploy/**`, `nginx/**`, `docker-compose.yml`; manual | full bootstrap/release/failure rehearsal on a scratch stack on the runner |
+| `server-preflight.yml` | manual | read-only audit of the server |
+| `harden-postgres.yml` | manual (`status` / `apply` / `revert`) | closes Postgres to password guessing from the internet, zero downtime |
 
-**Everything you need to set up and operate it is in [`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md).**
-`management/deploy.sh` and `management/rollback.sh` are retired (they ran `docker compose down` over the whole stack).
+A push to `main` touches the server only when the repository variable `DEPLOY_ENABLED` is `true`; a manual run
+always deploys. Rollback restores code only; migrations are forward-only, so they must stay backward compatible
+for one release (the release refuses ones that are not, unless `allow_breaking_migrations` is ticked).
 
-### Required Server Configuration
-
-On your production server, add to `.env` file:
+Locally:
 
 ```bash
-# AWS S3 for automatic backup uploads
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_STORAGE_BUCKET_NAME=your-backup-bucket
-AWS_S3_REGION_NAME=us-east-1
-
-# Install AWS CLI (if not already installed)
-sudo apt update && sudo apt install awscli -y
+deploy/tests/lint.sh          # safety lint (CI runs it too)
+deploy/tests/run-local.sh     # the rehearsal on Docker Desktop
 ```
 
-**Note:** Once configured, every backup (pre-deployment, post-deployment, manual) automatically uploads to S3.
+On the server, `<PROJECT_PATH>/.cd/deploy.sh` offers `status`, `preflight`, `logs <service>` and `manage <args>`.
 
-### SSL Configuration
+**Setup, secrets, variables and day-to-day operations: [`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md).**
 
-```bash
-# Generate SSL certificates
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout nginx/certs/landarsfood.key \
-  -out nginx/certs/landarsfood.crt
+### Versions
 
-# Or use Let's Encrypt (recommended)
-certbot certonly --standalone -d your-domain.com
-```
+- Node 24 (`setup-node` `node-version: 24`, `node:24-alpine`, `@types/node` `^24`); Python 3.12 (`python:3.12-alpine`).
+- GitHub Actions are pinned by commit SHA (`actions/checkout` v7, `actions/setup-node` v7, `docker/login-action` v4,
+  `docker/setup-buildx-action` v4, `docker/build-push-action` v7). Dependabot opens one grouped PR for them
+  against `dev` every week.
+
+### TLS certificates
+
+nginx reads certificates from `nginx/certs/` (mounted read-only at `/etc/ssl/landarsfood`): `landarsfood.com.pem`,
+`landarsfood.com.key.pem` and `cloudflare.crt`; optionally `localhost.crt` / `localhost.key` for local HTTPS. The
+directory is not in git.
 
 ## 🛠️ Development
 
-### Backend Development
+### Branches
+
+Branch from `dev`, open pull requests into `dev`. Merging `dev` into `main` releases to production.
+
+### Backend
+
+The backend runs in Docker; there is no host virtualenv. `docker compose exec backend` uses the image's baked
+code, so to run your working copy, mount it into a one-off container:
 
 ```bash
-# Enter backend container
-docker compose exec backend bash
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run development server
-python manage.py runserver 0.0.0.0:8000
-
-# Run tests
-python manage.py test
-
-# Create migrations
-python manage.py makemigrations
-
-# Apply migrations
-python manage.py migrate
+docker compose run --rm -T -v "$PWD/backend:/backend" backend python manage.py check
+docker compose run --rm -T -v "$PWD/backend:/backend" backend python manage.py makemigrations
 ```
 
-### Frontend Development
+### Frontend
 
 ```bash
-# Enter frontend container
-docker compose exec frontend-marketplace bash
-
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Run linting
+cd frontend-marketplace
+npm ci
+npm run dev          # next dev --turbopack
 npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-### Database Management
+Point it at a backend with `NEXT_PUBLIC_API_BASE_URL` (for example `http://127.0.0.1:8000`).
+
+### Database management
 
 ```bash
-# Fix database sequences
-./management/fix_db_sequence.sh
-
-# Migrate from SQLite to PostgreSQL
-./management/migrate_to_postgres.py
-
-# Database health check
-docker compose exec postgres psql -U landarsfood -d landarsfood -c "SELECT version();"
+./management/fix_db_sequence.sh                       # fix sequences
+./management/health_check.sh                          # service health checks
+management/db_tunnel.sh user@server                   # SSH tunnel to the server's Postgres (127.0.0.1:15432)
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 ## 🧪 Testing
 
-### Backend Testing
+### Backend
+
+CI runs `.github/ci/run-backend-tests.sh` against the built image: `manage.py check`,
+`makemigrations --check`, then the suite. Default discovery skips `api` (no `__init__.py`) and `reconciliation`,
+so they are passed as explicit labels. Known pre-existing failures are listed in
+`.github/ci/known-backend-failures.txt`; CI fails only on failures not in that list.
+
+The same gate locally, against a freshly built image:
 
 ```bash
-# Run all tests
-docker compose exec backend python manage.py test
-
-# Run specific app tests
-docker compose exec backend python manage.py test account
-
-# Run with coverage
-docker compose exec backend coverage run --source='.' manage.py test
-docker compose exec backend coverage report
+docker build -t landars-ci/backend:test backend
+.github/ci/run-backend-tests.sh landars-ci/backend:test
 ```
 
-### Frontend Testing
+Or with your working copy against the compose database:
 
 ```bash
-# Run frontend tests
-docker compose exec frontend-marketplace npm test
+docker compose run --rm -T -v "$PWD/backend:/backend" backend \
+  python manage.py test . reconciliation $(cd backend/api && ls test*.py | sed 's/\.py$//; s/^/api./') --noinput
+```
 
-# Run linting
-docker compose exec frontend-marketplace npm run lint
+Run one test command at a time: every run uses the same test database and drops it at start.
+
+### Frontend
+
+```bash
+cd frontend-marketplace
+npm test             # jest
+npm run test:e2e     # Playwright
 ```
 
 ## 📊 Monitoring & Logging
 
-### Application Logs
+Locally:
 
 ```bash
-# View all logs
-docker compose logs
-
-# View specific service logs
-docker compose logs backend
-docker compose logs frontend-marketplace
-docker compose logs postgres
-
-# Follow logs in real-time
 docker compose logs -f backend
+docker compose logs frontend-marketplace
+docker compose exec postgres pg_isready
 ```
 
-### Database Monitoring
+On the server the application runs as blue/green containers (`landars-backend-<slot>`, …), not compose services:
 
 ```bash
-# Check database status
-docker compose exec postgres pg_isready
-
-# View database statistics
-docker compose exec postgres psql -U landarsfood -d landarsfood -c "SELECT * FROM pg_stat_activity;"
+cd <PROJECT_PATH>
+.cd/deploy.sh status
+.cd/deploy.sh logs backend -f --tail 100   # backend | frontend | celery | celery-email | celery-beat | nginx
+tail -50 .cd-state/runs/$(cat .cd-state/runs/LATEST).log
 ```
 
 ## 🤝 Contributing
 
-We welcome contributions! Please follow these guidelines:
+1. Branch from `dev`: `git checkout -b feature/your-feature-name dev`
+2. Make your changes; run the backend and frontend tests (see [Testing](#testing)).
+3. Open a pull request into `dev`. CI must pass; PRs that touch `deploy/`, `nginx/` or `docker-compose.yml` also
+   run the Deploy rehearsal.
 
-### Development Workflow
+### Code standards
 
-1. **Fork the repository**
-2. **Create a feature branch**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. **Make your changes**
-4. **Run tests**
-   ```bash
-   docker compose exec backend python manage.py test
-   docker compose exec frontend-marketplace npm test
-   ```
-5. **Commit your changes**
-   ```bash
-   git commit -m "Add your feature description"
-   ```
-6. **Push to your branch**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-7. **Open a Pull Request**
-
-### Code Standards
-
-- **Python**: Follow PEP 8 style guidelines
-- **JavaScript/TypeScript**: Use ESLint configuration
-- **Django**: Follow Django best practices
-- **React**: Use functional components and hooks
-- **Documentation**: Update documentation for new features
-
-### Pull Request Guidelines
-
-- Provide a clear description of changes
-- Include tests for new features
-- Update documentation as needed
-- Ensure all tests pass
-- Follow the existing code style
+- **Python**: PEP 8; a model change needs its migration (CI runs `makemigrations --check`)
+- **Migrations**: backward compatible for one release (no column/table removal or rename in the same release as
+  the code change); see the runbook §3
+- **TypeScript**: ESLint (`npm run lint`) and `tsc --noEmit` must pass
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+The repository does not contain a LICENSE file.
 
 ## 🆘 Support
 
@@ -668,30 +546,25 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ```bash
 # Check database status
 docker compose exec postgres pg_isready
-
-# Restart database
-docker compose restart postgres
 ```
 
-**Frontend Build Issues:**
+On the production server do not restart postgres or run `docker compose down`/`up` in the project root; see the
+runbook §8.
+
+**Frontend build issues (local):**
 
 ```bash
-# Clear node modules and reinstall
-docker compose exec frontend-marketplace rm -rf node_modules
-docker compose exec frontend-marketplace npm install
+cd frontend-marketplace
+rm -rf node_modules .next
+npm ci
 ```
 
-**Backend Migration Issues:**
-
-```bash
-# Reset migrations
-docker compose exec backend python manage.py migrate --fake-initial
-```
+**A release failed:** see the troubleshooting table in [`docs/CICD_RUNBOOK.md`](docs/CICD_RUNBOOK.md) §7.
 
 #### Log Analysis
 
 ```bash
-# Check application logs
+# Check application logs (local)
 docker compose logs backend | grep ERROR
 docker compose logs frontend-marketplace | grep ERROR
 

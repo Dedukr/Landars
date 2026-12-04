@@ -5,7 +5,8 @@
 #
 # Run this AFTER category_migration_stage1_data.sh has completed successfully AND you
 # have deployed the full code changes to this server via your normal pipeline
-# (e.g. ./management/deploy.sh), which brings up a backend image where:
+# (GitHub Actions -> Deploy, which runs deploy/deploy.sh on the server; the column drop
+# needs the allow_breaking_migrations input), which brings up a backend image where:
 #   - backend/api/models.py no longer defines ProductCategory.parent
 #   - backend/api/migrations/0053_alter_productcategory_options_and_more.py exists
 #   - admin.py / serializers.py / views.py / services/*.py no longer reference
@@ -118,7 +119,7 @@ preflight() {
     cd "$PROJECT_DIR"
 
     if [ -z "$(dc ps -q backend 2>/dev/null)" ]; then
-        error "No running 'backend' container found. Deploy the new code first (e.g. ./management/deploy.sh)."
+        error "No running 'backend' container found. Deploy the new code first (GitHub Actions -> Deploy)."
         exit 1
     fi
 
@@ -341,7 +342,8 @@ If anything looks wrong on the live site, you have two full Postgres backups fro
 this rollout (stage 1 + stage 2, plus your deploy pipeline's own pre-deploy backup)
 under: $LOG_DIR
 Restore with: ./management/pg_backup.sh restore <backup_file> --promote
-Or roll back code + DB together with: ./management/rollback.sh
+Roll back the code with GitHub Actions -> Deploy -> Run workflow, input sha = the previous commit
+(code only: restore the database separately with pg_backup.sh as above).
 
 EOF
 }
