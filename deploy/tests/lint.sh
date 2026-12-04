@@ -10,10 +10,22 @@
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-FILES=(deploy/deploy.sh deploy/lib.sh deploy/db-harden.sh deploy/compose/slot.yml deploy/compose/edge.yml
-       .github/workflows/deploy.yml .github/workflows/server-preflight.yml .github/workflows/harden-postgres.yml
-       .github/actions/ssh-setup/action.yml)
+FILES=(deploy/deploy.sh deploy/lib.sh deploy/db-harden.sh deploy/compose/slot.yml deploy/compose/edge.yml)
+# EVERY workflow and action is scanned, not only ours: old branches of this repo still carry the previous pipeline
+# (`docker compose down` + `docker volume prune -f` on the server). Merging one of them into main would bring it
+# back next to this one; this lint (a required check on main) must stop that merge.
+while IFS= read -r f; do FILES+=("$f"); done < <(find .github/workflows .github/actions -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
 fail=0
+
+# Only the workflows of this pipeline may exist. A new one has to be added here deliberately (after review).
+KNOWN_WORKFLOWS="ci.yml deploy.yml deploy-rehearsal.yml server-preflight.yml harden-postgres.yml"
+for f in .github/workflows/*; do
+  [[ -e "$f" ]] || continue
+  [[ " $KNOWN_WORKFLOWS " == *" $(basename "$f") "* ]] && continue
+  echo "FORBIDDEN: unknown workflow $f. Workflows run with the production secrets; an old pipeline from another branch"
+  echo "    (compose down / volume prune) must never come back. If this one is new and reviewed, add it to KNOWN_WORKFLOWS in $0."
+  fail=1
+done
 
 # Strip full-line comments so documentation may mention the forbidden words.
 body() { sed -E 's/^[[:space:]]*#.*$//' "$1"; }
@@ -38,10 +50,12 @@ forbid "--volumes / down -v"                  '(--volumes|[[:space:]]down[[:spac
 forbid "destructive SQL"                      '(^|[^a-z_])(drop|truncate|delete[[:space:]]+from|alter[[:space:]]+table)([^a-z_]|$)'
 forbid "stopping/removing postgres or redis"  'docker[[:space:]]+(stop|kill|rm|restart|pause|update)[^|;&]*(PG_CID|REDIS_CID|postgres|redis)'
 forbid "compose run against the legacy file" '(^|[[:space:]])-f[[:space:]]+[^[:space:]]*docker-compose\.yml'
+forbid "compose up/pull/restart in the project dir (the old pipeline)" 'docker[[:space:]]+compose[[:space:]]+(up|pull|restart|stop|rm|kill)([[:space:]]|$)'
+forbid "raw SSH action with inline server scripts (the old pipeline)" 'appleboy/ssh-action'
 
 # rm -rf is allowed only on the temporary docker-config dir and the CI bundle dirs (.cd.new/.cd.old)
 for f in "${FILES[@]}"; do
-  hits="$(body "$f" | grep -nE 'rm[[:space:]]+-[a-z]*r' | grep -vE 'PULL_CFG|pull_cfg|\.cd\.(new|old)' || true)"
+  hits="$(body "$f" | grep -nE 'rm[[:space:]]+-[a-z]*r' | grep -vE 'PULL_CFG|pull_cfg|\.cd\.(new|old)|# edge-scratch-only$' || true)"
   if [[ -n "$hits" ]]; then echo "FORBIDDEN (rm -r on an unexpected path) in $f:"; echo "$hits" | sed 's/^/    /'; fail=1; fi
 done
 

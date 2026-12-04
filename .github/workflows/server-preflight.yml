@@ -36,6 +36,8 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           passphrase: ${{ secrets.SERVER_SSH_PASSPHRASE }}
           known-hosts: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          # read-only run: allowed without a pinned key, and prints the key it saw so you can pin it
+          require-known-hosts: "false"
 
       - name: Upload the deploy scripts (a new directory .cd next to the project; nothing else is written)
         run: |

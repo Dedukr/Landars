@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import time
 from collections.abc import Callable
 from typing import Any, TypeVar
@@ -18,10 +19,22 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
+# During a blue/green release the old and the new version run side by side on the SAME Redis. Cached API payloads
+# are therefore keyed by release (APP_RELEASE, set by deploy/compose/slot.yml): a payload shape that changed in the
+# new code can never be served by - or to - the other version, even if nobody bumped the manual version below.
+# Unset (development, tests) = the plain keys. The products generation key stays shared on purpose: an admin
+# change invalidates the product lists of both versions.
+_RELEASE_SUFFIX = (os.getenv("APP_RELEASE") or "")[:12]
+
+
+def release_scoped(key: str) -> str:
+    return f"{key}@{_RELEASE_SUFFIX}" if _RELEASE_SUFFIX else key
+
+
 PRODUCTS_CACHE_GEN_KEY = "products_list_gen"
-PRODUCTS_CACHE_VERSION = "v15"
-CATEGORIES_LIST_CACHE_KEY = "categories_list_v8"
-CATEGORY_GROUPS_LIST_CACHE_KEY = "category_groups_list_v5"
+PRODUCTS_CACHE_VERSION = release_scoped("v15")
+CATEGORIES_LIST_CACHE_KEY = release_scoped("categories_list_v8")
+CATEGORY_GROUPS_LIST_CACHE_KEY = release_scoped("category_groups_list_v5")
 
 
 def stable_query_hash(query_params) -> str:

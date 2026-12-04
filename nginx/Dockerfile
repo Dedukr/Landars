@@ -1,5 +1,9 @@
 # Nginx Dockerfile for reverse proxy
-FROM nginx:stable-alpine
+# The base is pinned by digest (nginx 1.30.8, stable-alpine, multi-arch index). In production a CONFIG change is
+# applied with `nginx -s reload` (zero downtime), but a different nginx BINARY needs the container recreated
+# (a 2-5 s blip), which deploy.sh only does with --allow-nginx-restart. Pinning keeps that a deliberate act:
+# bump this line (e.g. for a security release) and deploy once with allow_nginx_restart=true in a quiet hour.
+FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 
 # Replace default process config (workers, timeouts) and site config.
 # Drop 10-listen-on-ipv6-by-default.sh: with a custom conf.d file it still runs
