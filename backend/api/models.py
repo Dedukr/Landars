@@ -1666,6 +1666,25 @@ class Cart(models.Model):
     def __str__(self):
         return f"Cart for {self.user.name}"
 
+    #: Checkout answer (409) when switched-off products were just dropped from the basket.
+    ITEMS_REMOVED_ERROR = {
+        "error": (
+            "Some items in your basket are no longer available and were removed. "
+            "Please review your basket."
+        ),
+        "code": "cart_items_removed",
+    }
+
+    def drop_inactive_items(self) -> int:
+        """Remove lines whose product was switched off (``active=False``); return how many.
+
+        The storefront can't show such a product (its page answers 404), so a line left
+        behind is invisible on the cart page yet still counted in the header badge, and a
+        "sent by post" one keeps the basket a parcel, blocking a holiday order type.
+        """
+        removed, _ = self.items.filter(product__active=False).delete()
+        return removed
+
     @property
     def sum_price(self):
         """Calculate the total items price (before delivery fee and discount)."""

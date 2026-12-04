@@ -29,6 +29,8 @@ export interface CartHolidayFields {
 export const HOLIDAY_UNAVAILABLE_CODE = "holiday_unavailable";
 /** A product can't be ordered for the basket's order type (HTTP 400). */
 export const PRODUCT_UNAVAILABLE_CODE = "product_unavailable_for_order_type";
+/** Checkout dropped switched-off products from the basket; review it again (HTTP 409). */
+export const CART_ITEMS_REMOVED_CODE = "cart_items_removed";
 /** Switching order type would drop products; confirm first (HTTP 409). */
 export const UNAVAILABLE_ITEMS_CODE = "order_type_has_unavailable_items";
 

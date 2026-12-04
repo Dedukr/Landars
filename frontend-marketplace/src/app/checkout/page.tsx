@@ -29,6 +29,7 @@ import { useSeason } from "@/contexts/SeasonContext";
 import OccasionPicker from "@/components/holiday/OccasionPicker";
 import HolidayFeeDisplay from "@/components/cart/HolidayFeeDisplay";
 import {
+  CART_ITEMS_REMOVED_CODE,
   HOLIDAY_UNAVAILABLE_CODE,
   PRODUCT_UNAVAILABLE_CODE,
   type CartHolidayFields,
@@ -174,7 +175,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, token } = useAuth();
-  const { cart, clearCart, isLoading: cartIsLoading } = useCart();
+  const { cart, clearCart, reloadCart, isLoading: cartIsLoading } = useCart();
   const { syncFromCart } = useSeason();
 
   // Redirect if not authenticated
@@ -1130,6 +1131,15 @@ export default function CheckoutPage() {
         // Holiday switched off, or a product no longer fits the order type: refresh so
         // the picker offers "Switch to regular" and the basket shows what to change.
         void fetchCartData();
+      }
+      if (
+        errorData &&
+        typeof errorData === "object" &&
+        (errorData as { code?: unknown }).code === CART_ITEMS_REMOVED_CODE
+      ) {
+        // The server dropped switched-off products: refresh the summary and the badge.
+        void fetchCartData();
+        void reloadCart();
       }
       const message =
         error &&

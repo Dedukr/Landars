@@ -1115,6 +1115,9 @@ class OrderListView(APIView):
 
         # Lock cart so concurrent checkout requests cannot read the same lines twice.
         cart = Cart.objects.select_for_update().get(user=request.user)
+        # A switched-off product is never sold; the customer reviews the new total first.
+        if cart.drop_inactive_items():
+            return Response(Cart.ITEMS_REMOVED_ERROR, status=status.HTTP_409_CONFLICT)
         cart_items = list(
             cart.items.select_related("product").prefetch_related(
                 "product__categories"
@@ -1704,7 +1707,8 @@ class CartView(APIView):
 
         # Get or create cart for user
         cart, created = Cart.objects.get_or_create(user=request.user)
-        if cart.items.exists():
+        removed_inactive = cart.drop_inactive_items()
+        if removed_inactive or cart.items.exists():
             self._calculate_delivery_type_and_fee(cart)
             cart.save(
                 update_fields=[
@@ -1757,6 +1761,7 @@ class CartView(APIView):
 
         # Get or create cart for user
         cart, created = Cart.objects.get_or_create(user=request.user)
+        self._drop_inactive_lines(cart)
 
         # When syncing a merged cart, frontend sends replace=true to SET quantity
         # instead of adding (POST would otherwise double quantities on races/retries).
@@ -1894,6 +1899,9 @@ class CartView(APIView):
 
         try:
             cart = Cart.objects.get(user=request.user)
+            # Before the order-type check: a hidden "sent by post" line must not keep the
+            # basket a parcel.
+            self._drop_inactive_lines(cart)
 
             # Reject client-supplied monetary pricing fields
             if "discount" in request.data or "delivery_fee" in request.data:
@@ -1963,6 +1971,15 @@ class CartView(APIView):
             )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def _drop_inactive_lines(self, cart):
+        """Drop switched-off products from ``cart`` and redo delivery type and fee."""
+        if not cart.drop_inactive_items():
+            return
+        self._calculate_delivery_type_and_fee(cart)
+        cart.save(
+            update_fields=["is_home_delivery", "delivery_fee", "holiday_event", "updated_at"]
+        )
 
     @staticmethod
     def _apply_holiday_choice(cart, raw_event_id, remove_unavailable=False):
