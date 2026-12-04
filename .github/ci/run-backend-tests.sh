@@ -55,7 +55,7 @@ echo "::group::new migrations are safe while the previous version still serves t
 # Migrations the base of this change already has (PR: the target branch; push: the previous commit). Tables created
 # by migrations that are NOT there are new in this change: the serving version never writes to them. Without a base
 # the check stays strict (only tables created in the same migration are exempt).
-SHIPPED="$(mktemp)"
+SHIPPED="$(mktemp)"; chmod 644 "$SHIPPED"   # read inside the image by its non-root user
 base=""
 if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
   base="origin/$GITHUB_BASE_REF"
