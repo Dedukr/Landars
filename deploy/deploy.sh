@@ -625,8 +625,11 @@ verify_via_nginx() { # <expected release id>
     sleep 1
   done
   [[ "$PROBE_CODE" == 200 && "$PROBE_RELEASE" == "$want" ]] || { warn "nginx did not start answering as release $want (code=$PROBE_CODE release='$PROBE_RELEASE')"; return 1; }
+  local t
   for path in / /api/categories/ /static/staticfiles.json; do
-    probe "$path"
+    # 429 is nginx's rate limit (this check shares the per-IP bucket with anything else on the host), not an answer
+    # of the release: wait for the bucket to refill instead of rolling back a healthy version.
+    for t in 1 2 3 4 5 6; do probe "$path"; [[ "$PROBE_CODE" == 429 ]] || break; sleep 1; done
     if [[ "$PROBE_CODE" =~ ^(200|301|302|307|308)$ ]]; then log "via nginx: $path -> $PROBE_CODE"; else warn "via nginx: $path -> $PROBE_CODE"; ok_all=0; fi
   done
   (( ok_all ))

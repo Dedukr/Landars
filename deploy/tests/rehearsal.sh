@@ -247,7 +247,9 @@ start_load() {
         res="$(curl -sk --http1.1 -o /dev/null -w '%{http_code} %{time_total}' --max-time 20 --connect-to "localhost:$SP:$VERIFY_ADDR:$SP" "https://localhost:$SP$p" 2>/dev/null)" && rc=0 || rc=$?
         echo "$started $p ${res:-000 20.0} $rc" >>"$LOADLOG"
       done
-      sleep 0.05
+      # ~4 rounds/s: below nginx's per-IP limit on /api/ (10 r/s). Faster load gets 429 from the rate limiter
+      # (on a fast runner it did), which is a measurement artefact, not a dropped request.
+      sleep 0.25
     done
   ) &
   LOAD_PID=$!

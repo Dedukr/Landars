@@ -41,20 +41,24 @@ new = sorted(
 )
 print(f"migrations not in the baseline: {len(new)}")
 
-# Migrations the base of this change already has (written by run-backend-tests.sh; empty = unknown). A table created
-# by a migration of THIS change is new: the serving version never writes to it, so a NOT NULL column on it cannot
-# break its INSERTs (the deploy guard applies the same rule to the server's pending plan). A table created by a
-# migration that already shipped is not exempt. Without a base, only the same migration's CreateModel counts.
+# Migrations the base of this change already has (written by run-backend-tests.sh; empty = unknown). Those were
+# judged by the CI run that introduced them and may already be applied in production: they are not audited again
+# (a later verdict could not be acted on - an applied migration is not rewritten). What is audited is the migrations
+# of THIS change. A table they create is new: the serving version never writes to it, so a NOT NULL column on it
+# cannot break its INSERTs (the deploy guard applies the same rule to the server's pending plan). Without a base,
+# every migration since the baseline is audited and only the same migration's CreateModel counts as new.
 shipped = set()
 if os.path.exists("/ci/shipped-migrations.txt"):
     with open("/ci/shipped-migrations.txt") as f:
         shipped = {line.strip() for line in f if line.strip()}
+if shipped:
+    new = [key for key in new if f"{key[0]}.{key[1]}" not in shipped]
+    print(f"migrations of this change (not in the base): {len(new)}")
 created_in_change = set()
 if shipped:
     created_in_change = {
         (app, op.name_lower)
         for app, name in new
-        if f"{app}.{name}" not in shipped
         for op in loader.graph.nodes[(app, name)].operations
         if isinstance(op, ops.CreateModel)
     }
