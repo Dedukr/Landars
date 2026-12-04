@@ -49,6 +49,10 @@ INFRA_PROJECT="${INFRA_PROJECT:-landars}"
 PG_VOLUME="${PG_VOLUME:-landars_postgres_data}"
 DRAIN_SECONDS="${DRAIN_SECONDS:-20}"
 SKIP_PULL="${SKIP_PULL:-0}"
+# ci     = IMAGE_DIGESTS are what CI just built and pushed: pulled, and recorded for later rollbacks
+# record = redeploy/rollback: use the digests recorded when this server ran the commit from a CI build
+# empty  = manual run on the server (IMAGE_DIGESTS optional)
+DIGEST_SOURCE="${DIGEST_SOURCE:-}"
 VERIFY_ADDR="${VERIFY_ADDR:-127.0.0.1}"
 KEEP_IMAGES="${KEEP_IMAGES:-4}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-7}"
@@ -99,6 +103,7 @@ require_state_dir() {
   BACKUP_DIR="$STATE_DIR/backups"; RUNS_DIR="$STATE_DIR/runs"
   EDGE_DIR="$STATE_DIR/edge"; EDGE_CONF="$EDGE_DIR/etc"; EDGE_STAGE="$EDGE_DIR/stage"; EDGE_PREV="$EDGE_DIR/prev"
   NEXT_STATIC_DIR="$STATE_DIR/next-static"
+  DIGEST_DIR="$STATE_DIR/digests"
 }
 
 load_persisted_config() {
@@ -368,9 +373,24 @@ digest_for() { # <backend|frontend|nginx>
   return 0
 }
 
+DIGEST_RE='^backend=sha256:[0-9a-f]{64},frontend=sha256:[0-9a-f]{64},nginx=sha256:[0-9a-f]{64}$'
 pull_and_verify_images() {
-  local img ref rev arch want kind dg
+  local img ref rev arch want kind dg rec="$DIGEST_DIR/$RELEASE_SHA"
   want="$(docker version -f '{{.Server.Arch}}')"
+  case "$DIGEST_SOURCE" in
+    ci)
+      [[ "${IMAGE_DIGESTS:-}" =~ $DIGEST_RE ]] || die "DIGEST_SOURCE=ci without valid IMAGE_DIGESTS" ;;
+    record)
+      # A registry tag can be re-pushed by anyone holding a write token: a rollback trusts only what THIS server
+      # recorded when it ran the commit from a fresh CI build.
+      [[ -z "${IMAGE_DIGESTS:-}" ]] || die "a redeploy must not bring its own digests"
+      [[ -f "$rec" ]] || die "this server has no recorded image digests for $(short_sha "$RELEASE_SHA"): only a commit it already ran from a CI build can be redeployed by SHA. To ship this code, get it onto main and deploy the tip (empty sha). Nothing was changed."
+      IMAGE_DIGESTS="$(head -1 "$rec")"
+      [[ "$IMAGE_DIGESTS" =~ $DIGEST_RE ]] || die "the recorded digests for $(short_sha "$RELEASE_SHA") ($rec) are malformed"
+      log "redeploy: using the digests recorded when this server first ran $(short_sha "$RELEASE_SHA")" ;;
+    "") ;;
+    *) die "unknown DIGEST_SOURCE '$DIGEST_SOURCE'" ;;
+  esac
   if [[ "$SKIP_PULL" != 1 && -z "${IMAGE_DIGESTS:-}" ]]; then
     warn "no IMAGE_DIGESTS given (manual run?): pulling by tag, without digest pinning"
   fi
@@ -397,6 +417,10 @@ pull_and_verify_images() {
     arch="$(docker image inspect -f '{{.Architecture}}' "$ref")"
     [[ "$arch" == "$want" ]] || die "$ref is built for $arch but this server is $want (set the DEPLOY_PLATFORM/BUILD_RUNNER repo variables)"
   done
+  if [[ "$DIGEST_SOURCE" == ci ]]; then
+    mkdir -p "$DIGEST_DIR"
+    printf '%s\n' "$IMAGE_DIGESTS" | atomic_write "$rec"
+  fi
   ok "images present, built from $RELEASE_SHA, architecture $want${IMAGE_DIGESTS:+, pinned by digest}"
 }
 
