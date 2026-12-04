@@ -171,6 +171,7 @@ Deploy, preflight и Harden Postgres делят одну очередь (`concur
 cd <PROJECT_PATH>
 .cd/deploy.sh status                       # какой слот и какой коммит живые, контейнеры, история
 .cd/deploy.sh manage showmigrations        # python manage.py … в живом backend (вместо compose exec backend)
+.cd/deploy.sh manage review_similar_users  # найти и (с подтверждением) слить дубли пользователей; --dry-run — только показать
 .cd/deploy.sh logs backend -f --tail 100   # backend | frontend | celery | celery-email | celery-beat | nginx
 .cd/deploy.sh preflight                    # проверка «только чтение»
 ls -lh .cd-state/backups/                  # дампы перед релизами
@@ -179,9 +180,10 @@ tail -50 .cd-state/runs/$(cat .cd-state/runs/LATEST).log   # лог послед
 
 Восстановление базы из дампа — осознанное ручное действие (в CI его нет и не будет):
 `pg_restore` в **отдельную** базу, проверить, потом решать. `management/pg_backup.sh restore` умеет «в соседнюю
-базу и promote». Команды вида `docker compose exec backend …` из старых заметок больше не работают — используйте
-`deploy.sh manage` / `deploy.sh logs`. После ручного `pg_backup.sh restore`, который сам перезапускает
-`backend`, перезапустите живой слот: `docker restart landars-backend-<слот>`.
+базу и promote» — подробно в [PG_BACKUP.md](PG_BACKUP.md). Команды вида `docker compose exec backend …` из старых
+заметок больше не работают — используйте `deploy.sh manage` / `deploy.sh logs`. После замены живой базы
+`pg_backup.sh` сам перезапускает живой `landars-backend-<слот>` и делает `migrate`; celery слота перезапустите вручную:
+`docker restart landars-celery-<слот> landars-celery-email-<слот> landars-celery-beat-<слот>`.
 
 ## 7. Если что-то пошло не так
 

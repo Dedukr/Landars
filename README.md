@@ -328,7 +328,7 @@ There are two independent backup paths:
 - **Every release** takes a `pg_dump -Fc`, verifies it, and keeps the last 7 in `<project>/.cd-state/backups/` on
   the server. These stay on the server.
 - **`management/pg_backup.sh`** — manual/scheduled SQL dumps, PITR base backups and WAL archiving, with upload to S3
-  when AWS credentials are configured.
+  when AWS credentials are configured. Full guide: [docs/PG_BACKUP.md](docs/PG_BACKUP.md).
 
 ```bash
 ./management/pg_backup.sh backup          # SQL dump
@@ -452,9 +452,9 @@ Point it at a backend with `NEXT_PUBLIC_API_BASE_URL` (for example `http://127.0
 ### Database management
 
 ```bash
-./management/fix_db_sequence.sh                       # fix sequences
-./management/health_check.sh                          # service health checks
 management/db_tunnel.sh user@server                   # SSH tunnel to the server's Postgres (127.0.0.1:15432)
+docker compose exec backend python manage.py review_similar_users --dry-run   # find duplicate users locally
+# on the server: .cd/deploy.sh manage review_similar_users   (interactive merge in the live slot)
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
