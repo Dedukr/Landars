@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -251,6 +252,19 @@ class ProductFamily(models.Model):
 
 
 # Product model
+_SLUG_FILLER_WORDS = frozenset({"a", "an", "and", "in", "of", "the", "with"})
+
+
+def _slug_words(text: str) -> list[str]:
+    """Slug words of a text; punctuation separates words ("Potato(dumplings)")."""
+    return [w for w in slugify(re.sub(r"[^\w\s-]", " ", text or "")).split("-") if w]
+
+
+def _word_stem(word: str) -> str:
+    """Crude singular form, so "cheesecakes" and "cheesecake" count as the same word."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
 class Product(models.Model):
     PromoGroup = PromoGroup
 
@@ -439,10 +453,26 @@ class Product(models.Model):
 
     def build_slug(self) -> str:
         """A unique, never purely numeric address built from the product's identity."""
-        parts = [self.name, self.filling, self.size]
+        words = _slug_words(self.name)
+        known = {_word_stem(w) for w in words}
+        compact_name = "".join(words)
+        for extra in (self.filling, self.size):
+            extra_words = _slug_words(extra)
+            if any(ch.isdigit() for ch in "".join(extra_words)):
+                # "500 g" is already in "...500g"
+                if "".join(extra_words) in compact_name:
+                    continue
+            # Add only what the name does not say yet ("Dumplings stuffed with Beef" +
+            # filling "Beef" must not read "...-beef-beef").
+            fresh = [
+                w for w in extra_words
+                if _word_stem(w) not in known and w not in _SLUG_FILLER_WORDS
+            ]
+            words.extend(fresh)
+            known.update(_word_stem(w) for w in fresh)
         if self.storage == self.Storage.FROZEN:
-            parts.append("frozen")
-        base = slugify(" ".join(p for p in parts if p))[:240].strip("-") or "product"
+            words.append("frozen")
+        base = "-".join(w for w in words if w)[:240].strip("-") or "product"
         if base.isdigit():
             # ``/product/123`` must keep meaning "the product with id 123".
             base = f"product-{base}"
