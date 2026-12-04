@@ -5,6 +5,8 @@ export interface ApiCategory {
   name: string;
   image_url?: string | null;
   products_count?: number | null;
+  /** Units sold across the category's products (paid/ready/issued orders). */
+  sold_quantity?: number | null;
   /** Units sold for the featured product (top seller in category). */
   top_seller_sold_quantity?: number | null;
 }
@@ -46,8 +48,13 @@ export interface ApiCategoryGroup {
   ships_by_post?: boolean;
 }
 
-const sortByNameDesc = (a: { name: string }, b: { name: string }) =>
-  b.name.localeCompare(a.name, undefined, { sensitivity: "base" });
+/** Best-selling categories first; equal sales (e.g. new categories at 0) A→Z. */
+const sortBySales = (
+  a: { name: string; sold_quantity?: number | null },
+  b: { name: string; sold_quantity?: number | null }
+) =>
+  (b.sold_quantity ?? 0) - (a.sold_quantity ?? 0) ||
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
 /** Display-only id for a CategoryGroup tile/virtual parent row in the shop UI. */
 export function shopFilterGroupParentId(groupId: number): number {
@@ -156,7 +163,7 @@ function filterGroupMembersForDisplay<
 
 /**
  * Shop-by-category tiles, on the home page and at the top of the shop: the "Delivery by
- * post" shortcut tile first, then one tile per category. Storage groups ("Frozen") get no
+ * post" shortcut tile first, then one tile per category, best sellers first. Storage groups ("Frozen") get no
  * tile: frozen is a product type, chosen with the shop's storage filter. The tiles are the
  * child categories themselves, not the sections (category groups) they are filed under.
  */
@@ -166,7 +173,7 @@ export function buildShopCarouselCategories(
 ): HomeDisplayCategory[] {
   return [
     ...buildPostTiles(groups),
-    ...categories.map((c) => ({ ...c })).sort(sortByNameDesc),
+    ...categories.map((c) => ({ ...c })).sort(sortBySales),
   ];
 }
 

@@ -20,12 +20,12 @@ describe("buildShopCarouselCategories", () => {
     expect(display.map((c) => c.id).sort()).toEqual([1, 2, 3]);
   });
 
-  it("sorts categories by name descending", () => {
+  it("sorts categories without sales A to Z", () => {
     const display = buildShopCarouselCategories(categories);
     expect(display.map((c) => c.name)).toEqual([
-      "Pork Fat",
-      "Meat Snacks",
       "Bakery",
+      "Meat Snacks",
+      "Pork Fat",
     ]);
   });
 
@@ -181,7 +181,7 @@ describe("storage shortcut tiles", () => {
 
   it("gives storage groups no tile: frozen is a product type, not a category", () => {
     const display = buildShopCarouselCategories(categories, groups);
-    expect(display.map((c) => c.name)).toEqual(["Varenyky", "Soups"]);
+    expect(display.map((c) => c.name)).toEqual(["Soups", "Varenyky"]);
   });
 
   it("leaves storage groups out of the sidebar (the storage filter covers them)", () => {
@@ -213,8 +213,8 @@ describe("shortcut tiles with child categories", () => {
     const display = buildShopCarouselCategories(categories, groups);
     expect(display.map((c) => c.name)).toEqual([
       "Delivery by post",
-      "Varenyky",
       "Soups",
+      "Varenyky",
     ]);
   });
 
@@ -288,5 +288,24 @@ describe("buildShopFilterPanelCategories lists every group and category", () => 
     expect(Array.from(reachable).sort((a, b) => a - b)).toEqual([6, 10, 21, 30]);
     expect(row(10)).toMatchObject({ parent: shopFilterGroupParentId(7) });
     expect(row(30)).toMatchObject({ parent: null });
+  });
+});
+
+describe("category tile order", () => {
+  it("puts the best-selling categories first, equal sales A to Z", () => {
+    const display = buildShopCarouselCategories([
+      { id: 1, name: "Soups", sold_quantity: 402 },
+      { id: 2, name: "Pelmeni & Varenyky", sold_quantity: 6112 },
+      { id: 3, name: "Sides", sold_quantity: 0 },
+      { id: 4, name: "Bakery" },
+      { id: 5, name: "Desserts", sold_quantity: 2958 },
+    ]);
+    expect(display.map((c) => c.name)).toEqual([
+      "Pelmeni & Varenyky",
+      "Desserts",
+      "Soups",
+      "Bakery",
+      "Sides",
+    ]);
   });
 });

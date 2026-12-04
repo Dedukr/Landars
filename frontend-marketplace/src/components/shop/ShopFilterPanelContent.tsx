@@ -18,6 +18,8 @@ export interface ShopCategoryRecord extends ShopFilterGroupRowFields {
   parent?: number | null;
   image_url?: string | null;
   products_count?: number | null;
+  /** Units sold across the category's products; orders the category tiles. */
+  sold_quantity?: number | null;
   top_seller_sold_quantity?: number | null;
 }
 
