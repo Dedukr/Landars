@@ -41,14 +41,20 @@ new = sorted(
 )
 print(f"migrations not in the baseline: {len(new)}")
 
+# Tables created by any of the new migrations: the serving version has never seen them, so a NOT NULL column on
+# them cannot break its INSERTs (the same rule as the deploy guard, which keeps its set over the whole plan).
+created = {
+    (app, op.name_lower)
+    for app, name in new
+    for op in loader.graph.nodes[(app, name)].operations
+    if isinstance(op, ops.CreateModel)
+}
+
 errors, notes = [], []
 for app, name in new:
     migration = loader.graph.nodes[(app, name)]
     state_before = loader.project_state((app, name), at_end=False)
-    created = set()
     for op in migration.operations:
-        if isinstance(op, ops.CreateModel):
-            created.add((app, op.name_lower))
         nn = guard.not_null_reason(op, app, state_before, created)
         if nn:
             errors.append(f"{app}.{name}: {nn}")

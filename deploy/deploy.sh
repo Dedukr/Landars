@@ -305,8 +305,11 @@ detect_mode() {
 
 # A release that was killed (host reboot, OOM killer) between the traffic switch and recording its result leaves
 # nginx on the new slot while state.env still names the old one. If the slot nginx points at is healthy and really
-# answers through nginx, that is what customers get: record it and carry on (the other slot is then the idle one
-# and its leftovers - e.g. stopped workers - are removed like any idle-slot leftovers). Anything less clear: stop.
+# answers through nginx, that is what customers get: record it and carry on. The interrupted release may not have
+# reached its worker swap, so the Celery beat/workers can still be those of the other (now idle) slot, or stopped:
+# ensure_live_workers (right after the templates are rendered) moves them to the live slot BEFORE the idle slot's
+# leftovers are removed. Anything less clear: stop.
+ADOPTED_REL=""
 adopt_live_slot() { # <slot nginx points at>
   local live=$1 rel
   [[ "$live" == blue || "$live" == green ]] || die "state says '$OLD_SLOT' is live but nginx points at '${live:-nothing}'. Needs a human (docs/CICD_RUNBOOK.md)."
@@ -317,6 +320,31 @@ adopt_live_slot() { # <slot nginx points at>
   warn "an earlier release was interrupted after its traffic switch: nginx serves slot '$live' (release $(short_sha "$rel")) while state.env said '$OLD_SLOT'. Recording what customers actually get."
   write_state "$live" "$rel" "$(running_nginx_tag)"
   OLD_SLOT="$live"
+  ADOPTED_REL="$rel"
+}
+
+# After adopt_live_slot: the live slot must run Celery (beat + both workers) before anything removes the idle slot,
+# where the only workers may still be. Never two beats: the idle slot's beat/workers stop first. If the live slot's
+# workers cannot start, the idle ones are started again and the release stops (nothing else was changed).
+ensure_live_workers() {
+  [[ -n "$ADOPTED_REL" ]] || return 0
+  local live=$OLD_SLOT idle s missing=0 ids
+  idle="$(slot_other "$live")"
+  for s in celery-beat celery celery-email; do
+    [[ -n "$(docker ps -q --filter "name=^landars-$s-$live\$")" ]] || missing=1
+  done
+  (( missing )) || { ok "Celery beat/workers already run in the live slot $live"; return 0; }
+  warn "the interrupted release did not finish its worker swap: moving Celery beat/workers to the live slot $live"
+  ids="$(for s in celery-beat celery celery-email; do docker ps -q --filter "name=^landars-$s-$idle\$"; done | tr '\n' ' ')"
+  # shellcheck disable=SC2086
+  [[ -z "${ids// /}" ]] || docker stop -t 100 $ids >/dev/null 2>&1 || true
+  if ! ( RELEASE_SHA="$ADOPTED_REL"; export_compose_env
+         dc_slot "$live" up -d --no-deps "celery-$live" "celery-email-$live" "celery-beat-$live" >/dev/null ); then
+    # shellcheck disable=SC2086
+    [[ -z "${ids// /}" ]] || docker start $ids >/dev/null 2>&1 || true
+    die "could not start Celery in the live slot $live; the previous workers were started again. Needs a human (docs/CICD_RUNBOOK.md)."
+  fi
+  ok "Celery beat/workers run in the live slot $live (release $(short_sha "$ADOPTED_REL"))"
 }
 
 # ------------------------------------------------------------------ images
@@ -324,7 +352,8 @@ adopt_live_slot() { # <slot nginx points at>
 # tested. They are pulled BY DIGEST, so a tag re-pushed to the registry in the meantime cannot reach the server.
 digest_for() { # <backend|frontend|nginx>
   local kv
-  for kv in ${IMAGE_DIGESTS//,/ }; do [[ "${kv%%=*}" == "$1" ]] && { printf '%s' "${kv#*=}"; return 0; }; done
+  local all="${IMAGE_DIGESTS:-}"
+  for kv in ${all//,/ }; do [[ "${kv%%=*}" == "$1" ]] && { printf '%s' "${kv#*=}"; return 0; }; done
   return 0
 }
 
@@ -641,12 +670,25 @@ nginx_conf_test() { # <image> <conf-dir>
 
 running_nginx_tag() { local i; i="$(cinfo '{{.Config.Image}}' "$NGINX_CONTAINER")"; printf '%s' "${i##*:}"; }
 
+# A managed nginx created by an earlier version of this tool has its configuration inside the image, not in
+# $EDGE_CONF. Seed the directory with exactly what that nginx runs now: the comparison below then works as usual,
+# and the container (whose spec no longer matches edge.yml) is recreated only with --allow-nginx-restart.
+seed_edge_conf() {
+  local seed="$EDGE_DIR/seed"
+  [[ ! -e "$seed" ]] || edge_rm "$seed"
+  mkdir -p "$seed"
+  docker cp "$NGINX_CONTAINER:/etc/nginx/." "$seed/" >/dev/null || { edge_rm "$seed"; die "could not read the configuration of the running nginx"; }
+  mirror_conf "$seed" "$EDGE_CONF"
+  edge_rm "$seed"
+  warn "seeded $EDGE_CONF from the running nginx (it was created before the configuration moved to the host)"
+}
+
 # Step 2 - decide (before anything changes) what this release does to nginx.
 EDGE_RECREATE=0; EDGE_CONF_CHANGED=0; EDGE_CONF_SWAPPED=0
 plan_edge() {
   stage_edge_conf
   [[ "$MODE" == steady ]] || return 0
-  [[ -d "$EDGE_CONF" ]] || die "missing $EDGE_CONF (the configuration directory of the managed nginx)"
+  [[ -d "$EDGE_CONF" ]] || seed_edge_conf
   local cur new spec
   cur="$(docker exec "$NGINX_CONTAINER" nginx -V 2>&1)"
   new="$(docker run --rm --entrypoint nginx "$NGINX_IMAGE:$RELEASE_SHA" -V 2>&1)"
@@ -936,6 +978,7 @@ cmd_run() {
   mkdir -p "$DB_DIR"
   export_compose_env
   render_templates
+  ensure_live_workers
   [[ -f "$ACTIVE_DIR/upstream.conf" ]] || { [[ "$MODE" == bootstrap ]] || die "missing $ACTIVE_DIR/upstream.conf"; }
 
   step "2/8 Images"
