@@ -22,6 +22,15 @@ on:
         required: false
       DOCKERHUB_TOKEN:
         required: false
+    # Registry digests of the images that were pushed. The release pulls by digest, so what runs on the server
+    # is byte-for-byte what was tested here, even if somebody re-pushes the tag in between.
+    outputs:
+      backend-digest:
+        value: ${{ jobs.backend.outputs.digest }}
+      frontend-digest:
+        value: ${{ jobs.frontend.outputs.digest }}
+      nginx-digest:
+        value: ${{ jobs.nginx.outputs.digest }}
 
 permissions:
   contents: read
@@ -58,7 +67,7 @@ jobs:
           set -euo pipefail
           export ENV_FILE="$PWD/.github/ci/ci-environment.conf" DB_DIR=/tmp STATIC_VOLUME=s MEDIA_VOLUME=m INFRA_NETWORK=n \
                  BACKEND_IMAGE=b FRONTEND_IMAGE=f NGINX_IMAGE=x RELEASE_TAG=t RELEASE_SHA=abc NGINX_TAG=t \
-                 CERTS_DIR=/tmp ACTIVE_DIR=/tmp
+                 CERTS_DIR=/tmp ACTIVE_DIR=/tmp BEAT_VOLUME=b EDGE_CONF_DIR=/tmp NEXT_STATIC_DIR=/tmp EDGE_SPEC=e
           for slot in blue green; do
             sed "s/__SLOT__/$slot/g" deploy/compose/slot.yml > "/tmp/slot-$slot.yml"
             docker compose --env-file .github/ci/ci-environment.conf -f "/tmp/slot-$slot.yml" config --format json > "/tmp/slot-$slot.json"
@@ -85,6 +94,8 @@ jobs:
     name: Backend (build, tests, push)
     runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -96,7 +107,10 @@ jobs:
           platforms: ${{ env.PLATFORM }}
           load: true
           provenance: false
-          tags: landars-ci/backend:test
+          tags: |
+            landars-ci/backend:test
+            ${{ env.REGISTRY_NS }}/landar-backend:${{ env.RELEASE_SHA }}
+          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 
@@ -111,23 +125,22 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # The image that passed the tests is pushed as it is. (A second build could differ: a cache miss would
+      # reinstall dependencies from the internet.)
       - name: Push the tested image (tag = commit SHA)
+        id: push
         if: ${{ env.PUSH == 'true' }}
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: ./backend
-          platforms: ${{ env.PLATFORM }}
-          push: true
-          provenance: false
-          tags: ${{ env.REGISTRY_NS }}/landar-backend:${{ env.RELEASE_SHA }}
-          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
-          cache-from: type=gha,scope=backend
+        env:
+          REF: ${{ env.REGISTRY_NS }}/landar-backend:${{ env.RELEASE_SHA }}
+        run: .github/ci/push-tested-image.sh "$REF"
 
   # ------------------------------------------------------------------------------------------------ frontend
   frontend:
     name: Frontend (lint, types, tests, build, push)
     runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 40
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -196,6 +209,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build the production image (and push it when this is a release)
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./frontend-marketplace
@@ -224,6 +238,8 @@ jobs:
     name: nginx (config test, push)
     runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -235,7 +251,10 @@ jobs:
           platforms: ${{ env.PLATFORM }}
           load: true
           provenance: false
-          tags: landars-ci/nginx:test
+          tags: |
+            landars-ci/nginx:test
+            ${{ env.REGISTRY_NS }}/landar-nginx:${{ env.RELEASE_SHA }}
+          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
           cache-from: type=gha,scope=nginx
           cache-to: type=gha,scope=nginx,mode=max
 
@@ -258,14 +277,9 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Push (tag = commit SHA)
+      - name: Push the tested image (tag = commit SHA)
+        id: push
         if: ${{ env.PUSH == 'true' }}
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: ./nginx
-          platforms: ${{ env.PLATFORM }}
-          push: true
-          provenance: false
-          tags: ${{ env.REGISTRY_NS }}/landar-nginx:${{ env.RELEASE_SHA }}
-          labels: org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
-          cache-from: type=gha,scope=nginx
+        env:
+          REF: ${{ env.REGISTRY_NS }}/landar-nginx:${{ env.RELEASE_SHA }}
+        run: .github/ci/push-tested-image.sh "$REF"

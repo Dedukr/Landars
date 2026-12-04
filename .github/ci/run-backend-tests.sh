@@ -51,6 +51,35 @@ echo "::group::makemigrations --check (a model change without a migration would 
 manage makemigrations --check --dry-run
 echo "::endgroup::"
 
+echo "::group::new migrations are safe while the previous version still serves traffic"
+# Migrations the base of this change already has (PR: the target branch; push: the previous commit). Tables created
+# by migrations that are NOT there are new in this change: the serving version never writes to them. Without a base
+# the check stays strict (only tables created in the same migration are exempt).
+SHIPPED="$(mktemp)"; chmod 644 "$SHIPPED"   # read inside the image by its non-root user
+base=""
+if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
+  base="origin/$GITHUB_BASE_REF"
+  git -C "$REPO" fetch -q --depth=1 origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base" 2>/dev/null || base=""
+elif [[ -n "${GITHUB_EVENT_PATH:-}" && -f "$GITHUB_EVENT_PATH" ]]; then
+  base="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("before") or "")' "$GITHUB_EVENT_PATH")"
+  [[ "$base" =~ ^[0-9a-f]{40}$ && ! "$base" =~ ^0+$ ]] || base=""
+  [[ -z "$base" ]] || git -C "$REPO" fetch -q --depth=1 origin "$base" 2>/dev/null || base=""
+fi
+if [[ -n "$base" ]] && git -C "$REPO" ls-tree -r --name-only "$base" -- backend >/dev/null 2>&1; then
+  git -C "$REPO" ls-tree -r --name-only "$base" -- backend \
+    | sed -nE 's#^backend/([^/]+)/migrations/([0-9][^/]*)\.py$#\1.\2#p' >"$SHIPPED"
+  echo "base for 'new tables': $base ($(wc -l <"$SHIPPED") migrations)"
+else
+  echo "no base commit available: only tables created in the same migration count as new"
+fi
+docker run --rm --env-file "$ENVF" -e DEBUG=True \
+  -v "$REPO/deploy/guard_migrations.py:/guard/guard_migrations.py:ro" \
+  -v "$HERE/check_new_migrations.py:/ci/check_new_migrations.py:ro" \
+  -v "$HERE/migration-baseline.txt:/ci/migration-baseline.txt:ro" \
+  -v "$SHIPPED:/ci/shipped-migrations.txt:ro" \
+  "$IMAGE" python /ci/check_new_migrations.py
+echo "::endgroup::"
+
 # Same coverage as the developer runs by hand: default discovery (".") + the apps default discovery skips
 # (api has no __init__.py, reconciliation) addressed explicitly.
 API_MODULES=()

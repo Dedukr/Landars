@@ -8,7 +8,8 @@ inputs:
   username:    { description: SSH user,                      required: true }
   key:         { description: Private key,                   required: true }
   passphrase:  { description: Key passphrase (may be empty), required: false, default: "" }
-  known-hosts: { description: "Pinned host key line(s) for the server (output of ssh-keyscan). Empty = trust on first use for this run only", required: false, default: "" }
+  known-hosts: { description: "Pinned host key line(s) for the server (output of ssh-keyscan)", required: false, default: "" }
+  require-known-hosts: { description: "true = refuse to connect without a pinned host key (deploy, database changes)", required: false, default: "true" }
 runs:
   using: composite
   steps:
@@ -20,6 +21,7 @@ runs:
         IN_KEY: ${{ inputs.key }}
         IN_PASSPHRASE: ${{ inputs.passphrase }}
         IN_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        IN_REQUIRE_KNOWN_HOSTS: ${{ inputs.require-known-hosts }}
       run: |
         set -euo pipefail
         [ -n "$IN_HOST" ] && [ -n "$IN_USER" ] && [ -n "$IN_KEY" ] || { echo "::error::SERVER_HOST / SERVER_USERNAME / SERVER_SSH_KEY secrets are not set"; exit 1; }
@@ -46,9 +48,20 @@ runs:
         if [ -n "$IN_KNOWN_HOSTS" ]; then
           printf '%s\n' "$IN_KNOWN_HOSTS" > ~/.ssh/known_hosts
         else
-          echo "::warning::SERVER_KNOWN_HOSTS is not set: the server's host key is accepted on first contact in every run. Add the secret (see docs/CICD_RUNBOOK.md) to pin it."
+          # Without a pinned key, whoever answers on the SSH port would be trusted: a man-in-the-middle could receive
+          # the release (and the registry token sent to the server). Only the read-only preflight may run like this,
+          # and it prints the key it saw so it can be checked and pinned.
+          if [ "$IN_REQUIRE_KNOWN_HOSTS" = "true" ]; then
+            echo "::error title=SERVER_KNOWN_HOSTS is not set::refusing to send a release to an unverified host. Run the 'Server preflight' workflow, compare the key it prints with the server's own (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the server), and store it as the secret SERVER_KNOWN_HOSTS. See docs/CICD_RUNBOOK.md 4.1."
+            exit 1
+          fi
           ssh-keyscan -p "$IN_PORT" -H "$IN_HOST" > ~/.ssh/known_hosts 2>/dev/null
           [ -s ~/.ssh/known_hosts ] || { echo "::error::could not reach the server on the SSH port (SERVER_HOST/SERVER_PORT correct? firewall?)"; exit 1; }
+          echo "::warning::SERVER_KNOWN_HOSTS is not set: trusting the key that answered, for this read-only run only. Fingerprints seen:"
+          ssh-keygen -lf ~/.ssh/known_hosts | sed 's/^/    /'
+          echo "If one of them matches the server's own key (on the server: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub),"
+          echo "save these lines as the secret SERVER_KNOWN_HOSTS (they are public keys, not secrets):"
+          sed 's/^/    /' ~/.ssh/known_hosts
         fi
         chmod 600 ~/.ssh/known_hosts
 
