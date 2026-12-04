@@ -1,0 +1,16 @@
+# Keeps the SHA-pinned GitHub Actions current. Dependabot understands the
+# "@<sha> # vX.Y.Z" pin style and bumps both the SHA and the comment.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

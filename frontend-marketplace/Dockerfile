@@ -1,5 +1,5 @@
 # Use official Node.js image as the base
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 # Accept build arguments for URL configuration
@@ -32,7 +32,7 @@ RUN if [ "$CLEAR_CACHE" = "true" ]; then rm -rf .next node_modules/.cache; fi
 RUN npm run build
 
 # Production image: use standalone output for minimal size
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
