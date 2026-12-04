@@ -179,15 +179,9 @@ describe("storage shortcut tiles", () => {
     { id: 5, name: "Pelmeni & Varenyky", category_ids: [1] },
   ];
 
-  it("puts the Frozen tile first and marks it as a storage filter", () => {
+  it("gives storage groups no tile: frozen is a product type, not a category", () => {
     const display = buildShopCarouselCategories(categories, groups);
-    expect(display[0]).toMatchObject({
-      name: "Frozen",
-      storageFilter: "frozen",
-      categoryGroupId: 2,
-      products_count: 57,
-    });
-    expect(display.filter((c) => c.storageFilter)).toHaveLength(1);
+    expect(display.map((c) => c.name)).toEqual(["Varenyky", "Soups"]);
   });
 
   it("leaves storage groups out of the sidebar (the storage filter covers them)", () => {
@@ -215,10 +209,9 @@ describe("shortcut tiles with child categories", () => {
     { id: 2, name: "Frozen", category_ids: [], products_count: 57, storage_filter: "frozen" },
   ];
 
-  it("leads with Frozen and Delivery by post, then the child categories", () => {
+  it("leads with Delivery by post, then the child categories", () => {
     const display = buildShopCarouselCategories(categories, groups);
     expect(display.map((c) => c.name)).toEqual([
-      "Frozen",
       "Delivery by post",
       "Varenyky",
       "Soups",
@@ -226,7 +219,7 @@ describe("shortcut tiles with child categories", () => {
   });
 
   it("marks the post tile so it links to the sent-by-post listing", () => {
-    const tile = buildShopCarouselCategories(categories, groups)[1];
+    const tile = buildShopCarouselCategories(categories, groups)[0];
     expect(tile).toMatchObject({
       id: shopFilterGroupParentId(7),
       shipsByPostFilter: true,
@@ -235,7 +228,6 @@ describe("shortcut tiles with child categories", () => {
       products_count: 4,
       image_url: "https://cdn.test/post.jpg",
     });
-    expect(tile.storageFilter).toBeUndefined();
   });
 
   it("shows no post tile when no group is a post shortcut", () => {
