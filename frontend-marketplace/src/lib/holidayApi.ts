@@ -37,6 +37,7 @@ export const UNAVAILABLE_ITEMS_CODE = "order_type_has_unavailable_items";
 /** ``Product.available_for``: which order types may include the product. */
 export type ProductAvailability =
   | "all"
+  | "regular"
   | "christmas"
   | "new_year"
   | "christmas_new_year";
@@ -51,6 +52,7 @@ export interface UnavailableItem {
 
 const AVAILABILITY_THEMES: Record<ProductAvailability, readonly HolidayTheme[]> = {
   all: [],
+  regular: [],
   christmas: ["christmas"],
   new_year: ["new_year"],
   christmas_new_year: ["christmas", "new_year"],
@@ -66,6 +68,7 @@ export function productAvailableForOccasion(
   event: Pick<HolidayEvent, "theme"> | null | undefined
 ): boolean {
   if (!availableFor || availableFor === "all") return true;
+  if (availableFor === "regular") return !event;
   const themes = AVAILABILITY_THEMES[availableFor as ProductAvailability];
   if (!themes) return true;
   return event ? themes.includes(event.theme) : false;

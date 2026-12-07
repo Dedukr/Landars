@@ -21,7 +21,7 @@ def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
         Product.objects.filter(
             categories__id__in=category_ids,
             active=True,
-            available_for=Product.AvailableFor.ALL,
+            available_for__in=Product.REGULAR_ORDER_AVAILABILITY,
         )
         .values_list("categories__id", "id", "family_id")
         .distinct()
@@ -48,7 +48,7 @@ def top_seller_by_category_id(
         Product.objects.filter(
             categories__id__in=category_ids,
             active=True,
-            available_for=Product.AvailableFor.ALL,
+            available_for__in=Product.REGULAR_ORDER_AVAILABILITY,
         )
         .values("id", "sold_quantity", "sold_orders_count", "categories__id")
         .order_by("categories__id", "-sold_quantity", "-sold_orders_count", "id")
@@ -92,7 +92,7 @@ def top_post_product_image() -> str | None:
     """
     product_ids = list(
         Product.objects.filter(
-            active=True, ships_by_post=True, available_for=Product.AvailableFor.ALL
+            active=True, ships_by_post=True, available_for__in=Product.REGULAR_ORDER_AVAILABILITY
         )
         .order_by("-sold_quantity", "-sold_orders_count", "id")
         .values_list("id", flat=True)[:20]

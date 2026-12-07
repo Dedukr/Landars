@@ -454,7 +454,7 @@ class AdminConfigurationTests(OrderTypeTestCase):
     def test_choices_cover_every_requested_availability(self):
         self.assertEqual(
             [value for value, _label in AvailableFor.choices],
-            ["all", "christmas", "new_year", "christmas_new_year"],
+            ["all", "regular", "christmas", "new_year", "christmas_new_year"],
         )
 
     def test_availability_matrix(self):
@@ -462,6 +462,7 @@ class AdminConfigurationTests(OrderTypeTestCase):
 
         expected = {
             AvailableFor.ALL: (True, True, True),
+            AvailableFor.REGULAR: (True, False, False),
             AvailableFor.CHRISTMAS: (False, True, False),
             AvailableFor.NEW_YEAR: (False, False, True),
             AvailableFor.CHRISTMAS_NEW_YEAR: (False, True, True),
@@ -520,16 +521,77 @@ class AdminScreensTests(OrderTypeTestCase):
         )
         self.assertContains(resp, "Christmas orders only")
 
-    def test_product_form_offers_the_four_choices(self):
+    def test_product_form_offers_every_choice(self):
         resp = self.client.get(f"/admin/api/product/{self.pierogi.pk}/change/")
         self.assertEqual(resp.status_code, 200)
         for label in (
             "All orders (regular, Christmas and New Year)",
+            "Regular orders only",
             "Christmas orders only",
             "New Year orders only",
             "Christmas and New Year orders only",
         ):
             self.assertContains(resp, label)
+
+
+class RegularOnlyTests(OrderTypeTestCase):
+    """``regular``: the everyday range only, never in a Christmas / New Year order."""
+
+    def setUp(self):
+        super().setUp()
+        self.weekday = Product.objects.create(
+            name="Weekday Soup",
+            base_price=Decimal("6.00"),
+            holiday_fee=Decimal("0"),
+            available_for=AvailableFor.REGULAR,
+        )
+        self.weekday.categories.add(self.shelf)
+
+    def test_listed_for_regular_orders_but_not_festive_ones(self):
+        self.assertIn("Weekday Soup", self.list_names())
+        self.assertNotIn("Weekday Soup", self.list_names(self.christmas))
+        self.assertNotIn("Weekday Soup", self.list_names(self.new_year))
+
+    def test_closed_event_still_counts_as_a_regular_order(self):
+        self.christmas.active = False
+        self.christmas.save()
+        self.assertIn("Weekday Soup", self.list_names(self.christmas))
+
+    def test_category_counts_include_it(self):
+        resp = self.client.get(reverse("category-list"))
+        shelf = next(row for row in resp.data if row["id"] == self.shelf.id)
+        self.assertEqual(shelf["products_count"], 2)  # Everyday Dumplings + Weekday Soup
+
+    def test_cannot_be_added_to_a_festive_cart(self):
+        self.set_order_type(self.christmas)
+        resp = self.add(self.weekday)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(resp.data["code"], PRODUCT_UNAVAILABLE_CODE)
+        self.assertFalse(self.cart.items.filter(product=self.weekday).exists())
+
+    def test_switching_to_christmas_asks_before_dropping_it(self):
+        self.cart.items.create(product=self.weekday, quantity=1)
+        resp = self.set_order_type(self.christmas)
+        self.assertEqual(resp.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(resp.data["code"], UNAVAILABLE_ITEMS_CODE)
+        self.assertEqual(
+            [row["product_id"] for row in resp.data["unavailable_items"]],
+            [self.weekday.id],
+        )
+        self.assertTrue(self.cart.items.filter(product=self.weekday).exists())
+
+    def test_regular_checkout_sells_it(self):
+        self.cart.items.create(product=self.weekday, quantity=2)
+        resp = self.checkout()
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED, resp.data)
+        self.assertEqual(Order.objects.get(pk=resp.data["id"]).items.get().product, self.weekday)
+
+    def test_festive_checkout_refuses_it(self):
+        self.set_order_type(self.christmas)
+        self.cart.items.create(product=self.weekday, quantity=1)  # written behind the API
+        resp = self.checkout()
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST, resp.data)
+        self.assertFalse(Order.objects.exists())
 
 
 def tearDownModule():

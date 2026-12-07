@@ -868,7 +868,7 @@ class CategoryGroupList(APIView):
         storage_cards: dict[str, set] = {}
         post_cards: set = set()
         for storage, product_id, family_id, ships_by_post in Product.objects.filter(
-            active=True, available_for=Product.AvailableFor.ALL
+            active=True, available_for__in=Product.REGULAR_ORDER_AVAILABILITY
         ).values_list("storage", "id", "family_id", "ships_by_post"):
             card = ("f", family_id) if family_id else ("p", product_id)
             storage_cards.setdefault(storage, set()).add(card)

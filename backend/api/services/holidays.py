@@ -92,7 +92,9 @@ def availability_values_for(event) -> list[str]:
 
     values = [Product.AvailableFor.ALL]
     theme = getattr(order_event(event), "theme", None)
-    if theme == HolidayEvent.Theme.CHRISTMAS:
+    if theme is None:
+        values.append(Product.AvailableFor.REGULAR)
+    elif theme == HolidayEvent.Theme.CHRISTMAS:
         values += [Product.AvailableFor.CHRISTMAS, Product.AvailableFor.CHRISTMAS_NEW_YEAR]
     elif theme == HolidayEvent.Theme.NEW_YEAR:
         values += [Product.AvailableFor.NEW_YEAR, Product.AvailableFor.CHRISTMAS_NEW_YEAR]

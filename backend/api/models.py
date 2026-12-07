@@ -282,9 +282,13 @@ class Product(models.Model):
         """
 
         ALL = "all", "All orders (regular, Christmas and New Year)"
+        REGULAR = "regular", "Regular orders only"
         CHRISTMAS = "christmas", "Christmas orders only"
         NEW_YEAR = "new_year", "New Year orders only"
         CHRISTMAS_NEW_YEAR = "christmas_new_year", "Christmas and New Year orders only"
+
+    # What a regular (non-holiday) order can include: storefront listings, tiles, counts.
+    REGULAR_ORDER_AVAILABILITY = (AvailableFor.ALL, AvailableFor.REGULAR)
 
     name = models.CharField(max_length=255)
     slug = models.SlugField(
@@ -309,9 +313,10 @@ class Product(models.Model):
         choices=AvailableFor.choices,
         default=AvailableFor.ALL,
         help_text=(
-            "Which orders can include this product. Anything but 'All orders' hides it "
-            "from regular orders; it appears while Christmas / New Year ordering is "
-            "open (Holiday events) and the customer picks that order type."
+            "Which orders can include this product. 'Regular orders only' hides it from "
+            "Christmas / New Year orders. The festive options hide it from regular orders; "
+            "it appears while that ordering is open (Holiday events) and the customer "
+            "picks that order type."
         ),
     )
     categories = models.ManyToManyField(ProductCategory, related_name="products")

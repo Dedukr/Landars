@@ -209,7 +209,7 @@ export default function ProductPageClient({
       occasionReady &&
       !productAvailableForOccasion(product.available_for, occasion)
   );
-  // A festive product waits for the basket's order type before it can be added.
+  // A product limited to some order types waits for the basket's order type first.
   const orderTypePending = Boolean(
     product &&
       !occasionReady &&

@@ -79,6 +79,7 @@ describe("product availability by order type", () => {
   // [availability, regular, Christmas, New Year]
   const matrix: Array<[string, boolean, boolean, boolean]> = [
     ["all", true, true, true],
+    ["regular", true, false, false],
     ["christmas", false, true, false],
     ["new_year", false, false, true],
     ["christmas_new_year", false, true, true],
