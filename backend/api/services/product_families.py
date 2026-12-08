@@ -51,7 +51,44 @@ def parse_storage_param(raw: str | None) -> list[str]:
     return seen
 
 
-def representative_queryset(products: QuerySet) -> QuerySet:
+# A card: a family's range of one storage type, ``(family_id, storage)``.
+Card = tuple[int, str]
+
+
+def size_only_cards() -> set[Card]:
+    """
+    Cards whose active versions differ only by size (one filling, two or more sizes),
+    e.g. a salad sold as 500 g and 1 kg. The shop shows each of these as one card with a
+    size picker; every other version is a card of its own.
+    """
+    from api.models import Product
+
+    rows = (
+        Product.objects.filter(active=True, family__isnull=False)
+        .values("family_id", "storage")
+        .annotate(
+            fillings=Count("filling", distinct=True),
+            sizes=Count("size", distinct=True),
+        )
+        .filter(fillings=1, sizes__gte=2)
+    )
+    return {(r["family_id"], r["storage"]) for r in rows}
+
+
+def shop_card_key(
+    product_id: int, family_id: int | None, storage: str, size_cards: set[Card]
+) -> tuple:
+    """
+    The shop card a product is shown on (see ``collapse_variants=size``): the sizes of a
+    size-only dish share one card; every other product is a card of its own. Counts on
+    category tiles use this so they match what the listing shows.
+    """
+    if family_id and (family_id, storage) in size_cards:
+        return ("f", family_id, storage)
+    return ("p", product_id)
+
+
+def representative_queryset(products: QuerySet, cards: set[Card] | None = None) -> QuerySet:
     """
     One SKU per card within ``products`` (already filtered by the caller).
 
@@ -61,14 +98,29 @@ def representative_queryset(products: QuerySet) -> QuerySet:
     has that storage, otherwise the best seller, lowest id last. Because filters run
     first, a "Frozen" filter or a search for "lamb" naturally yields the frozen / lamb
     SKU as the representative.
+
+    ``cards`` limits collapsing to those ``(family_id, storage)`` cards; every other
+    product then stays a card of its own.
     """
     from api.models import Product
 
-    card_key = Case(
-        When(family_id__isnull=True, then=-F("id")),
-        default=F("family_id"),
-        output_field=IntegerField(),
-    )
+    if cards is None:
+        card_key = Case(
+            When(family_id__isnull=True, then=-F("id")),
+            default=F("family_id"),
+            output_field=IntegerField(),
+        )
+    else:
+        if not cards:
+            return Product.objects.filter(pk__in=products.values("pk"))
+        on_a_card = Q()
+        for family_id, storage in cards:
+            on_a_card |= Q(family_id=family_id, storage=storage)
+        card_key = Case(
+            When(on_a_card, then=F("family_id")),
+            default=-F("id"),
+            output_field=IntegerField(),
+        )
     rank = Window(
         expression=RowNumber(),
         partition_by=[card_key, F("storage")],
@@ -178,7 +230,10 @@ ANY_ORDER_TYPE = object()
 
 
 def build_options_map(
-    products: Iterable, event=ANY_ORDER_TYPE, same_storage: bool = False
+    products: Iterable,
+    event=ANY_ORDER_TYPE,
+    same_storage: bool = False,
+    cards: set[Card] | None = None,
 ) -> dict[int, dict]:
     """
     ``{product_id: {"family": {...}, "options": [...]}}`` for every product in
@@ -192,6 +247,9 @@ def build_options_map(
 
     ``same_storage`` (shop listings, where ready and frozen are separate cards) offers
     only the versions with the product's own storage; the product page offers them all.
+
+    ``cards`` (with ``same_storage``) offers versions only on those ``(family_id, storage)``
+    cards; other products get no options.
     """
     from api.models import Product, ProductFamily, ProductImage
 
@@ -250,6 +308,8 @@ def build_options_map(
             continue
         options = by_family[family.id]
         if same_storage:
+            if cards is not None and (family.id, product.storage) not in cards:
+                continue
             options = [o for o in options if o["storage"] == product.storage]
             if len(options) < 2:
                 continue

@@ -9,7 +9,10 @@ import {
   isCategoryCardActive,
   type CategoryCardSize,
 } from "@/components/categories/CategoryCard";
-import type { HomeDisplayCategory } from "@/lib/prepareHomeDisplayCategories";
+import type {
+  HomeDisplayCategory,
+  ProductStorage,
+} from "@/lib/prepareHomeDisplayCategories";
 
 const GRID_CONFIG: Record<
   CategoryCardSize,
@@ -67,6 +70,10 @@ export interface CategoryDisplayGridProps {
   activeShipsByPost?: boolean;
   /** Filter mode: "Delivery by post" tile clicked (toggles the post filter). */
   onShipsByPostSelect?: () => void;
+  /** Storage chosen with a storage tile ("Frozen"); highlights that tile. */
+  activeStorage?: string;
+  /** Filter mode: storage tile clicked. */
+  onStorageSelect?: (storage: ProductStorage, categoryGroupId?: number) => void;
   onCategorySelect?: (categoryIds: number[], categoryGroupId?: number) => void;
   ariaLabel?: string;
   className?: string;
@@ -81,6 +88,8 @@ export default function CategoryDisplayGrid({
   activeCategoryIds = [],
   activeShipsByPost = false,
   onShipsByPostSelect,
+  activeStorage = "",
+  onStorageSelect,
   onCategorySelect,
   ariaLabel = "Browse categories",
   className,
@@ -187,12 +196,15 @@ export default function CategoryDisplayGrid({
       size={size}
       mode={mode}
       isActive={
-        cat.shipsByPostFilter
-          ? activeShipsByPost
-          : isCategoryCardActive(cat, activeCategoryIds)
+        cat.storageFilter
+          ? activeStorage === cat.storageFilter
+          : cat.shipsByPostFilter
+            ? activeShipsByPost
+            : isCategoryCardActive(cat, activeCategoryIds)
       }
       onSelect={onCategorySelect}
       onShipsByPostSelect={onShipsByPostSelect}
+      onStorageSelect={onStorageSelect}
       className={cardClassName}
     />
   );

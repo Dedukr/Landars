@@ -25,6 +25,8 @@ export interface HomeDisplayCategory {
   categoryGroupId?: number;
   /** "Delivery by post" shortcut tile: links to ``/shop/?ships_by_post=1``. */
   shipsByPostFilter?: boolean;
+  /** Storage shortcut tile ("Frozen"): links to ``/shop/?category_group=<id>``. */
+  storageFilter?: ProductStorage;
 }
 
 /** ``Product.storage`` values from the API. */
@@ -162,10 +164,11 @@ function filterGroupMembersForDisplay<
 }
 
 /**
- * Shop-by-category tiles, on the home page and at the top of the shop: the "Delivery by
- * post" shortcut tile first, then one tile per category, best sellers first. Storage groups ("Frozen") get no
- * tile: frozen is a product type, chosen with the shop's storage filter. The tiles are the
- * child categories themselves, not the sections (category groups) they are filed under.
+ * Shop-by-category tiles, on the home page and at the top of the shop: the shortcut tiles
+ * first ("Delivery by post", then storage tiles such as "Frozen"), then one tile per
+ * category, best sellers first. A storage tile is not a category: it applies the shop's
+ * storage filter, so every frozen product is on it without being filed anywhere. The other
+ * tiles are the child categories themselves, not the sections they are filed under.
  */
 export function buildShopCarouselCategories(
   categories: ApiCategory[],
@@ -173,8 +176,28 @@ export function buildShopCarouselCategories(
 ): HomeDisplayCategory[] {
   return [
     ...buildPostTiles(groups),
+    ...buildStorageTiles(groups),
     ...categories.map((c) => ({ ...c })).sort(sortBySales),
   ];
+}
+
+/** One tile per storage shortcut group (``storage_filter`` set, e.g. "Frozen"). */
+export function buildStorageTiles(groups: ApiCategoryGroup[]): HomeDisplayCategory[] {
+  return groups.flatMap((g) => {
+    const storage = g.storage_filter;
+    if (!isProductStorage(storage)) return [];
+    return [
+      {
+        id: shopFilterGroupParentId(g.id),
+        name: g.name,
+        image_url: g.image_url ?? null,
+        products_count: g.products_count ?? null,
+        isCategoryGroup: true,
+        categoryGroupId: g.id,
+        storageFilter: storage,
+      },
+    ];
+  });
 }
 
 /** One tile per "sent by post" shortcut group (``ships_by_post`` set). */

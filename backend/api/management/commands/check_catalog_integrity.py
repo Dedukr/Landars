@@ -21,7 +21,7 @@ Run after every deploy / data change. Rules (E = error, W = warning):
  C13 W  active product named "Jerky" without the Jerky 5+1 promo group
  C14 W  card on several shelves (allowed only for plan.EXTRA_SHELVES)
  C15 E  shelf (category) that is not in exactly one section (navigation group)
- C16 W  shelf with fewer than plan.MIN_CARDS_PER_SHELF active cards
+ C16 W  shelf with fewer than plan.MIN_CARDS_PER_SHELF active products (shop cards)
  C17 E  active product without any shelf
 """
 
@@ -159,11 +159,11 @@ class Command(BaseCommand):
             for category in group.categories.all():
                 sections[category.id].append(group.name)
 
+        # The shop shows every active product (each version of a dish) as its own card.
         cards = defaultdict(set)
         for product in Product.objects.filter(active=True).prefetch_related("categories"):
-            card = ("f", product.family_id) if product.family_id else ("p", product.id)
             for category in product.categories.all():
-                cards[category.id].add(card)
+                cards[category.id].add(product.id)
 
         for category in ProductCategory.objects.order_by("name"):
             groups = sections.get(category.id, [])

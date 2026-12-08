@@ -9,13 +9,16 @@ from api.models import Product, ProductCategory, ProductImage
 
 def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
     """
-    Number of storefront **cards** per category: products on the same card (fillings and
-    sizes of one dish) count once; its ready and frozen ranges are two cards. Only active products that a
+    Number of storefront **cards** per category, as the shop shows them: every product is
+    a card, except the sizes of a size-only dish, which share one. Only active products that a
     regular order can include count, so a shelf's number always matches what its listing
     shows (Christmas / New Year only products appear only in those order types).
     """
     if not category_ids:
         return {}
+    from api.services.product_families import shop_card_key, size_only_cards
+
+    size_cards = size_only_cards()
     cards: dict[int, set[tuple]] = {cid: set() for cid in category_ids}
     rows = (
         Product.objects.filter(
@@ -28,11 +31,7 @@ def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
     )
     for category_id, product_id, family_id, storage in rows:
         if category_id in cards:
-            # Same card key as the shop listing: a family's ready and frozen ranges
-            # are separate cards.
-            cards[category_id].add(
-                ("f", family_id, storage) if family_id else ("p", product_id)
-            )
+            cards[category_id].add(shop_card_key(product_id, family_id, storage, size_cards))
     return {cid: len(keys) for cid, keys in cards.items()}
 
 

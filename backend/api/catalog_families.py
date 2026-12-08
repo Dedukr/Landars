@@ -47,18 +47,18 @@ FAMILIES: list[FamilySpec] = [
     _f("PEL", "Pelmeni (Dumplings)", "Filling", [
         (259, "Beef", ""), (7, "Chicken", ""), (51, "Lamb", ""),
         (4, "Meat", ""), (5, "Pork", ""), (6, "Turkey", ""),
-    ], shelf="pel"),
+    ], shelf="pelmeni"),
     _f("VAR", "Varenyky", "Filling", [
         (10, "Potato", ""), (2, "Potato & Fried Onion", ""), (16, "Potato & Mushrooms", ""),
         (42, "Potato & Cottage Cheese", ""), (11, "Meat", ""),
         (14, "Salted Cottage Cheese", ""), (15, "Sweet Cottage Cheese", ""),
         (55, "Blueberry", ""), (183, "Sour Cherry", ""),
-    ], shelf="pel"),
+    ], shelf="varenyky"),
     _f("CHE", "Chebureky", "Filling", [
         (49, "Chicken", "Regular"), (48, "Chicken & Cheese", "Regular"),
         (50, "Meat", "Regular"), (276, "Mushrooms & Leeks", "Regular"),
         (287, "Cheese & Dill", "Regular"), (296, "Pork & Beef", "Mini"),
-    ], shelf="pel"),
+    ], shelf="chebureky"),
     _f("CAB", "Cabbage Rolls", "Filling", [
         (17, "Beef", ""), (295, "Beef", ""), (21, "Meat", ""), (143, "Meat", ""),
         (20, "Chicken", ""), (18, "Mushrooms", ""), (19, "Turkey", ""),

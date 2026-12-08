@@ -12,14 +12,14 @@ jest.mock("@/components/shop/ShopProductCard", () => ({
     cartItemQuantity,
     inWishlist,
   }: {
-    product: { id: number; name: string };
+    product: { id: number; name: string; slug?: string | null };
     cartItemQuantity: number;
     inWishlist: boolean;
   }) => {
     renders[product.id] = (renders[product.id] ?? 0) + 1;
     return (
       <article data-testid={`card-${product.id}`}>
-        {product.name} qty={cartItemQuantity} wish={String(inWishlist)}
+        {product.name} qty={cartItemQuantity} wish={String(inWishlist)} slug={product.slug ?? ""}
       </article>
     );
   },
@@ -27,6 +27,7 @@ jest.mock("@/components/shop/ShopProductCard", () => ({
 
 const option = (id: number, filling: string): ProductOption => ({
   id,
+  slug: `dish-${id}`,
   name: `Dish ${filling}`,
   filling,
   size: "",
@@ -116,8 +117,9 @@ describe("ShopProductTile", () => {
     expect(renders[10]).toBe(1);
 
     rerender(<Tile product={product} quantityById={new Map([[12, 2]])} />);
-    // The default version is replaced by the one already in the basket.
+    // The default version is replaced by the one already in the basket, link included.
     expect(screen.getByTestId("card-12")).toHaveTextContent("qty=2");
+    expect(screen.getByTestId("card-12")).toHaveTextContent("slug=dish-12");
   });
 
   it("ignores changes for versions that belong to another card", () => {

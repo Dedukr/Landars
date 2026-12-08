@@ -243,7 +243,7 @@ export function ShopFilterPanelContent({
                   style={{ accentColor: "var(--primary)" }}
                   checked={filters.storage === option.value}
                   onChange={() =>
-                    setFilters((prev) => ({ ...prev, storage: option.value }))
+                    setFilters((prev) => ({ ...prev, storage: option.value, storageTile: false }))
                   }
                 />
                 <span>{option.label}</span>
