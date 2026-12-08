@@ -51,8 +51,12 @@ class HolidayTestCase(TestCase):
         self.christmas.save()
         self.new_year = HolidayEvent.objects.get(theme=HolidayEvent.Theme.NEW_YEAR)
 
+        # Sold in every order type (new products default to regular orders only).
         self.pierogi = Product.objects.create(
-            name="Pierogi", base_price=Decimal("10.00"), holiday_fee=Decimal("0")
+            name="Pierogi",
+            base_price=Decimal("10.00"),
+            holiday_fee=Decimal("0"),
+            available_for=Product.AvailableFor.ALL,
         )
         self.cart = Cart.objects.create(user=self.user, is_home_delivery=True)
 
@@ -127,7 +131,10 @@ class HolidayCartTests(HolidayTestCase):
         self.cart.holiday_event = self.christmas
         self.cart.save()
         sausage = Product.objects.create(
-            name="Sausage", base_price=Decimal("8.00"), holiday_fee=Decimal("0")
+            name="Sausage",
+            base_price=Decimal("8.00"),
+            holiday_fee=Decimal("0"),
+            available_for=Product.AvailableFor.ALL,
         )
         with patch(POST_CHECK, return_value=True), patch(
             "shipping.sendcloud_shipping.ShippingService.get_delivery_fee_by_weight",
@@ -169,6 +176,7 @@ class HolidayCheckoutTests(HolidayTestCase):
             base_price=Decimal("6.00"),
             holiday_fee=Decimal("0"),
             promo_group="jerky_5_1",
+            available_for=Product.AvailableFor.ALL,
         )
         self.cart.items.create(product=jerky, quantity=6)  # 36.00, 1 free (6.00)
         self.cart.items.create(product=self.pierogi, quantity=6)  # 60.00

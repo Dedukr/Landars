@@ -857,7 +857,7 @@ class FamilyProductForm(forms.ModelForm):
         self.fields["description"].help_text = (
             "Leave empty to show the card's text."
         )
-        # Left out of a post, the version keeps its order types (new ones: all orders).
+        # Left out of a post, the version keeps its order types (new ones: regular orders only).
         self.fields["available_for"].required = False
         self.fields["new_photos"].widget.attrs.update(
             {"accept": "image/jpeg,image/png,image/webp", "class": "family-photo-input"}

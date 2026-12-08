@@ -79,7 +79,14 @@ class OrderTypeTestCase(base.HolidayTestCase):
 
 
 class DefaultAvailabilityTests(OrderTypeTestCase):
-    def test_existing_products_default_to_every_order_type(self):
+    def test_new_products_default_to_regular_orders_only(self):
+        soup = Product.objects.create(name="New Soup", base_price=Decimal("5.00"))
+        self.assertEqual(soup.available_for, AvailableFor.REGULAR)
+        self.assertIn("New Soup", self.list_names())
+        self.assertNotIn("New Soup", self.list_names(self.christmas))
+        self.assertNotIn("New Soup", self.list_names(self.new_year))
+
+    def test_products_set_to_all_orders_show_in_every_order_type(self):
         self.assertEqual(self.pierogi.available_for, AvailableFor.ALL)
         for event in (None, self.christmas, self.new_year):
             self.assertIn("Pierogi", self.list_names(event))
@@ -178,6 +185,7 @@ class DiscoveryFilterTests(OrderTypeTestCase):
             family=family,
             filling="Potato",
             base_price=Decimal("8.00"),
+            available_for=AvailableFor.ALL,
             sold_quantity=1,
         )
         festive = Product.objects.create(
@@ -211,7 +219,11 @@ class DiscoveryFilterTests(OrderTypeTestCase):
     def test_product_detail_lists_every_version_with_its_availability(self):
         family = ProductFamily.objects.create(name="Dumplings")
         a = Product.objects.create(
-            name="A", family=family, filling="Potato", base_price=Decimal("8.00")
+            name="A",
+            family=family,
+            filling="Potato",
+            base_price=Decimal("8.00"),
+            available_for=AvailableFor.ALL,
         )
         b = Product.objects.create(
             name="B",
@@ -510,7 +522,7 @@ class AdminScreensTests(OrderTypeTestCase):
             "filling"
         )
         self.assertEqual(beef.available_for, AvailableFor.CHRISTMAS_NEW_YEAR)
-        self.assertEqual(pork.available_for, AvailableFor.ALL)
+        self.assertEqual(pork.available_for, AvailableFor.REGULAR)
 
     def test_product_list_edits_and_filters_by_order_type(self):
         url = "/admin/api/product/"

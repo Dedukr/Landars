@@ -25,7 +25,10 @@ class CartDropsInactiveProductsTests(HolidayTestCase):
     def setUp(self):
         super().setUp()
         self.hidden = Product.objects.create(
-            name="Sausage", base_price=Decimal("8.00"), holiday_fee=Decimal("0")
+            name="Sausage",
+            base_price=Decimal("8.00"),
+            holiday_fee=Decimal("0"),
+            available_for=Product.AvailableFor.ALL,
         )
         self.cart.items.create(product=self.pierogi, quantity=2)
         self.cart.items.create(product=self.hidden, quantity=1)

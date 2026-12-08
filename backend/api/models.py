@@ -311,7 +311,7 @@ class Product(models.Model):
     available_for = models.CharField(
         max_length=20,
         choices=AvailableFor.choices,
-        default=AvailableFor.ALL,
+        default=AvailableFor.REGULAR,
         help_text=(
             "Which orders can include this product. 'Regular orders only' hides it from "
             "Christmas / New Year orders. The festive options hide it from regular orders; "
