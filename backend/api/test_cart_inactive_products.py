@@ -58,3 +58,25 @@ class CartDropsInactiveProductsTests(HolidayTestCase):
         self.assertEqual(
             list(self.cart.items.values_list("product_id", flat=True)), [self.pierogi.id]
         )
+
+    def test_checkout_and_payment_also_redo_the_delivery_type(self):
+        # Only the hidden "Sausage" ships by post, so it alone made the basket a parcel.
+        for attempt in ("checkout", "payment"):
+            with self.subTest(attempt):
+                if attempt == "payment":
+                    self.cart.items.create(product=self.hidden, quantity=1)
+                self.cart.is_home_delivery = False
+                self.cart.save()
+                with patch(POST_CHECK, side_effect=sent_by_post("Sausage")), patch(
+                    "api.payments.stripe.PaymentIntent.create"
+                ) as create:
+                    if attempt == "checkout":
+                        resp = self.checkout()
+                    else:
+                        resp = self.client.post(
+                            reverse("create_payment_intent"), {}, format="json"
+                        )
+                self.assertEqual(resp.status_code, status.HTTP_409_CONFLICT, resp.data)
+                create.assert_not_called()
+                self.cart.refresh_from_db()
+                self.assertTrue(self.cart.is_home_delivery)  # no longer a parcel

@@ -134,3 +134,49 @@ class SlugRepeatedWordsTests(TestCase):
         fam = ProductFamily.objects.create(name="Meatballs")
         p = make("Meatballs and tomato sauce", family=fam, filling="Meat in Tomato Sauce")
         self.assertEqual(p.slug, "meatballs-and-tomato-sauce-meat")
+
+
+class RebuildSlugsMigrationTests(TestCase):
+    """``0072_rebuild_product_slugs`` run on products that still have old-rule slugs."""
+
+    def rebuild(self):
+        import importlib
+
+        from django.apps import apps
+
+        migration = importlib.import_module("api.migrations.0072_rebuild_product_slugs")
+        migration.rebuild_slugs(apps, None)
+
+    def test_a_live_address_keeps_opening_the_same_product(self):
+        from api.models import ProductSlugHistory
+
+        # Old rule: a = "beef-dumplings-beef", b = "beef-dumplings". The new rule gives
+        # a the base "beef-dumplings" too, but that link opens b today.
+        a = make("Beef Dumplings", filling="Beef")
+        b = make("Beef Dumplings")
+        Product.objects.filter(pk=a.pk).update(slug="beef-dumplings-beef")
+        Product.objects.filter(pk=b.pk).update(slug="beef-dumplings")
+
+        self.rebuild()
+        a.refresh_from_db()
+        b.refresh_from_db()
+        self.assertEqual(b.slug, "beef-dumplings")
+        self.assertEqual(a.slug, "beef-dumplings-2")
+        self.assertEqual(
+            ProductSlugHistory.objects.get(slug="beef-dumplings-beef").product_id, a.pk
+        )
+        c = APIClient()
+        for old, product in (("beef-dumplings", b), ("beef-dumplings-beef", a)):
+            body = c.get(reverse("product-detail-by-slug", args=[old])).json()
+            self.assertEqual(body["id"], product.id)
+
+    def test_repeated_words_are_dropped_and_old_address_redirects(self):
+        p = make("Cabbage Rolls stuffed with Chicken", filling="Chicken")
+        Product.objects.filter(pk=p.pk).update(slug="cabbage-rolls-stuffed-with-chicken-chicken")
+        self.rebuild()
+        p.refresh_from_db()
+        self.assertEqual(p.slug, "cabbage-rolls-stuffed-with-chicken")
+        body = APIClient().get(
+            reverse("product-detail-by-slug", args=["cabbage-rolls-stuffed-with-chicken-chicken"])
+        ).json()
+        self.assertEqual(body["id"], p.id)

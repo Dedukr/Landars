@@ -48,7 +48,9 @@ def create_payment_intent(request):
 
         # A switched-off product is never sold. Its line is dropped and the customer
         # reviews the basket again: the total they saw is no longer the total.
-        if cart.drop_inactive_items():
+        from api.views import CartView
+
+        if CartView.drop_inactive_lines(cart):
             return Response(Cart.ITEMS_REMOVED_ERROR, status=status.HTTP_409_CONFLICT)
 
         if not cart.items.exists():

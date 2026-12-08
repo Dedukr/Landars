@@ -52,13 +52,17 @@ def rebuild_slugs(apps, schema_editor):
     ProductSlugHistory = apps.get_model("api", "ProductSlugHistory")
 
     # Lower ids keep the plain address and later twins get "-2", "-3", the same as
-    # build_slug() gives when products are saved one by one.
+    # build_slug() gives when products are saved one by one. Like build_slug(), a
+    # product never takes an address another product is live on now: that link must
+    # keep opening the product it opens today (an old address in the history may be
+    # taken, as on save).
     new_slugs, used = {}, set()
     products = list(Product.objects.order_by("id"))
+    live_owner = {p.slug: p.pk for p in products if p.slug}
     for product in products:
         base = slug_base(product)
         candidate, n = base, 2
-        while candidate in used:
+        while candidate in used or live_owner.get(candidate, product.pk) != product.pk:
             candidate = f"{base}-{n}"
             n += 1
         used.add(candidate)
