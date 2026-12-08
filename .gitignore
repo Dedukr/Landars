@@ -91,3 +91,13 @@ frontend-marketplace/.impeccable/
 # CI/CD documentation lives in docs/ even though *.md is ignored above
 !docs/CICD_RUNBOOK.md
 !docs/PG_BACKUP.md
+
+# Server-only, created by the blue/green deploy (deploy/deploy.sh) in the project folder on the server:
+# scripts, release state / pre-release DB dumps, and the guard against a stray `docker compose up`.
+/.cd/
+/.cd.old/
+/.cd.new/
+/.cd-state/
+/docker-compose.override.yml
+# `screen -L` session logs (may hold anything typed or shown in the terminal)
+screenlog.*
