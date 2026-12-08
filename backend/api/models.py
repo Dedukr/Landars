@@ -1689,6 +1689,10 @@ class Cart(models.Model):
         "sent by post" one keeps the basket a parcel, blocking a holiday order type.
         """
         removed, _ = self.items.filter(product__active=False).delete()
+        if removed:
+            # A caller that prefetched ``items`` would otherwise keep reading the deleted
+            # lines from that cache (``sum_price`` and the delivery fee use it).
+            getattr(self, "_prefetched_objects_cache", {}).pop("items", None)
         return removed
 
     @property

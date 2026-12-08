@@ -80,3 +80,17 @@ class CartDropsInactiveProductsTests(HolidayTestCase):
                 create.assert_not_called()
                 self.cart.refresh_from_db()
                 self.assertTrue(self.cart.is_home_delivery)  # no longer a parcel
+
+    def test_payment_redoes_the_fee_without_the_dropped_lines(self):
+        # 20.00 of pierogi + 200.00 of the hidden product: free delivery (>= 200) only
+        # while the hidden line counts. Payment loads the cart with prefetched items.
+        self.cart.items.filter(product=self.hidden).update(quantity=25)
+        self.cart.delivery_fee = Decimal("0")
+        self.cart.save()
+        with patch("api.payments.stripe.PaymentIntent.create") as create:
+            resp = self.client.post(reverse("create_payment_intent"), {}, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_409_CONFLICT, resp.data)
+        create.assert_not_called()
+        self.cart.refresh_from_db()
+        self.assertTrue(self.cart.is_home_delivery)
+        self.assertEqual(self.cart.delivery_fee, Decimal("10"))
