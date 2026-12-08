@@ -37,7 +37,7 @@ function ShopProductTile({
   removeFromWishlist,
 }: ShopProductTileProps) {
 
-  // Card with several versions (filling / size / frozen / ready): start on one that is
+  // Card with several sizes of one dish: start on the size that is
   // already in the basket, else on the version the API listed first.
   const options = product.options;
   const [pickedId, setPickedId] = useState<number | null>(null);
@@ -59,6 +59,8 @@ function ShopProductTile({
     return {
       ...product,
       id: option.id,
+      // The card links to the selected version, not the one the API listed.
+      slug: option.slug ?? null,
       name: option.name,
       price: option.price,
       description: option.description || null,

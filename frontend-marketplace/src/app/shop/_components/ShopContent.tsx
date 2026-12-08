@@ -17,6 +17,7 @@ import { useSeason } from "@/contexts/SeasonContext";
 import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
 import {
   type ShopListingFilters,
+  type ShopStorageFilter,
   EMPTY_SHOP_FILTERS,
   SHOP_PRICE_MAX_UNLIMITED,
 } from "@/types/shop-filters";
@@ -30,7 +31,12 @@ import {
 import { fetchCategoryGroups, peekCategoryGroups } from "@/lib/fetchCategoryGroups";
 import { fetchCategories, peekCategories } from "@/lib/fetchCategories";
 import { replaceShopUrl } from "@/lib/shopUrl";
-import { selectCategoryTile, togglePostTile } from "@/lib/shopTileSelection";
+import {
+  selectCategoryTile,
+  toggleStorageTile,
+  togglePostTile,
+  type TileSelection,
+} from "@/lib/shopTileSelection";
 import {
   buildShopCarouselCategories,
   buildShopFilterPanelCategories,
@@ -133,6 +139,7 @@ export default function ShopContent() {
     async function applyFromUrl() {
       let categoryIds = parseShopCategoryParams(params);
       let storage = parseShopStorageParam(params);
+      let storageTile = false;
 
       if (!categoryIds.length) {
         const groupId = shopCategoryGroupIdFromParams(params);
@@ -140,8 +147,9 @@ export default function ShopContent() {
           const groups = await fetchCategoryGroups();
           const group = groups.find((g) => g.id === groupId);
           if (group?.storage_filter === "frozen" || group?.storage_filter === "ready") {
-            // Old "Frozen products" links (?category_group=2) now mean the storage filter.
-            storage = storage || group.storage_filter;
+            // The "Frozen" tile (and old "Frozen products" links, ?category_group=2).
+            storage = group.storage_filter;
+            storageTile = true;
           } else if (group?.category_ids?.length) {
             categoryIds = [...group.category_ids];
           }
@@ -155,9 +163,10 @@ export default function ShopContent() {
       setFilters((prev) =>
         sameIds(prev.categories, categoryIds) &&
         prev.storage === storage &&
+        prev.storageTile === storageTile &&
         prev.shipsByPost === shipsByPost
           ? prev
-          : { ...prev, categories: categoryIds, storage, shipsByPost }
+          : { ...prev, categories: categoryIds, storage, storageTile, shipsByPost }
       );
       setSearch(searchFromUrl);
     }
@@ -222,11 +231,12 @@ export default function ShopContent() {
     filters.inStock ||
     search.length > 0;
 
-  // The handler reads the latest search / filters through a ref so its identity never
+  // The handlers read the latest search / filters through a ref so their identity never
   // changes: otherwise every keystroke would give the memoized sections a new prop.
   const urlContextRef = useRef({
     search,
     storage: filters.storage,
+    storageTile: filters.storageTile,
     shipsByPost: filters.shipsByPost,
     categories: filters.categories,
   });
@@ -234,48 +244,55 @@ export default function ShopContent() {
     urlContextRef.current = {
       search,
       storage: filters.storage,
+      storageTile: filters.storageTile,
       shipsByPost: filters.shipsByPost,
       categories: filters.categories,
     };
-  }, [search, filters.storage, filters.shipsByPost, filters.categories]);
+  }, [search, filters.storage, filters.storageTile, filters.shipsByPost, filters.categories]);
 
-  const handleCategorySelect = useCallback(
-    (categoryIds: number[], categoryGroupId?: number) => {
-      // Choosing a category switches "Delivery by post" off.
-      const next = selectCategoryTile(categoryIds);
+  /**
+   * Apply a tile choice and keep the address in step with it, so a reload or a shared link
+   * matches the list. A storage tile is written as its group (``?category_group=``), a
+   * storage filter from the panel as ``?storage=``, so a reload tells them apart.
+   */
+  const applyTiles = useCallback(
+    (next: TileSelection, options: { categoryGroupId?: number } = {}) => {
       setFilters((prev) => ({ ...prev, ...next }));
-      const { search: q, storage } = urlContextRef.current;
+      const q = urlContextRef.current.search || undefined;
       replaceShopUrl(
         buildShopListingHref({
-          categoryIds: categoryGroupId ? undefined : next.categories,
-          categoryGroupId,
-          storage,
+          categoryIds: options.categoryGroupId ? undefined : next.categories,
+          categoryGroupId: options.categoryGroupId,
+          storage: next.storageTile ? undefined : next.storage,
           shipsByPost: next.shipsByPost,
-          q: q || undefined,
+          q,
         })
       );
     },
     []
   );
 
-  /**
-   * "Delivery by post" tile: a switch against the category tiles. Turning it on clears the
-   * chosen category; choosing a category turns it off (see ``handleCategorySelect``).
-   */
+  const handleCategorySelect = useCallback(
+    (categoryIds: number[], categoryGroupId?: number) => {
+      // Choosing a category switches the other tiles ("Delivery by post", "Frozen") off.
+      applyTiles(selectCategoryTile(urlContextRef.current, categoryIds), { categoryGroupId });
+    },
+    [applyTiles]
+  );
+
+  /** "Delivery by post" tile: a switch against the other tiles. */
   const handleShipsByPostSelect = useCallback(() => {
-    const { search: q, storage, categories, shipsByPost } = urlContextRef.current;
-    const next = togglePostTile({ categories, shipsByPost });
-    setFilters((prev) => ({ ...prev, ...next }));
-    // Keep the address in step with the tile, so a reload or a shared link matches the list.
-    replaceShopUrl(
-      buildShopListingHref({
-        categoryIds: next.categories,
-        storage,
-        shipsByPost: next.shipsByPost,
-        q: q || undefined,
-      })
-    );
-  }, []);
+    applyTiles(togglePostTile(urlContextRef.current));
+  }, [applyTiles]);
+
+  /** "Frozen" tile: a tile like a category, carried by the storage filter. */
+  const handleStorageSelect = useCallback(
+    (storage: Exclude<ShopStorageFilter, "">, categoryGroupId?: number) => {
+      const next = toggleStorageTile(urlContextRef.current, storage);
+      applyTiles(next, { categoryGroupId: next.storageTile ? categoryGroupId : undefined });
+    },
+    [applyTiles]
+  );
 
   const resetAll = useCallback(() => {
     setFilters(EMPTY_SHOP_FILTERS);
@@ -332,6 +349,8 @@ export default function ShopContent() {
               activeCategoryIds={filters.categories}
               activeShipsByPost={filters.shipsByPost}
               onShipsByPostSelect={handleShipsByPostSelect}
+              activeStorage={filters.storageTile ? filters.storage : ""}
+              onStorageSelect={handleStorageSelect}
               onCategorySelect={handleCategorySelect}
               ariaLabel="Filter by category"
             />

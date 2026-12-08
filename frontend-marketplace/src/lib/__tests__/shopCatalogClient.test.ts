@@ -107,8 +107,8 @@ describe("buildShopProductsQueryString storage filters", () => {
       buildShopProductsQueryString({ filters, sort: "sales_desc", limit: 50, offset: 0 })
     );
 
-  it("always asks for collapsed cards (one per family and storage)", () => {
-    expect(query(baseFilters).get("collapse_variants")).toBe("1");
+  it("collapses only dishes that differ by size alone", () => {
+    expect(query(baseFilters).get("collapse_variants")).toBe("size");
   });
 
   it("omits storage and post filters by default", () => {
@@ -156,7 +156,6 @@ describe("buildShopProductsQueryString order type", () => {
     expect(params.get("search")).toBe("cake");
     expect(params.get("categories")).toBe("3");
     expect(params.get("sort")).toBe("name_asc");
-    expect(params.get("collapse_variants")).toBe("1");
   });
 
   it("gives each order type its own cache entry", () => {

@@ -152,8 +152,9 @@ export function buildShopProductsQueryString({
     params.set("ships_by_post", "1");
   }
 
-  // One card per family and storage (fresh / frozen); the product page switches between them.
-  params.set("collapse_variants", "1");
+  // Every version is a card of its own, except dishes that differ by size alone
+  // (500 g / 1 kg): those are one card with a size picker.
+  params.set("collapse_variants", "size");
 
   return scopeProductsQueryString(params.toString(), occasionId);
 }

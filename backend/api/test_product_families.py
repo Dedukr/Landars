@@ -337,7 +337,7 @@ class ProductListTests(TestCase):
         groups = self.client.get("/api/category-groups/").json()
         row = next(g for g in groups if g["name"] == "Frozen")
         self.assertEqual(row["storage_filter"], "frozen")
-        self.assertEqual(row["products_count"], 1)  # one frozen card (Pelmeni)
+        self.assertEqual(row["products_count"], 3)  # each frozen filling is a shop card
         self.assertEqual(self.ids(f"category_group={tile.id}"), {self.beef.id, self.lamb.id, self.pork.id})
 
     def test_post_group_tile_counts_cards_and_borrows_a_photo(self):
@@ -372,7 +372,7 @@ class ProductListTests(TestCase):
     def test_category_product_count_is_per_card(self):
         categories = self.client.get("/api/categories/").json()
         pelmeni = next(c for c in categories if c["name"] == "Dumplings")
-        self.assertEqual(pelmeni["products_count"], 2)  # frozen and ready cards
+        self.assertEqual(pelmeni["products_count"], 4)  # every version is a shop card
 
     def test_options_map_uses_constant_queries(self):
         products = list(Product.objects.filter(family=self.family))
@@ -684,3 +684,111 @@ class ShelfIntegrityTests(TestCase):
         self.assertEqual(code, 1)
         self.assertIn("C11", output)
         self.assertIn(str(family.pk), output)
+
+
+class SplitDumplingShelvesMigrationTests(TestCase):
+    """Data migration 0076: "Pelmeni & Varenyky" -> Pelmeni / Varenyky / Chebureky."""
+
+    @staticmethod
+    def run_migration():
+        import importlib
+
+        from django.apps import apps
+
+        importlib.import_module("api.migrations.0076_split_dumpling_shelves").split(apps, None)
+
+    def test_products_cards_and_section_are_split(self):
+        old = ProductCategory.objects.create(name="Pelmeni & Varenyky")
+        section = CategoryGroup.objects.create(name="Pelmeni & Varenyky")
+        section.categories.add(old)
+        pel = make_product("Dumplings stuffed with Beef")
+        var1, var2 = make_product("Varenyky stuffed with Potato"), make_product("Varenyky with Cherry")
+        lazy = make_product("Lazy Varenyky with Sweet Cottage Cheese")
+        che = make_product("Mini Chebureky with Pork & Beef")
+        for p in (pel, var1, var2, lazy, che):
+            p.categories.add(old)
+        pel_card = make_family("Pelmeni (Dumplings)", (pel, "Beef", ""), categories=[old])
+        var_card = make_family("Varenyky", (var1, "Potato", ""), (var2, "Cherry", ""), categories=[old])
+
+        self.run_migration()
+        self.run_migration()  # idempotent
+
+        old.refresh_from_db()
+        self.assertEqual(old.name, "Pelmeni")
+        varenyky = ProductCategory.objects.get(name="Varenyky")
+        chebureky = ProductCategory.objects.get(name="Chebureky")
+        self.assertEqual(list(pel.categories.all()), [old])
+        for p in (var1, var2, lazy):
+            self.assertEqual(list(p.categories.all()), [varenyky])
+        self.assertEqual(list(che.categories.all()), [chebureky])
+        self.assertEqual(list(pel_card.categories.all()), [old])
+        self.assertEqual(list(var_card.categories.all()), [varenyky])
+        section.refresh_from_db()
+        self.assertEqual(section.name, "Pelmeni, Varenyky & Chebureky")
+        self.assertEqual(set(section.categories.all()), {old, varenyky, chebureky})
+
+    def test_no_op_without_the_old_shelf(self):
+        self.run_migration()
+        self.assertFalse(ProductCategory.objects.exists())
+
+
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+class SizeOnlyCollapseTests(TestCase):
+    """``collapse_variants=size``: one card only where versions differ by size alone."""
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.salad_1kg = make_product("Carrot Salad 1 kg", base_price=Decimal("10.00"))
+        self.salad_500 = make_product("Carrot Salad 500 g", base_price=Decimal("6.00"))
+        make_family("Carrot Salad", (self.salad_1kg, "", "1 kg"), (self.salad_500, "", "500 g"))
+        self.beef = make_product("Pelmeni Beef", Product.Storage.FROZEN)
+        self.pork = make_product("Pelmeni Pork", Product.Storage.FROZEN)
+        make_family("Pelmeni", (self.beef, "Beef", ""), (self.pork, "Pork", ""))
+        self.bun_meat = make_product("Bun Meat")
+        self.bun_meat_mini = make_product("Bun Meat Mini")
+        self.bun_apple = make_product("Bun Apple")
+        make_family(
+            "Buns",
+            (self.bun_meat, "Meat", "Regular"),
+            (self.bun_meat_mini, "Meat", "Mini"),
+            (self.bun_apple, "Apple", "Regular"),
+        )
+
+    def rows(self):
+        response = self.client.get("/api/products/?limit=100&no_cache=1&collapse_variants=size")
+        self.assertEqual(response.status_code, 200)
+        return {r["id"]: r for r in response.json()["results"]}
+
+    def test_size_only_dish_is_one_card_with_its_sizes(self):
+        rows = self.rows()
+        salads = [pid for pid in rows if pid in (self.salad_1kg.id, self.salad_500.id)]
+        self.assertEqual(len(salads), 1)
+        options = rows[salads[0]]["options"]
+        self.assertEqual({o["size"] for o in options}, {"1 kg", "500 g"})
+
+    def test_fillings_and_mixed_dishes_stay_separate_without_options(self):
+        rows = self.rows()
+        for product in (self.beef, self.pork, self.bun_meat, self.bun_meat_mini, self.bun_apple):
+            self.assertIn(product.id, rows)
+            self.assertEqual(rows[product.id]["options"], [])
+
+    def test_no_size_only_dish_lists_every_product(self):
+        self.salad_500.active = False
+        self.salad_500.save()
+        rows = self.rows()
+        self.assertIn(self.salad_1kg.id, rows)
+        self.assertIn(self.beef.id, rows)
+
+    def test_category_tile_counts_the_sizes_of_a_dish_once(self):
+        shelf = ProductCategory.objects.create(name="Salads")
+        for product in (self.salad_1kg, self.salad_500, self.beef):
+            product.categories.add(shelf)
+        row = next(c for c in self.client.get("/api/categories/").json() if c["id"] == shelf.id)
+        self.assertEqual(row["products_count"], 2)  # the salad card + Pelmeni Beef
+
+    def test_price_sort_works(self):
+        response = self.client.get(
+            "/api/products/?limit=100&no_cache=1&collapse_variants=size&sort=price_asc"
+        )
+        self.assertEqual(response.status_code, 200)

@@ -242,11 +242,19 @@ class ProductList(APIView):
         # get one each). Storefront listings, search and recommendations opt in; carts
         # and wishlists need every product so they don't. The representative is the SKU
         # that matched the filters best.
-        collapse = request.query_params.get("collapse_variants") == "1"
+        # ``collapse_variants=size`` (the shop) collapses only cards whose versions differ
+        # by size alone; every other version stays a card of its own.
+        collapse_mode = request.query_params.get("collapse_variants")
+        collapse = collapse_mode in ("1", "size")
+        collapse_cards = None
+        if collapse_mode == "size":
+            from api.services.product_families import size_only_cards
+
+            collapse_cards = size_only_cards()
         if collapse:
             # Collapsing returns a fresh queryset, so the price annotation is added back
             # for the price sorts below (they used to fail with a 500 on collapsed lists).
-            products = representative_queryset(products).annotate(
+            products = representative_queryset(products, collapse_cards).annotate(
                 calculated_price=F("base_price") + F("holiday_fee")
             )
 
@@ -330,7 +338,10 @@ class ProductList(APIView):
             many=True,
             context={
                 "options_map": build_options_map(
-                    products, event=order_event, same_storage=collapse
+                    products,
+                    event=order_event,
+                    same_storage=collapse,
+                    cards=collapse_cards,
                 )
             },
         )
@@ -871,13 +882,16 @@ class CategoryGroupList(APIView):
 
         from api.models import Product
 
-        # Cards, not SKUs: fillings / sizes of one dish count once per storage type.
+        from api.services.product_families import shop_card_key, size_only_cards
+
+        # Cards as the shop shows them: each product, sizes of a size-only dish once.
+        size_cards = size_only_cards()
         storage_cards: dict[str, set] = {}
         post_cards: set = set()
         for storage, product_id, family_id, ships_by_post in Product.objects.filter(
             active=True, available_for__in=Product.REGULAR_ORDER_AVAILABILITY
         ).values_list("storage", "id", "family_id", "ships_by_post"):
-            card = ("f", family_id, storage) if family_id else ("p", product_id)
+            card = shop_card_key(product_id, family_id, storage, size_cards)
             storage_cards.setdefault(storage, set()).add(card)
             if ships_by_post:
                 post_cards.add(card)

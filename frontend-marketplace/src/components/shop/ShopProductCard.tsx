@@ -67,7 +67,7 @@ interface ShopProductCardProps {
   onWishlistToggle: () => void;
   onAddToCart: (e?: React.MouseEvent) => void;
   onRemoveFromCart: (e?: React.MouseEvent) => void;
-  /** Switch the card to another version (filling / size / frozen / ready) of the dish. */
+  /** Switch the card to another size of the dish (only dishes that differ by size alone). */
   onOptionSelect?: (productId: number) => void;
 }
 
@@ -95,6 +95,11 @@ function ShopProductCard({
   const priceDisplay = Number.isFinite(priceNum)
     ? `£${priceNum.toFixed(2)}`
     : "See details";
+
+  // A size card stands for the whole dish, so it is titled by the dish, not by the size
+  // that happens to be selected; every other card is one product.
+  const hasOptions = Boolean(product.options && product.options.length > 1);
+  const title = hasOptions && product.family ? product.family.name : product.name;
 
   const outOfStock =
     typeof product.stock_quantity === "number" && product.stock_quantity <= 0;
@@ -204,7 +209,7 @@ function ShopProductCard({
             className="font-semibold text-xs sm:text-base leading-snug line-clamp-2 mb-1 sm:mb-2"
             style={{ color: "var(--foreground)" }}
           >
-            {product.family?.name ?? product.name}
+            {title}
           </h3>
           {product.description ? (
             <p
@@ -223,9 +228,9 @@ function ShopProductCard({
           className="self-start mb-2 sm:mb-3"
         />
 
-        {onOptionSelect && product.options && product.options.length > 1 ? (
+        {onOptionSelect && hasOptions ? (
           <ProductOptionPicker
-            options={product.options}
+            options={product.options!}
             selectedId={product.id}
             onSelect={onOptionSelect}
             fillingLabel={product.family?.filling_label}

@@ -11,7 +11,10 @@ import {
   getCategoryFilterIds,
   isCategoryFilterActive,
 } from "@/lib/categoryCarouselUtils";
-import type { HomeDisplayCategory } from "@/lib/prepareHomeDisplayCategories";
+import type {
+  HomeDisplayCategory,
+  ProductStorage,
+} from "@/lib/prepareHomeDisplayCategories";
 
 export type CategoryCardSize = "default" | "compact";
 
@@ -67,6 +70,8 @@ export interface CategoryCardProps {
   onSelect?: (categoryIds: number[], categoryGroupId?: number) => void;
   /** Filter mode: "Delivery by post" shortcut tile clicked. */
   onShipsByPostSelect?: () => void;
+  /** Filter mode: storage shortcut tile ("Frozen") clicked. */
+  onStorageSelect?: (storage: ProductStorage, categoryGroupId?: number) => void;
   className?: string;
 }
 
@@ -77,6 +82,7 @@ export function CategoryCard({
   isActive = false,
   onSelect,
   onShipsByPostSelect,
+  onStorageSelect,
   className = "",
 }: CategoryCardProps) {
   const s = SIZE_STYLES[size];
@@ -176,6 +182,37 @@ export function CategoryCard({
       </div>
     </>
   );
+
+  if (category.storageFilter) {
+    const storage = category.storageFilter;
+    if (mode === "filter" && onStorageSelect) {
+      return (
+        <button
+          type="button"
+          className={cardClass}
+          style={cardStyle}
+          aria-pressed={isActive}
+          aria-label={`Filter by ${category.name}`}
+          onClick={() => onStorageSelect(storage, category.categoryGroupId)}
+        >
+          {inner}
+        </button>
+      );
+    }
+    return (
+      <Link
+        href={
+          category.categoryGroupId
+            ? `/shop/?category_group=${category.categoryGroupId}`
+            : `/shop/?storage=${storage}`
+        }
+        className={cardClass}
+        style={cardStyle}
+      >
+        {inner}
+      </Link>
+    );
+  }
 
   if (category.shipsByPostFilter) {
     if (mode === "filter" && onShipsByPostSelect) {
