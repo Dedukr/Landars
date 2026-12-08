@@ -34,6 +34,9 @@ SHELVES: dict[str, tuple[int | None, str, tuple[str, ...]]] = {
     "varenyky": (None, "Varenyky", ()),
     "chebureky": (None, "Chebureky", ()),
     "main": (25, "Main Dishes", ("Main and Side Dishes", "Main & Side Dishes")),
+    # Split out of Main Dishes in 2026-12 (migration 0077).
+    "cabbage_rolls": (None, "Cabbage Rolls", ()),
+    "stuffed_peppers": (None, "Stuffed Peppers", ()),
     "sides": (None, "Sides", ()),
     "pancakes": (8, "Pancakes & Crepes", ("Frozen Stuffed Crepes", "Stuffed Crepes")),
     "soups": (4, "Soups", ()),
@@ -95,7 +98,7 @@ CATEGORY_MERGES: dict[int, int] = {
 # ``categories`` are shelf keys.
 NAVIGATION_GROUPS: list[dict] = [
     {"id": 3, "name": "Ready Meals", "aliases": ("Prepared products",),
-     "categories": ["main", "sides", "pancakes", "soups"]},
+     "categories": ["main", "cabbage_rolls", "stuffed_peppers", "sides", "pancakes", "soups"]},
     {"id": 4, "name": "Meat & BBQ", "aliases": ("Sausages and Barbecue",),
      "categories": ["marinated", "sausages"]},
     {"id": None, "name": "Pelmeni, Varenyky & Chebureky", "aliases": ("Pelmeni & Varenyky",),

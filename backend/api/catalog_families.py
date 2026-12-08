@@ -62,11 +62,11 @@ FAMILIES: list[FamilySpec] = [
     _f("CAB", "Cabbage Rolls", "Filling", [
         (17, "Beef", ""), (295, "Beef", ""), (21, "Meat", ""), (143, "Meat", ""),
         (20, "Chicken", ""), (18, "Mushrooms", ""), (19, "Turkey", ""),
-    ], shelf="main"),
+    ], shelf="cabbage_rolls"),
     _f("PEP", "Stuffed Peppers", "Filling", [
         (25, "Beef", ""), (26, "Chicken", ""), (22, "Mushrooms", ""),
         (24, "Turkey", ""), (23, "Meat", ""), (262, "Meat", ""),
-    ], shelf="main"),
+    ], shelf="stuffed_peppers"),
     _f("CRS", "Savoury Stuffed Crepes", "Filling", [
         (36, "Beef & Fried Onion", ""), (283, "Beef & Fried Onion", ""),
         (30, "Chicken Liver & Fried Onion", ""), (279, "Chicken Liver & Fried Onion", ""),
