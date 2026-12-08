@@ -742,7 +742,7 @@ class CategoryGroupAdminForm(SingleImageModelForm):
         cleaned = super().clean()
         if cleaned.get("storage_filter") and cleaned.get("ships_by_post"):
             raise ValidationError(
-                "A shortcut tile is either a storage tile (Frozen / Ready to eat) "
+                "A shortcut tile is either a storage tile (Frozen / Fresh) "
                 "or a 'sent by post' tile, not both."
             )
         return cleaned

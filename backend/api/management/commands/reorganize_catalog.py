@@ -1,7 +1,7 @@
 """
 2026-11 catalogue reorganisation: shelves (categories), sections (navigation groups),
 product names and product families (one card per dish with fillings / sizes / frozen /
-ready-to-eat). The data plans live in ``api/catalog_reorg_plan.py`` (shelves, sections,
+fresh). The data plans live in ``api/catalog_reorg_plan.py`` (shelves, sections,
 names) and ``api/catalog_families.py`` (families).
 
 Dry run by default — everything runs inside a transaction that is rolled back, so the
@@ -484,7 +484,7 @@ class Command(BaseCommand):
         }
         self._say(
             f"  Active products: {storage.get('frozen', 0)} frozen, "
-            f"{storage.get('ready', 0)} ready to eat, {post} ship by post; "
+            f"{storage.get('ready', 0)} fresh, {post} ship by post; "
             f"{len(cards)} storefront cards, {ProductFamily.objects.count()} families."
         )
 

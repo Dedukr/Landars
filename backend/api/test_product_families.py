@@ -72,7 +72,7 @@ class ModelRulesTests(TestCase):
 
     def test_display_name_marks_storage(self):
         self.assertEqual(self.cutlet_f.display_name, "Beef Cutlets (Frozen)")
-        self.assertEqual(self.cutlet_r.display_name, "Beef Cutlets (Ready to eat)")
+        self.assertEqual(self.cutlet_r.display_name, "Beef Cutlets (Fresh)")
         self.assertEqual(self.pelmeni_lamb.display_name, "Dumplings stuffed with Lamb (Frozen)")
         self.assertEqual(make_product("Borscht").display_name, "Borscht")
 
@@ -89,7 +89,7 @@ class ModelRulesTests(TestCase):
         user = User.objects.create_user(name="B", email="b@fam.test", password="x")
         order = Order.objects.create(customer=user, status="paid")
         item = OrderItem.objects.create(order=order, product=self.cutlet_r, quantity=1)
-        self.assertEqual(item.item_name, "Beef Cutlets (Ready to eat)")
+        self.assertEqual(item.item_name, "Beef Cutlets (Fresh)")
 
     def test_clean_rejects_duplicate_option(self):
         dup = Product(
@@ -276,6 +276,8 @@ class ProductListTests(TestCase):
         self.assertIn(self.beef.id, self.ids("collapse_variants=1&search=beef"))
         self.assertNotIn(self.lamb.id, self.ids("collapse_variants=1&search=beef"))
         ids = self.ids("collapse_variants=1&search=pork ready")
+        self.assertEqual(ids & {self.pork_ready.id, self.pork.id, self.lamb.id}, {self.pork_ready.id})
+        ids = self.ids("collapse_variants=1&search=pork fresh")  # the label works too
         self.assertEqual(ids & {self.pork_ready.id, self.pork.id, self.lamb.id}, {self.pork_ready.id})
 
     def test_price_filter_picks_a_sku_inside_the_range(self):

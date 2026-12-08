@@ -9,7 +9,7 @@ interface StorageBadgeProps {
   className?: string;
 }
 
-/** "Frozen" / "Ready to eat" pill. Renders nothing for unknown values. */
+/** "Frozen" / "Fresh" pill. Renders nothing for unknown values. */
 export default function StorageBadge({
   storage,
   label,
@@ -19,7 +19,7 @@ export default function StorageBadge({
   if (storage !== "frozen" && storage !== "ready") return null;
   const frozen = storage === "frozen";
   const Icon = frozen ? Snowflake : UtensilsCrossed;
-  const text = label?.trim() || (frozen ? "Frozen" : "Ready to eat");
+  const text = label?.trim() || (frozen ? "Frozen" : "Fresh");
 
   return (
     <span

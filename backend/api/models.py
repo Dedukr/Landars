@@ -91,7 +91,7 @@ class CategoryGroup(models.Model):
         max_length=16,
         blank=True,
         default="",
-        choices=[("frozen", "Frozen"), ("ready", "Ready to eat")],
+        choices=[("frozen", "Frozen"), ("ready", "Fresh")],
         help_text=(
             "Optional. When set, this group is a storefront shortcut tile (e.g. 'Frozen') "
             "that lists every product with this storage type instead of its child "
@@ -176,7 +176,7 @@ class PromoGroup(models.TextChoices):
 class ProductFamily(models.Model):
     """
     One storefront card / product page that groups several SKUs (``Product`` rows) of
-    the same dish: different fillings, sizes and frozen / ready-to-eat versions.
+    the same dish: different fillings, sizes and fresh / frozen versions.
 
     A family only groups and presents. Every sellable combination stays its own
     ``Product`` (own price, weight, VAT, photos, description, order history), and the
@@ -272,7 +272,8 @@ class Product(models.Model):
         """How the product is sold/kept. Drives the kitchen summary and storefront filter."""
 
         FROZEN = "frozen", "Frozen"
-        READY = "ready", "Ready to eat"
+        # Not frozen: ready meals, bakery, cured meat, but also marinades to cook.
+        READY = "ready", "Fresh"
 
     class AvailableFor(models.TextChoices):
         """
@@ -325,7 +326,7 @@ class Product(models.Model):
         choices=Storage.choices,
         default=Storage.READY,
         db_index=True,
-        help_text="Frozen or ready to eat. Shown as a badge and used for the kitchen summary.",
+        help_text="Fresh or frozen. Shown as a badge and used for the kitchen summary.",
     )
     ships_by_post = models.BooleanField(
         default=False,
@@ -540,7 +541,7 @@ class Product(models.Model):
         Name for order lines, invoices, kitchen lists and notifications.
 
         Product names carry no "Frozen"/"Chilled" prefix, so the storage type is appended
-        when it matters: always for frozen products, and for ready-to-eat products that
+        when it matters: always for frozen products, and for fresh products that
         also exist as a frozen version (same filling and size).
         """
         if self.storage == self.Storage.FROZEN:

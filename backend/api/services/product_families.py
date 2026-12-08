@@ -55,7 +55,7 @@ def representative_queryset(products: QuerySet) -> QuerySet:
     """
     One SKU per card within ``products`` (already filtered by the caller).
 
-    A card is a family's ready-to-eat or frozen range (so a dish sold both ways shows as
+    A card is a family's fresh or frozen range (so a dish sold both ways shows as
     two cards), or a standalone product on its own. The representative is the SKU the
     customer sees first: the family's ``default_product`` when it passed the filters and
     has that storage, otherwise the best seller, lowest id last. Because filters run
@@ -111,9 +111,12 @@ def search_filter(term: str) -> Q:
             ).values("product_id")
         )
     )
-    storage = term.strip().lower()
-    if storage in Product.Storage.values:
-        match |= Q(storage=storage)
+    # "frozen" / "fresh" (the labels) and "ready" (the stored value) match by storage.
+    word = term.strip().lower()
+    by_word = {v: v for v in Product.Storage.values}
+    by_word.update({label.lower(): value for value, label in Product.Storage.choices})
+    if word in by_word:
+        match |= Q(storage=by_word[word])
     return match
 
 

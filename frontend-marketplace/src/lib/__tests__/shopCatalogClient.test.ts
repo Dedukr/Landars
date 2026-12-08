@@ -107,7 +107,7 @@ describe("buildShopProductsQueryString storage filters", () => {
       buildShopProductsQueryString({ filters, sort: "sales_desc", limit: 50, offset: 0 })
     );
 
-  it("always asks for one card per frozen / ready-to-eat family", () => {
+  it("always asks for collapsed cards (one per family and storage)", () => {
     expect(query(baseFilters).get("collapse_variants")).toBe("1");
   });
 

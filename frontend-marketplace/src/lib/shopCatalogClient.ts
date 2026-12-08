@@ -152,7 +152,7 @@ export function buildShopProductsQueryString({
     params.set("ships_by_post", "1");
   }
 
-  // One card per frozen / ready-to-eat family; the card offers the other version.
+  // One card per family and storage (fresh / frozen); the product page switches between them.
   params.set("collapse_variants", "1");
 
   return scopeProductsQueryString(params.toString(), occasionId);

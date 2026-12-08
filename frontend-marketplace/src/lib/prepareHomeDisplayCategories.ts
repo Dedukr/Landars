@@ -206,7 +206,7 @@ export interface ShopFilterGroupRowFields {
  * Every category group is listed, and a group whose only category shares its name
  * (e.g. "Pelmeni & Varenyky") is a single row that filters by that category.
  * Shortcut groups (Frozen, Delivery by post) are left out: the panel already has
- * the "Frozen or ready to eat" and "Can be sent by post" controls for them.
+ * the "Fresh or frozen" and "Can be sent by post" controls for them.
  */
 export function buildShopFilterPanelCategories<
   T extends { id: number; name: string; parent?: number | null },

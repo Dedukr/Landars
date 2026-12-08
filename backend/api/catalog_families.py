@@ -1,7 +1,7 @@
 """
 Product families (one storefront card per dish) for ``manage.py reorganize_catalog``.
 
-Each family lists its SKUs as ``(product id, filling, size)``; the frozen / ready-to-eat
+Each family lists its SKUs as ``(product id, filling, size)``; the fresh / frozen
 choice comes from ``Product.storage``. ``shelf`` is a key of ``catalog_reorg_plan.SHELVES``
 (the card sits on exactly that shelf, plus ``EXTRA_SHELVES`` where it truly belongs on two). Ids are production ids (snapshot 2026-11-22).
 Every row is checked against the live database when the command runs (the product

@@ -7,7 +7,7 @@ changed blindly. Edit this file (not the command) to adjust the plan before ``--
 
 Principles:
 - A category is a shelf; it says where to find the dish, nothing more. "Frozen" /
-  "Ready to eat" is ``Product.storage``.
+  "Fresh" is ``Product.storage``.
 - Category groups (sections) are storefront navigation only. The legacy "Frozen products" group
   becomes the "Frozen" shortcut tile (``storage_filter="frozen"``); the legacy
   "Delivery by post" group is removed (``Product.ships_by_post`` replaces it).

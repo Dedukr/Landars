@@ -14,7 +14,7 @@ const make = (
   filling,
   size,
   storage,
-  storage_label: storage === "frozen" ? "Frozen" : "Ready to eat",
+  storage_label: storage === "frozen" ? "Frozen" : "Fresh",
   price: "10.00",
 });
 
@@ -36,13 +36,13 @@ describe("ProductOptionPicker", () => {
     render(<ProductOptionPicker options={options} selectedId={1} onSelect={onSelect} />);
 
     expect(screen.getByRole("radiogroup", { name: "Filling" })).toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Frozen or ready to eat" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Fresh or frozen" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Beef" })).toHaveAttribute("aria-checked", "true");
 
     fireEvent.click(screen.getByRole("radio", { name: "Lamb" }));
     expect(onSelect).toHaveBeenCalledWith(3);
 
-    fireEvent.click(screen.getByRole("radio", { name: "Ready to eat" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Fresh" }));
     expect(onSelect).toHaveBeenCalledWith(2);
   });
 
