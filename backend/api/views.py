@@ -238,9 +238,10 @@ class ProductList(APIView):
         if price_max:
             products = products.filter(calculated_price__lte=price_max)
 
-        # One card per family (filling / size / frozen / ready). Storefront listings,
-        # search and recommendations opt in; carts and wishlists need every product so
-        # they don't. The representative is the SKU that matched the filters best.
+        # One card per family and storage (fillings / sizes share a card; ready and frozen
+        # get one each). Storefront listings, search and recommendations opt in; carts
+        # and wishlists need every product so they don't. The representative is the SKU
+        # that matched the filters best.
         collapse = request.query_params.get("collapse_variants") == "1"
         if collapse:
             # Collapsing returns a fresh queryset, so the price annotation is added back
@@ -325,7 +326,13 @@ class ProductList(APIView):
         from api.services.product_families import build_options_map
 
         serializer = ProductListSerializer(
-            products, many=True, context={"options_map": build_options_map(products, event=order_event)}
+            products,
+            many=True,
+            context={
+                "options_map": build_options_map(
+                    products, event=order_event, same_storage=collapse
+                )
+            },
         )
 
         # Prepare response data
@@ -870,7 +877,7 @@ class CategoryGroupList(APIView):
         for storage, product_id, family_id, ships_by_post in Product.objects.filter(
             active=True, available_for__in=Product.REGULAR_ORDER_AVAILABILITY
         ).values_list("storage", "id", "family_id", "ships_by_post"):
-            card = ("f", family_id) if family_id else ("p", product_id)
+            card = ("f", family_id, storage) if family_id else ("p", product_id)
             storage_cards.setdefault(storage, set()).add(card)
             if ships_by_post:
                 post_cards.add(card)

@@ -9,26 +9,30 @@ from api.models import Product, ProductCategory, ProductImage
 
 def products_count_by_category_id(category_ids: list[int]) -> dict[int, int]:
     """
-    Number of storefront **cards** per category: products on the same card (fillings,
-    sizes, frozen / ready versions of one dish) count once. Only active products that a
+    Number of storefront **cards** per category: products on the same card (fillings and
+    sizes of one dish) count once; its ready and frozen ranges are two cards. Only active products that a
     regular order can include count, so a shelf's number always matches what its listing
     shows (Christmas / New Year only products appear only in those order types).
     """
     if not category_ids:
         return {}
-    cards: dict[int, set[tuple[str, int]]] = {cid: set() for cid in category_ids}
+    cards: dict[int, set[tuple]] = {cid: set() for cid in category_ids}
     rows = (
         Product.objects.filter(
             categories__id__in=category_ids,
             active=True,
             available_for__in=Product.REGULAR_ORDER_AVAILABILITY,
         )
-        .values_list("categories__id", "id", "family_id")
+        .values_list("categories__id", "id", "family_id", "storage")
         .distinct()
     )
-    for category_id, product_id, family_id in rows:
+    for category_id, product_id, family_id, storage in rows:
         if category_id in cards:
-            cards[category_id].add(("f", family_id) if family_id else ("p", product_id))
+            # Same card key as the shop listing: a family's ready and frozen ranges
+            # are separate cards.
+            cards[category_id].add(
+                ("f", family_id, storage) if family_id else ("p", product_id)
+            )
     return {cid: len(keys) for cid, keys in cards.items()}
 
 
