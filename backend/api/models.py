@@ -217,6 +217,15 @@ class ProductFamily(models.Model):
             "in the card automatically."
         ),
     )
+    frozen_categories = models.ManyToManyField(
+        ProductCategory,
+        related_name="frozen_product_families",
+        blank=True,
+        help_text=(
+            "Shelf(s) for the card's frozen versions only. Empty = frozen versions sit on "
+            "the card's shelf like the rest. The product page still shows every version."
+        ),
+    )
     promo_group = models.CharField(
         max_length=32,
         choices=PromoGroup.choices,

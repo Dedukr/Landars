@@ -775,6 +775,59 @@ class CabbageRollsAndPeppersShelvesMigrationTests(TestCase):
         self.assertFalse(ProductCategory.objects.exists())
 
 
+class FrozenShelfTests(TestCase):
+    """``ProductFamily.frozen_categories``: one card, frozen versions on their own shelf."""
+
+    def setUp(self):
+        self.main = ProductCategory.objects.create(name="Main Dishes")
+        self.marinated = ProductCategory.objects.create(name="Marinated Meat for Grill")
+        self.fresh = make_product("Beef Cutlets")
+        self.frozen = make_product("Beef Cutlets", storage=Product.Storage.FROZEN)
+        self.card = make_family(
+            "Cutlets", (self.fresh, "Beef", ""), (self.frozen, "Beef", ""), categories=[self.main]
+        )
+
+    def shelves(self, product):
+        return list(product.categories.all())
+
+    def test_without_frozen_shelf_every_version_follows_the_card(self):
+        self.assertEqual(self.shelves(self.fresh), [self.main])
+        self.assertEqual(self.shelves(self.frozen), [self.main])
+
+    def test_frozen_shelf_takes_only_frozen_versions(self):
+        self.card.frozen_categories.set([self.marinated])
+        self.assertEqual(self.shelves(self.fresh), [self.main])
+        self.assertEqual(self.shelves(self.frozen), [self.marinated])
+
+    def test_manual_edit_and_storage_change_are_reset_to_the_right_shelf(self):
+        self.card.frozen_categories.set([self.marinated])
+        self.frozen.categories.set([self.main])  # reverted by the signal
+        self.assertEqual(self.shelves(self.frozen), [self.marinated])
+        self.frozen.storage = Product.Storage.READY
+        self.frozen.filling = "Beef 2"
+        self.frozen.save()
+        self.assertEqual(self.shelves(self.frozen), [self.main])
+
+    def test_migration_0079_moves_frozen_versions_and_solo_products(self):
+        import importlib
+
+        from django.apps import apps
+
+        solo = make_product("Lazy Chicken Kyiv Cutlets", storage=Product.Storage.FROZEN)
+        solo.categories.add(self.main)
+        stew = make_product("Beef Goulash")
+        stew.categories.add(self.main)
+        module = importlib.import_module("api.migrations.0079_frozen_cutlets_to_marinated_shelf")
+        module.move_frozen(apps, None)
+        module.move_frozen(apps, None)  # idempotent
+
+        self.assertEqual(list(self.card.frozen_categories.all()), [self.marinated])
+        self.assertEqual(self.shelves(self.fresh), [self.main])
+        self.assertEqual(self.shelves(self.frozen), [self.marinated])
+        self.assertEqual(self.shelves(solo), [self.marinated])
+        self.assertEqual(self.shelves(stew), [self.main])
+
+
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class SizeOnlyCollapseTests(TestCase):
     """``collapse_variants=size``: one card only where versions differ by size alone."""

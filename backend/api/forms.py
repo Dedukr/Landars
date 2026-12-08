@@ -994,6 +994,7 @@ class ProductFamilyAdminForm(SingleImageModelForm):
             "filling_label",
             "size_label",
             "categories",
+            "frozen_categories",
             "promo_group",
             "default_product",
         ]

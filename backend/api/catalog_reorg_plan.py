@@ -69,7 +69,8 @@ CATEGORY_TO_SHELF: dict[int, str] = {
 # the old category was split). Everything else follows ``CATEGORY_TO_SHELF``.
 SOLO_SHELVES: dict[int, str] = {
     256: "varenyky",  # Lazy Varenyky
-    233: "main", 306: "main", 128: "main", 129: "main", 131: "main", 133: "main",
+    233: "marinated",  # Lazy Chicken Kyiv Cutlets (frozen; 2026-12, migration 0079)
+    306: "main", 128: "main", 129: "main", 131: "main", 133: "main",
     135: "main", 144: "main", 290: "main", 303: "main",
     127: "sides", 134: "sides", 149: "sides", 151: "sides",
     294: "pancakes", 105: "pancakes", 107: "pancakes", 104: "pancakes",

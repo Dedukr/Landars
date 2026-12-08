@@ -637,7 +637,7 @@ class ProductFamilyAdmin(admin.ModelAdmin):
     form = ProductFamilyAdminForm
     list_display = ["name", "get_product_count", "get_active_count", "get_category_names", "promo_group", "sold_quantity"]
     search_fields = ["name"]
-    filter_horizontal = ["categories"]
+    filter_horizontal = ["categories", "frozen_categories"]
     autocomplete_fields = ["default_product"]
     readonly_fields = ["image_preview", "sold_quantity", "sold_orders_count", "created_at"]
     inlines = [FamilyProductInline]
@@ -645,7 +645,7 @@ class ProductFamilyAdmin(admin.ModelAdmin):
         (
             "Card",
             {
-                "fields": ("name", "categories", "filling_label", "size_label"),
+                "fields": ("name", "categories", "frozen_categories", "filling_label", "size_label"),
                 "description": (
                     "What customers see as one tile. Add the versions (fillings, sizes, "
                     "frozen / ready) in the section below, on this same page."
@@ -717,7 +717,9 @@ class ProductFamilyAdmin(admin.ModelAdmin):
                     )
 
     def get_queryset(self, request):
-        return super().get_queryset(request).prefetch_related("products", "categories")
+        return super().get_queryset(request).prefetch_related(
+            "products", "categories", "frozen_categories"
+        )
 
     @admin.display(description="Products")
     def get_product_count(self, obj):
@@ -729,7 +731,9 @@ class ProductFamilyAdmin(admin.ModelAdmin):
 
     @admin.display(description="Shelf")
     def get_category_names(self, obj):
-        return ", ".join(sorted(c.name for c in obj.categories.all()))
+        names = ", ".join(sorted(c.name for c in obj.categories.all()))
+        frozen = sorted(c.name for c in obj.frozen_categories.all())
+        return f"{names} (frozen: {', '.join(frozen)})" if frozen else names
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

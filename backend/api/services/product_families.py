@@ -334,6 +334,21 @@ def options_for_product(product) -> dict:
 # --- categories ------------------------------------------------------------------------
 
 
+def family_category_ids(family, storage: str) -> set[int]:
+    """
+    The shelves a product of ``family`` with this ``storage`` belongs on.
+
+    Normally the card's own categories; frozen versions go to ``family.frozen_categories``
+    instead when the card sets them (fresh cutlets on Main Dishes, frozen ones on the
+    Marinated Meat shelf, one product page for both).
+    """
+    if storage == "frozen":
+        frozen = set(family.frozen_categories.values_list("id", flat=True))
+        if frozen:
+            return frozen
+    return set(family.categories.values_list("id", flat=True))
+
+
 def sync_family_categories(family, adopt: bool = False) -> int:
     """
     Make every SKU in ``family`` carry exactly the family's categories.
@@ -354,10 +369,11 @@ def sync_family_categories(family, adopt: bool = False) -> int:
         family.categories.set(wanted)
     changed = 0
     for product in products:
-        if set(product.categories.values_list("id", flat=True)) != wanted:
+        product_wanted = family_category_ids(family, product.storage)
+        if set(product.categories.values_list("id", flat=True)) != product_wanted:
             product._syncing_categories = True
             try:
-                product.categories.set(wanted)
+                product.categories.set(product_wanted)
             finally:
                 product._syncing_categories = False
             changed += 1
@@ -368,9 +384,9 @@ def sync_product_categories(product) -> bool:
     """Reset a family SKU's categories to its family's. True when something changed."""
     if not product.family_id:
         return False
-    wanted = set(product.family.categories.values_list("id", flat=True))
-    if not wanted:
+    if not product.family.categories.exists():
         return False
+    wanted = family_category_ids(product.family, product.storage)
     if set(product.categories.values_list("id", flat=True)) == wanted:
         return False
     product._syncing_categories = True
