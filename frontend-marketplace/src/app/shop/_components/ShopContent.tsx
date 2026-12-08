@@ -35,6 +35,7 @@ import {
   selectCategoryTile,
   toggleStorageTile,
   togglePostTile,
+  shopListingHrefForFilters,
   type TileSelection,
 } from "@/lib/shopTileSelection";
 import {
@@ -301,30 +302,30 @@ export default function ShopContent() {
   );
 
   /**
-   * The filter panel changes filters directly; this keeps the address in step with it, so a
-   * reload or a shared link shows the same list. Panel changes are plain filters, written as
-   * ``?category=`` / ``?storage=``; the tiles write their own addresses (``applyTiles``).
+   * The filter panel changes filters directly; this setter also writes the address right
+   * away, so a reload or a shared link shows the same list. It works out the next state
+   * itself (from the latest filters) instead of flagging a later effect, so a change that
+   * the URL does not carry (the price) cannot leave a stale flag behind.
    */
-  const panelChangedRef = useRef(false);
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  const groupsRef = useRef(categoryGroups);
+  useEffect(() => {
+    groupsRef.current = categoryGroups;
+  }, [categoryGroups]);
   const setPanelFilters = useCallback<React.Dispatch<React.SetStateAction<ShopListingFilters>>>(
     (update) => {
-      panelChangedRef.current = true;
-      setFilters(update);
+      const next = typeof update === "function" ? update(filtersRef.current) : update;
+      filtersRef.current = next;
+      setFilters(next);
+      replaceShopUrl(
+        shopListingHrefForFilters(next, urlContextRef.current.search, groupsRef.current)
+      );
     },
     []
   );
-  useEffect(() => {
-    if (!panelChangedRef.current) return;
-    panelChangedRef.current = false;
-    replaceShopUrl(
-      buildShopListingHref({
-        categoryIds: filters.categories,
-        storage: filters.storage,
-        shipsByPost: filters.shipsByPost,
-        q: urlContextRef.current.search || undefined,
-      })
-    );
-  }, [filters.categories, filters.storage, filters.shipsByPost]);
 
   const resetAll = useCallback(() => {
     setFilters(EMPTY_SHOP_FILTERS);
