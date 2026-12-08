@@ -18,7 +18,7 @@ const opt = (
   filling,
   size,
   storage,
-  storage_label: storage === "frozen" ? "Frozen" : "Ready to eat",
+  storage_label: storage === "frozen" ? "Frozen" : "Fresh",
   price: "10.00",
 });
 

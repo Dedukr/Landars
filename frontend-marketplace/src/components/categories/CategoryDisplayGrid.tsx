@@ -63,10 +63,6 @@ export interface CategoryDisplayGridProps {
   size?: CategoryCardSize;
   mode?: "link" | "filter";
   activeCategoryIds?: number[];
-  /** Active storage filter ("frozen" / "ready"), highlights the matching shortcut tile. */
-  activeStorage?: string;
-  /** Filter mode: storage shortcut tile clicked (toggles the storage filter). */
-  onStorageSelect?: (storage: "frozen" | "ready") => void;
   /** True while the "sent by post" filter is on, highlights the "Delivery by post" tile. */
   activeShipsByPost?: boolean;
   /** Filter mode: "Delivery by post" tile clicked (toggles the post filter). */
@@ -83,8 +79,6 @@ export default function CategoryDisplayGrid({
   size = "default",
   mode = "link",
   activeCategoryIds = [],
-  activeStorage = "",
-  onStorageSelect,
   activeShipsByPost = false,
   onShipsByPostSelect,
   onCategorySelect,
@@ -193,14 +187,11 @@ export default function CategoryDisplayGrid({
       size={size}
       mode={mode}
       isActive={
-        cat.storageFilter
-          ? cat.storageFilter === activeStorage
-          : cat.shipsByPostFilter
-            ? activeShipsByPost
-            : isCategoryCardActive(cat, activeCategoryIds)
+        cat.shipsByPostFilter
+          ? activeShipsByPost
+          : isCategoryCardActive(cat, activeCategoryIds)
       }
       onSelect={onCategorySelect}
-      onStorageSelect={onStorageSelect}
       onShipsByPostSelect={onShipsByPostSelect}
       className={cardClassName}
     />

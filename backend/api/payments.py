@@ -46,6 +46,13 @@ def create_payment_intent(request):
                 {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
             )
 
+        # A switched-off product is never sold. Its line is dropped and the customer
+        # reviews the basket again: the total they saw is no longer the total.
+        from api.views import CartView
+
+        if CartView.drop_inactive_lines(cart):
+            return Response(Cart.ITEMS_REMOVED_ERROR, status=status.HTTP_409_CONFLICT)
+
         if not cart.items.exists():
             return Response(
                 {"error": "Cart is empty"}, status=status.HTTP_400_BAD_REQUEST

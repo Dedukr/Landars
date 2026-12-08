@@ -55,11 +55,12 @@ def representative_queryset(products: QuerySet) -> QuerySet:
     """
     One SKU per card within ``products`` (already filtered by the caller).
 
-    A card is a family, or a standalone product on its own. The representative is the
-    SKU the customer sees first: the family's ``default_product`` when it passed the
-    filters, otherwise the best seller, ready-to-eat before frozen, lowest id last.
-    Because filters run first, a "Frozen" filter or a search for "lamb" naturally
-    yields the frozen / lamb SKU as the representative.
+    A card is a family's fresh or frozen range (so a dish sold both ways shows as
+    two cards), or a standalone product on its own. The representative is the SKU the
+    customer sees first: the family's ``default_product`` when it passed the filters and
+    has that storage, otherwise the best seller, lowest id last. Because filters run
+    first, a "Frozen" filter or a search for "lamb" naturally yields the frozen / lamb
+    SKU as the representative.
     """
     from api.models import Product
 
@@ -70,7 +71,7 @@ def representative_queryset(products: QuerySet) -> QuerySet:
     )
     rank = Window(
         expression=RowNumber(),
-        partition_by=[card_key],
+        partition_by=[card_key, F("storage")],
         order_by=[
             Case(
                 When(pk=F("family__default_product_id"), then=Value(0)),
@@ -110,9 +111,12 @@ def search_filter(term: str) -> Q:
             ).values("product_id")
         )
     )
-    storage = term.strip().lower()
-    if storage in Product.Storage.values:
-        match |= Q(storage=storage)
+    # "frozen" / "fresh" (the labels) and "ready" (the stored value) match by storage.
+    word = term.strip().lower()
+    by_word = {v: v for v in Product.Storage.values}
+    by_word.update({label.lower(): value for value, label in Product.Storage.choices})
+    if word in by_word:
+        match |= Q(storage=by_word[word])
     return match
 
 
@@ -173,7 +177,9 @@ def _option_sort_key(entry: dict) -> tuple:
 ANY_ORDER_TYPE = object()
 
 
-def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dict]:
+def build_options_map(
+    products: Iterable, event=ANY_ORDER_TYPE, same_storage: bool = False
+) -> dict[int, dict]:
     """
     ``{product_id: {"family": {...}, "options": [...]}}`` for every product in
     ``products`` whose family has at least two **active** SKUs. Other products (single,
@@ -183,6 +189,9 @@ def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dic
     that can be ordered for that order type, so a card never offers a version the
     customer can't buy. Left out, every SKU is offered and each carries its
     ``available_for`` so the client can tell.
+
+    ``same_storage`` (shop listings, where ready and frozen are separate cards) offers
+    only the versions with the product's own storage; the product page offers them all.
     """
     from api.models import Product, ProductFamily, ProductImage
 
@@ -239,6 +248,11 @@ def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dic
         family = families.get(product.family_id)
         if family is None:
             continue
+        options = by_family[family.id]
+        if same_storage:
+            options = [o for o in options if o["storage"] == product.storage]
+            if len(options) < 2:
+                continue
         result[product.id] = {
             "family": {
                 "id": family.id,
@@ -247,7 +261,7 @@ def build_options_map(products: Iterable, event=ANY_ORDER_TYPE) -> dict[int, dic
                 "size_label": family.size_label,
                 "fallback_image": family.image_url or None,
             },
-            "options": sorted(by_family[family.id], key=_option_sort_key),
+            "options": sorted(options, key=_option_sort_key),
         }
     return result
 

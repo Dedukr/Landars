@@ -18,13 +18,15 @@ export interface ShopCategoryRecord extends ShopFilterGroupRowFields {
   parent?: number | null;
   image_url?: string | null;
   products_count?: number | null;
+  /** Units sold across the category's products; orders the category tiles. */
+  sold_quantity?: number | null;
   top_seller_sold_quantity?: number | null;
 }
 
 const STORAGE_OPTIONS: Array<{ value: ShopStorageFilter; label: string }> = [
   { value: "", label: "All products" },
   { value: "frozen", label: "Frozen" },
-  { value: "ready", label: "Ready to eat" },
+  { value: "ready", label: "Fresh" },
 ];
 
 interface ShopFilterPanelContentProps {
@@ -223,12 +225,12 @@ export function ShopFilterPanelContent({
           onClick={() => setCollapseStorage((v) => !v)}
           aria-expanded={collapseStorage}
         >
-          Frozen or ready to eat
+          Fresh or frozen
           <span className="text-xs font-normal opacity-70">{collapseStorage ? "Hide" : "Show"}</span>
         </button>
         {collapseStorage && (
           <fieldset className="flex flex-col gap-0.5 pl-1 py-1">
-            <legend className="sr-only">Frozen or ready to eat</legend>
+            <legend className="sr-only">Fresh or frozen</legend>
             {STORAGE_OPTIONS.map((option) => (
               <label
                 key={option.value || "all"}

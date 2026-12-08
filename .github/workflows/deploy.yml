@@ -52,7 +52,7 @@ jobs:
       sha: ${{ steps.p.outputs.sha }}
       build: ${{ steps.p.outputs.build }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -113,7 +113,7 @@ jobs:
       IMAGE_DIGESTS: ${{ needs.plan.outputs.build == 'true' && format('backend={0},frontend={1},nginx={2}', needs.ci.outputs.backend-digest, needs.ci.outputs.frontend-digest, needs.ci.outputs.nginx-digest) || '' }}
       DIGEST_SOURCE: ${{ needs.plan.outputs.build == 'true' && 'ci' || 'record' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Image digests are known
         run: |

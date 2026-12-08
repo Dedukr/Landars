@@ -4,8 +4,25 @@
     {
       "name": "marketplace",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend-marketplace", "run", "dev", "--", "-p", "3000"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend-marketplace",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3000"
+      ],
       "port": 3000
+    },
+    {
+      "name": "marketplace-preview",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend-marketplace && NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npx next dev --turbopack -p 3010"
+      ],
+      "port": 3010
     }
   ]
 }

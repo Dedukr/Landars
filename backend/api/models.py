@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -90,7 +91,7 @@ class CategoryGroup(models.Model):
         max_length=16,
         blank=True,
         default="",
-        choices=[("frozen", "Frozen"), ("ready", "Ready to eat")],
+        choices=[("frozen", "Frozen"), ("ready", "Fresh")],
         help_text=(
             "Optional. When set, this group is a storefront shortcut tile (e.g. 'Frozen') "
             "that lists every product with this storage type instead of its child "
@@ -175,7 +176,7 @@ class PromoGroup(models.TextChoices):
 class ProductFamily(models.Model):
     """
     One storefront card / product page that groups several SKUs (``Product`` rows) of
-    the same dish: different fillings, sizes and frozen / ready-to-eat versions.
+    the same dish: different fillings, sizes and fresh / frozen versions.
 
     A family only groups and presents. Every sellable combination stays its own
     ``Product`` (own price, weight, VAT, photos, description, order history), and the
@@ -251,6 +252,19 @@ class ProductFamily(models.Model):
 
 
 # Product model
+_SLUG_FILLER_WORDS = frozenset({"a", "an", "and", "in", "of", "the", "with"})
+
+
+def _slug_words(text: str) -> list[str]:
+    """Slug words of a text; punctuation separates words ("Potato(dumplings)")."""
+    return [w for w in slugify(re.sub(r"[^\w\s-]", " ", text or "")).split("-") if w]
+
+
+def _word_stem(word: str) -> str:
+    """Crude singular form, so "cheesecakes" and "cheesecake" count as the same word."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
 class Product(models.Model):
     PromoGroup = PromoGroup
 
@@ -258,7 +272,8 @@ class Product(models.Model):
         """How the product is sold/kept. Drives the kitchen summary and storefront filter."""
 
         FROZEN = "frozen", "Frozen"
-        READY = "ready", "Ready to eat"
+        # Not frozen: ready meals, bakery, cured meat, but also marinades to cook.
+        READY = "ready", "Fresh"
 
     class AvailableFor(models.TextChoices):
         """
@@ -268,9 +283,13 @@ class Product(models.Model):
         """
 
         ALL = "all", "All orders (regular, Christmas and New Year)"
+        REGULAR = "regular", "Regular orders only"
         CHRISTMAS = "christmas", "Christmas orders only"
         NEW_YEAR = "new_year", "New Year orders only"
         CHRISTMAS_NEW_YEAR = "christmas_new_year", "Christmas and New Year orders only"
+
+    # What a regular (non-holiday) order can include: storefront listings, tiles, counts.
+    REGULAR_ORDER_AVAILABILITY = (AvailableFor.ALL, AvailableFor.REGULAR)
 
     name = models.CharField(max_length=255)
     slug = models.SlugField(
@@ -293,11 +312,12 @@ class Product(models.Model):
     available_for = models.CharField(
         max_length=20,
         choices=AvailableFor.choices,
-        default=AvailableFor.ALL,
+        default=AvailableFor.REGULAR,
         help_text=(
-            "Which orders can include this product. Anything but 'All orders' hides it "
-            "from regular orders; it appears while Christmas / New Year ordering is "
-            "open (Holiday events) and the customer picks that order type."
+            "Which orders can include this product. 'Regular orders only' hides it from "
+            "Christmas / New Year orders. The festive options hide it from regular orders; "
+            "it appears while that ordering is open (Holiday events) and the customer "
+            "picks that order type."
         ),
     )
     categories = models.ManyToManyField(ProductCategory, related_name="products")
@@ -306,7 +326,7 @@ class Product(models.Model):
         choices=Storage.choices,
         default=Storage.READY,
         db_index=True,
-        help_text="Frozen or ready to eat. Shown as a badge and used for the kitchen summary.",
+        help_text="Fresh or frozen. Shown as a badge and used for the kitchen summary.",
     )
     ships_by_post = models.BooleanField(
         default=False,
@@ -439,10 +459,26 @@ class Product(models.Model):
 
     def build_slug(self) -> str:
         """A unique, never purely numeric address built from the product's identity."""
-        parts = [self.name, self.filling, self.size]
+        words = _slug_words(self.name)
+        known = {_word_stem(w) for w in words}
+        compact_name = "".join(words)
+        for extra in (self.filling, self.size):
+            extra_words = _slug_words(extra)
+            if any(ch.isdigit() for ch in "".join(extra_words)):
+                # "500 g" is already in "...500g"
+                if "".join(extra_words) in compact_name:
+                    continue
+            # Add only what the name does not say yet ("Dumplings stuffed with Beef" +
+            # filling "Beef" must not read "...-beef-beef").
+            fresh = [
+                w for w in extra_words
+                if _word_stem(w) not in known and w not in _SLUG_FILLER_WORDS
+            ]
+            words.extend(fresh)
+            known.update(_word_stem(w) for w in fresh)
         if self.storage == self.Storage.FROZEN:
-            parts.append("frozen")
-        base = slugify(" ".join(p for p in parts if p))[:240].strip("-") or "product"
+            words.append("frozen")
+        base = "-".join(w for w in words if w)[:240].strip("-") or "product"
         if base.isdigit():
             # ``/product/123`` must keep meaning "the product with id 123".
             base = f"product-{base}"
@@ -505,7 +541,7 @@ class Product(models.Model):
         Name for order lines, invoices, kitchen lists and notifications.
 
         Product names carry no "Frozen"/"Chilled" prefix, so the storage type is appended
-        when it matters: always for frozen products, and for ready-to-eat products that
+        when it matters: always for frozen products, and for fresh products that
         also exist as a frozen version (same filling and size).
         """
         if self.storage == self.Storage.FROZEN:
@@ -1635,6 +1671,29 @@ class Cart(models.Model):
 
     def __str__(self):
         return f"Cart for {self.user.name}"
+
+    #: Checkout answer (409) when switched-off products were just dropped from the basket.
+    ITEMS_REMOVED_ERROR = {
+        "error": (
+            "Some items in your basket are no longer available and were removed. "
+            "Please review your basket."
+        ),
+        "code": "cart_items_removed",
+    }
+
+    def drop_inactive_items(self) -> int:
+        """Remove lines whose product was switched off (``active=False``); return how many.
+
+        The storefront can't show such a product (its page answers 404), so a line left
+        behind is invisible on the cart page yet still counted in the header badge, and a
+        "sent by post" one keeps the basket a parcel, blocking a holiday order type.
+        """
+        removed, _ = self.items.filter(product__active=False).delete()
+        if removed:
+            # A caller that prefetched ``items`` would otherwise keep reading the deleted
+            # lines from that cache (``sum_price`` and the delivery fee use it).
+            getattr(self, "_prefetched_objects_cache", {}).pop("items", None)
+        return removed
 
     @property
     def sum_price(self):

@@ -7,6 +7,7 @@ import ShopProductImage from "@/components/shop/ShopProductImage";
 import { Button } from "@/components/ui/Button";
 import { AddToCartButton } from "@/components/ui/AddToCartButton";
 import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
+import FestiveBadge, { festiveSymbols } from "@/components/holiday/FestiveBadge";
 import FestiveTag from "@/components/holiday/FestiveTag";
 import type { ProductAvailability } from "@/lib/holidayApi";
 import StorageBadge from "@/components/product/StorageBadge";
@@ -157,7 +158,16 @@ function ShopProductCard({
           label={product.storage_label}
           className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-[1] shadow-sm"
         />
-        <div className="absolute inset-x-0 bottom-0 hidden sm:flex flex-wrap gap-1.5 px-3 pb-3 pt-6 bg-gradient-to-t from-black/50 to-transparent opacity-95 pointer-events-none">
+        <FestiveBadge
+          availableFor={product.available_for}
+          className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 z-[2]"
+        />
+        <div
+          className={[
+            "absolute inset-x-0 bottom-0 hidden sm:flex flex-wrap gap-1.5 px-3 pb-3 pt-6 bg-gradient-to-t from-black/50 to-transparent opacity-95 pointer-events-none",
+            festiveSymbols(product.available_for).length > 0 ? "pr-16" : "",
+          ].join(" ")}
+        >
           {categoryLabel && (
             <span
               className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"

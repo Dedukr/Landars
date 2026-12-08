@@ -1,5 +1,5 @@
 # Memory limits: use top-level mem_limit (enforced by docker compose up).
-# deploy.resources is kept for Swarm; verify with scripts/verify-docker-limits.sh
+# deploy.resources is kept for Swarm; verify with: docker inspect -f '{{.HostConfig.Memory}}' <container>
 services:
   postgres:
     mem_limit: 768m

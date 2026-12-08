@@ -71,6 +71,7 @@ describe("ProductOrderTypeNotice", () => {
 
   it.each([
     ["all", null],
+    ["regular", null],
     ["christmas", CHRISTMAS],
     ["new_year", NEW_YEAR],
     ["christmas_new_year", NEW_YEAR],
@@ -79,6 +80,17 @@ describe("ProductOrderTypeNotice", () => {
     mockSeason.occasion = occasion;
     const { container } = render(<ProductOrderTypeNotice availableFor={availableFor} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("offers to switch a festive order back to regular for a regular-only product", async () => {
+    mockSeason.occasion = CHRISTMAS;
+    render(<ProductOrderTypeNotice availableFor="regular" />);
+    expect(screen.getByText(/Available for regular orders only/)).toBeInTheDocument();
+    expect(screen.getByText(/you are ordering for Christmas/)).toBeInTheDocument();
+    expect(screen.queryByText("Order for Christmas")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Order as regular"));
+    await waitFor(() => expect(mockSetOccasion).toHaveBeenCalledWith(null));
   });
 
   it("waits until the basket's order type is known", () => {

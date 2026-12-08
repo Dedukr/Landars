@@ -72,7 +72,7 @@ class ModelRulesTests(TestCase):
 
     def test_display_name_marks_storage(self):
         self.assertEqual(self.cutlet_f.display_name, "Beef Cutlets (Frozen)")
-        self.assertEqual(self.cutlet_r.display_name, "Beef Cutlets (Ready to eat)")
+        self.assertEqual(self.cutlet_r.display_name, "Beef Cutlets (Fresh)")
         self.assertEqual(self.pelmeni_lamb.display_name, "Dumplings stuffed with Lamb (Frozen)")
         self.assertEqual(make_product("Borscht").display_name, "Borscht")
 
@@ -89,7 +89,7 @@ class ModelRulesTests(TestCase):
         user = User.objects.create_user(name="B", email="b@fam.test", password="x")
         order = Order.objects.create(customer=user, status="paid")
         item = OrderItem.objects.create(order=order, product=self.cutlet_r, quantity=1)
-        self.assertEqual(item.item_name, "Beef Cutlets (Ready to eat)")
+        self.assertEqual(item.item_name, "Beef Cutlets (Fresh)")
 
     def test_clean_rejects_duplicate_option(self):
         dup = Product(
@@ -206,11 +206,12 @@ class ProductListTests(TestCase):
         for product in (self.beef, self.lamb, self.pork, self.pork_ready, self.soup):
             self.assertIn(product.id, ids)
 
-    def test_one_card_per_family_best_seller_first(self):
+    def test_one_card_per_family_and_storage_best_seller_first(self):
         data = self.rows("collapse_variants=1")
         ids = {r["id"] for r in data["results"]}
-        self.assertIn(self.lamb.id, ids)  # best seller represents the family
-        for hidden in (self.beef, self.pork, self.pork_ready):
+        self.assertIn(self.lamb.id, ids)  # best seller represents the frozen range
+        self.assertIn(self.pork_ready.id, ids)  # the ready range is a card of its own
+        for hidden in (self.beef, self.pork):
             self.assertNotIn(hidden.id, ids)
         self.assertEqual(data["count"], len(data["results"]))
 
@@ -221,12 +222,28 @@ class ProductListTests(TestCase):
         self.assertEqual(row["family"]["filling_label"], "Filling")
         self.assertEqual(row["filling"], "Lamb")
         by_id = {o["id"]: o for o in row["options"]}
-        self.assertEqual(set(by_id), {self.beef.id, self.lamb.id, self.pork.id, self.pork_ready.id})
-        self.assertEqual(by_id[self.pork_ready.id]["storage"], "ready")
-        self.assertEqual(by_id[self.pork_ready.id]["price"], "15.00")
-        self.assertEqual(
-            [o["filling"] for o in row["options"]], ["Beef", "Lamb", "Pork", "Pork"]
+        # The frozen card offers only frozen versions: ready is its own card.
+        self.assertEqual(set(by_id), {self.beef.id, self.lamb.id, self.pork.id})
+        self.assertEqual({o["storage"] for o in row["options"]}, {"frozen"})
+        self.assertEqual(by_id[self.pork.id]["price"], "11.00")
+        self.assertEqual([o["filling"] for o in row["options"]], ["Beef", "Lamb", "Pork"])
+
+    def test_a_storage_range_with_one_version_is_a_plain_card(self):
+        row = next(
+            r for r in self.rows("collapse_variants=1")["results"] if r["id"] == self.pork_ready.id
         )
+        self.assertIsNone(row["family"])
+        self.assertEqual(row["options"], [])
+        # The product page still offers every version, frozen ones included.
+        detail = self.client.get(f"/api/products/{self.pork_ready.id}/").json()
+        self.assertEqual(
+            {o["id"] for o in detail["options"]},
+            {self.beef.id, self.lamb.id, self.pork.id, self.pork_ready.id},
+        )
+
+    def test_uncollapsed_lists_keep_every_version_as_an_option(self):
+        row = next(r for r in self.rows()["results"] if r["id"] == self.lamb.id)
+        self.assertIn(self.pork_ready.id, {o["id"] for o in row["options"]})
 
     def test_single_or_standalone_has_no_options(self):
         data = self.rows("collapse_variants=1")
@@ -237,10 +254,10 @@ class ProductListTests(TestCase):
         self.assertEqual(borscht["options"], [])
 
     def test_inactive_options_are_not_offered(self):
-        self.pork_ready.active = False
-        self.pork_ready.save()
+        self.beef.active = False
+        self.beef.save()
         row = next(r for r in self.rows("collapse_variants=1")["results"] if r["id"] == self.lamb.id)
-        self.assertNotIn(self.pork_ready.id, {o["id"] for o in row["options"]})
+        self.assertNotIn(self.beef.id, {o["id"] for o in row["options"]})
 
     def test_family_with_one_active_product_acts_like_a_product(self):
         for product in (self.beef, self.pork, self.pork_ready):
@@ -260,6 +277,8 @@ class ProductListTests(TestCase):
         self.assertNotIn(self.lamb.id, self.ids("collapse_variants=1&search=beef"))
         ids = self.ids("collapse_variants=1&search=pork ready")
         self.assertEqual(ids & {self.pork_ready.id, self.pork.id, self.lamb.id}, {self.pork_ready.id})
+        ids = self.ids("collapse_variants=1&search=pork fresh")  # the label works too
+        self.assertEqual(ids & {self.pork_ready.id, self.pork.id, self.lamb.id}, {self.pork_ready.id})
 
     def test_price_filter_picks_a_sku_inside_the_range(self):
         ids = self.ids("collapse_variants=1&price_max=11.5")
@@ -269,7 +288,7 @@ class ProductListTests(TestCase):
 
     def test_category_filter(self):
         ids = self.ids(f"collapse_variants=1&categories={self.cat.id}")
-        self.assertEqual(ids, {self.lamb.id})
+        self.assertEqual(ids, {self.lamb.id, self.pork_ready.id})
 
     def test_exclude_removes_the_whole_family(self):
         ids = self.ids(f"collapse_variants=1&exclude={self.beef.id}")
@@ -281,7 +300,7 @@ class ProductListTests(TestCase):
         data = self.rows("collapse_variants=1&limit=2&offset=0")
         total_cards = data["count"]
         self.assertEqual(len(data["results"]), 2)
-        self.assertEqual(total_cards, 4)  # Pelmeni card, Borscht, Jerky, "Only one"
+        self.assertEqual(total_cards, 5)  # Pelmeni frozen + ready, Borscht, Jerky, "Only one"
         second = self.rows("collapse_variants=1&limit=2&offset=2")
         self.assertEqual(len({r["id"] for r in data["results"]} & {r["id"] for r in second["results"]}), 0)
 
@@ -353,7 +372,7 @@ class ProductListTests(TestCase):
     def test_category_product_count_is_per_card(self):
         categories = self.client.get("/api/categories/").json()
         pelmeni = next(c for c in categories if c["name"] == "Dumplings")
-        self.assertEqual(pelmeni["products_count"], 1)
+        self.assertEqual(pelmeni["products_count"], 2)  # frozen and ready cards
 
     def test_options_map_uses_constant_queries(self):
         products = list(Product.objects.filter(family=self.family))

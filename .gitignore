@@ -90,3 +90,4 @@ frontend-marketplace/.impeccable/
 
 # CI/CD documentation lives in docs/ even though *.md is ignored above
 !docs/CICD_RUNBOOK.md
+!docs/PG_BACKUP.md

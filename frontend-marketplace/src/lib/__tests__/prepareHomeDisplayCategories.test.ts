@@ -20,12 +20,12 @@ describe("buildShopCarouselCategories", () => {
     expect(display.map((c) => c.id).sort()).toEqual([1, 2, 3]);
   });
 
-  it("sorts categories by name descending", () => {
+  it("sorts categories without sales A to Z", () => {
     const display = buildShopCarouselCategories(categories);
     expect(display.map((c) => c.name)).toEqual([
-      "Pork Fat",
-      "Meat Snacks",
       "Bakery",
+      "Meat Snacks",
+      "Pork Fat",
     ]);
   });
 
@@ -179,15 +179,9 @@ describe("storage shortcut tiles", () => {
     { id: 5, name: "Pelmeni & Varenyky", category_ids: [1] },
   ];
 
-  it("puts the Frozen tile first and marks it as a storage filter", () => {
+  it("gives storage groups no tile: frozen is a product type, not a category", () => {
     const display = buildShopCarouselCategories(categories, groups);
-    expect(display[0]).toMatchObject({
-      name: "Frozen",
-      storageFilter: "frozen",
-      categoryGroupId: 2,
-      products_count: 57,
-    });
-    expect(display.filter((c) => c.storageFilter)).toHaveLength(1);
+    expect(display.map((c) => c.name)).toEqual(["Soups", "Varenyky"]);
   });
 
   it("leaves storage groups out of the sidebar (the storage filter covers them)", () => {
@@ -215,18 +209,17 @@ describe("shortcut tiles with child categories", () => {
     { id: 2, name: "Frozen", category_ids: [], products_count: 57, storage_filter: "frozen" },
   ];
 
-  it("leads with Frozen and Delivery by post, then the child categories", () => {
+  it("leads with Delivery by post, then the child categories", () => {
     const display = buildShopCarouselCategories(categories, groups);
     expect(display.map((c) => c.name)).toEqual([
-      "Frozen",
       "Delivery by post",
-      "Varenyky",
       "Soups",
+      "Varenyky",
     ]);
   });
 
   it("marks the post tile so it links to the sent-by-post listing", () => {
-    const tile = buildShopCarouselCategories(categories, groups)[1];
+    const tile = buildShopCarouselCategories(categories, groups)[0];
     expect(tile).toMatchObject({
       id: shopFilterGroupParentId(7),
       shipsByPostFilter: true,
@@ -235,7 +228,6 @@ describe("shortcut tiles with child categories", () => {
       products_count: 4,
       image_url: "https://cdn.test/post.jpg",
     });
-    expect(tile.storageFilter).toBeUndefined();
   });
 
   it("shows no post tile when no group is a post shortcut", () => {
@@ -296,5 +288,24 @@ describe("buildShopFilterPanelCategories lists every group and category", () => 
     expect(Array.from(reachable).sort((a, b) => a - b)).toEqual([6, 10, 21, 30]);
     expect(row(10)).toMatchObject({ parent: shopFilterGroupParentId(7) });
     expect(row(30)).toMatchObject({ parent: null });
+  });
+});
+
+describe("category tile order", () => {
+  it("puts the best-selling categories first, equal sales A to Z", () => {
+    const display = buildShopCarouselCategories([
+      { id: 1, name: "Soups", sold_quantity: 402 },
+      { id: 2, name: "Pelmeni & Varenyky", sold_quantity: 6112 },
+      { id: 3, name: "Sides", sold_quantity: 0 },
+      { id: 4, name: "Bakery" },
+      { id: 5, name: "Desserts", sold_quantity: 2958 },
+    ]);
+    expect(display.map((c) => c.name)).toEqual([
+      "Pelmeni & Varenyky",
+      "Desserts",
+      "Soups",
+      "Bakery",
+      "Sides",
+    ]);
   });
 });

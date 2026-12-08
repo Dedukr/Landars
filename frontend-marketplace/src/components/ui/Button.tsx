@@ -118,14 +118,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </svg>
     );
 
-    const buttonContent = (
+    // With asChild the child element becomes the button, so only its own contents go
+    // inside; wrapping the element itself would nest it in a copy of itself (<a><a>).
+    const renderContent = (content: React.ReactNode) => (
       <>
         {loading && <LoadingSpinner />}
         {!loading && icon && iconPosition === "left" && (
           <span className="flex-shrink-0">{icon}</span>
         )}
-        {children && (
-          <span className={loading ? "opacity-0" : ""}>{children}</span>
+        {content && (
+          <span className={loading ? "opacity-0" : ""}>{content}</span>
         )}
         {!loading && icon && iconPosition === "right" && (
           <span className="flex-shrink-0">{icon}</span>
@@ -150,7 +152,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           ),
           ...(disabled || loading ? { "aria-disabled": true } : {}),
         } as Partial<React.HTMLAttributes<HTMLElement>>,
-        buttonContent
+        renderContent(childElement.props.children)
       );
     }
 
@@ -187,7 +189,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         {...props}
       >
-        {buttonContent}
+        {renderContent(children)}
       </button>
     );
   }

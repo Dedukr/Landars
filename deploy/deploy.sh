@@ -274,7 +274,7 @@ audit_hazards() {
     [[ -f "$f" ]] || continue
     txt="$(cat "$f")"
     if grep -qiE '[d]rop database|compose [d]own|volume [p]rune' <<<"$txt"; then
-      warn "$f on this server is the OLD script that stops the whole stack / removes the database. Do not run it; replace it with the repository version (it is a stub now)."
+      warn "$f on this server is the OLD script that stops the whole stack / removes the database. Do not run it; delete it (it was removed from the repository)."
     fi
   done
   cron="$(crontab -l 2>/dev/null || true)"

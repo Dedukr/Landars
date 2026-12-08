@@ -1,6 +1,6 @@
 import type { ProductOption } from "@/components/product/types";
 
-/** The choices a card can offer. ``storage`` is Frozen / Ready to eat. */
+/** The choices a card can offer. ``storage`` is Fresh / Frozen. */
 export type OptionAxis = "storage" | "filling" | "size";
 
 /** Preserve order when a choice cannot be kept: storage first, then filling, then size. */
@@ -10,7 +10,7 @@ export function optionValue(option: ProductOption, axis: OptionAxis): string {
   return option[axis] ?? "";
 }
 
-/** Human label for an axis value (storage uses the API's label, e.g. "Ready to eat"). */
+/** Human label for an axis value (storage uses the API's label, e.g. "Fresh"). */
 export function optionValueLabel(
   options: ProductOption[],
   axis: OptionAxis,
@@ -59,7 +59,7 @@ export function isValueAvailable(
  *
  * Candidates are the products with the new value. When the exact combination does not
  * exist (e.g. "Chicken" is only sold frozen), the nearest one wins: keep storage if
- * possible, then filling, then size; ties go to ready-to-eat, then the lower id.
+ * possible, then filling, then size; ties go to fresh, then the lower id.
  */
 export function resolveSelection(
   options: ProductOption[],

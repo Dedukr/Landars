@@ -238,9 +238,10 @@ class ProductList(APIView):
         if price_max:
             products = products.filter(calculated_price__lte=price_max)
 
-        # One card per family (filling / size / frozen / ready). Storefront listings,
-        # search and recommendations opt in; carts and wishlists need every product so
-        # they don't. The representative is the SKU that matched the filters best.
+        # One card per family and storage (fillings / sizes share a card; ready and frozen
+        # get one each). Storefront listings, search and recommendations opt in; carts
+        # and wishlists need every product so they don't. The representative is the SKU
+        # that matched the filters best.
         collapse = request.query_params.get("collapse_variants") == "1"
         if collapse:
             # Collapsing returns a fresh queryset, so the price annotation is added back
@@ -325,7 +326,13 @@ class ProductList(APIView):
         from api.services.product_families import build_options_map
 
         serializer = ProductListSerializer(
-            products, many=True, context={"options_map": build_options_map(products, event=order_event)}
+            products,
+            many=True,
+            context={
+                "options_map": build_options_map(
+                    products, event=order_event, same_storage=collapse
+                )
+            },
         )
 
         # Prepare response data
@@ -868,9 +875,9 @@ class CategoryGroupList(APIView):
         storage_cards: dict[str, set] = {}
         post_cards: set = set()
         for storage, product_id, family_id, ships_by_post in Product.objects.filter(
-            active=True, available_for=Product.AvailableFor.ALL
+            active=True, available_for__in=Product.REGULAR_ORDER_AVAILABILITY
         ).values_list("storage", "id", "family_id", "ships_by_post"):
-            card = ("f", family_id) if family_id else ("p", product_id)
+            card = ("f", family_id, storage) if family_id else ("p", product_id)
             storage_cards.setdefault(storage, set()).add(card)
             if ships_by_post:
                 post_cards.add(card)
@@ -1115,6 +1122,9 @@ class OrderListView(APIView):
 
         # Lock cart so concurrent checkout requests cannot read the same lines twice.
         cart = Cart.objects.select_for_update().get(user=request.user)
+        # A switched-off product is never sold; the customer reviews the new total first.
+        if CartView.drop_inactive_lines(cart):
+            return Response(Cart.ITEMS_REMOVED_ERROR, status=status.HTTP_409_CONFLICT)
         cart_items = list(
             cart.items.select_related("product").prefetch_related(
                 "product__categories"
@@ -1704,7 +1714,8 @@ class CartView(APIView):
 
         # Get or create cart for user
         cart, created = Cart.objects.get_or_create(user=request.user)
-        if cart.items.exists():
+        removed_inactive = cart.drop_inactive_items()
+        if removed_inactive or cart.items.exists():
             self._calculate_delivery_type_and_fee(cart)
             cart.save(
                 update_fields=[
@@ -1757,6 +1768,7 @@ class CartView(APIView):
 
         # Get or create cart for user
         cart, created = Cart.objects.get_or_create(user=request.user)
+        self.drop_inactive_lines(cart)
 
         # When syncing a merged cart, frontend sends replace=true to SET quantity
         # instead of adding (POST would otherwise double quantities on races/retries).
@@ -1894,6 +1906,9 @@ class CartView(APIView):
 
         try:
             cart = Cart.objects.get(user=request.user)
+            # Before the order-type check: a hidden "sent by post" line must not keep the
+            # basket a parcel.
+            self.drop_inactive_lines(cart)
 
             # Reject client-supplied monetary pricing fields
             if "discount" in request.data or "delivery_fee" in request.data:
@@ -1965,6 +1980,21 @@ class CartView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @staticmethod
+    def drop_inactive_lines(cart) -> bool:
+        """
+        Drop switched-off products from ``cart`` and redo its delivery type and fee (a
+        dropped "sent by post" line may have made it a parcel). True if any were dropped.
+        Used by the cart, checkout and payment, so none of them keeps a stale fee.
+        """
+        if not cart.drop_inactive_items():
+            return False
+        CartView._calculate_delivery_type_and_fee(cart)
+        cart.save(
+            update_fields=["is_home_delivery", "delivery_fee", "holiday_event", "updated_at"]
+        )
+        return True
+
+    @staticmethod
     def _apply_holiday_choice(cart, raw_event_id, remove_unavailable=False):
         """
         Set or clear the cart's order type (holiday occasion).
@@ -2016,7 +2046,8 @@ class CartView(APIView):
         cart.holiday_event = event
         return None, unavailable
 
-    def _calculate_delivery_type_and_fee(self, cart):
+    @staticmethod
+    def _calculate_delivery_type_and_fee(cart):
         """
         Calculate delivery type and fee automatically based on cart contents.
         Uses Royal Mail pricing for post-delivery group categories.

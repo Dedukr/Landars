@@ -113,6 +113,7 @@ export default function ShopContent() {
       name: c.name,
       image_url: c.image_url ?? null,
       products_count: c.products_count ?? null,
+      sold_quantity: c.sold_quantity ?? null,
       top_seller_sold_quantity: c.top_seller_sold_quantity ?? null,
     }));
     return buildShopCarouselCategories(apiList, categoryGroups);
@@ -257,17 +258,6 @@ export default function ShopContent() {
     []
   );
 
-  /** "Frozen" shortcut tile: toggle the storage filter, keeping other filters. */
-  const handleStorageSelect = useCallback(
-    (storage: ShopListingFilters["storage"]) => {
-      setFilters((prev) => ({
-        ...prev,
-        storage: prev.storage === storage ? "" : storage,
-      }));
-    },
-    []
-  );
-
   /**
    * "Delivery by post" tile: a switch against the category tiles. Turning it on clears the
    * chosen category; choosing a category turns it off (see ``handleCategorySelect``).
@@ -340,8 +330,6 @@ export default function ShopContent() {
               size="compact"
               mode="filter"
               activeCategoryIds={filters.categories}
-              activeStorage={filters.storage}
-              onStorageSelect={handleStorageSelect}
               activeShipsByPost={filters.shipsByPost}
               onShipsByPostSelect={handleShipsByPostSelect}
               onCategorySelect={handleCategorySelect}

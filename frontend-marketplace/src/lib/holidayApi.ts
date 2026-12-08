@@ -29,12 +29,15 @@ export interface CartHolidayFields {
 export const HOLIDAY_UNAVAILABLE_CODE = "holiday_unavailable";
 /** A product can't be ordered for the basket's order type (HTTP 400). */
 export const PRODUCT_UNAVAILABLE_CODE = "product_unavailable_for_order_type";
+/** Checkout dropped switched-off products from the basket; review it again (HTTP 409). */
+export const CART_ITEMS_REMOVED_CODE = "cart_items_removed";
 /** Switching order type would drop products; confirm first (HTTP 409). */
 export const UNAVAILABLE_ITEMS_CODE = "order_type_has_unavailable_items";
 
 /** ``Product.available_for``: which order types may include the product. */
 export type ProductAvailability =
   | "all"
+  | "regular"
   | "christmas"
   | "new_year"
   | "christmas_new_year";
@@ -49,6 +52,7 @@ export interface UnavailableItem {
 
 const AVAILABILITY_THEMES: Record<ProductAvailability, readonly HolidayTheme[]> = {
   all: [],
+  regular: [],
   christmas: ["christmas"],
   new_year: ["new_year"],
   christmas_new_year: ["christmas", "new_year"],
@@ -64,6 +68,7 @@ export function productAvailableForOccasion(
   event: Pick<HolidayEvent, "theme"> | null | undefined
 ): boolean {
   if (!availableFor || availableFor === "all") return true;
+  if (availableFor === "regular") return !event;
   const themes = AVAILABILITY_THEMES[availableFor as ProductAvailability];
   if (!themes) return true;
   return event ? themes.includes(event.theme) : false;

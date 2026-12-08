@@ -33,12 +33,12 @@ interface ProductOptionPickerProps {
 const CHOICE_LIMIT: Record<"sm" | "md", number> = { sm: 3, md: 6 };
 
 function axisTitle(axis: OptionAxis, fillingLabel: string, sizeLabel: string): string {
-  if (axis === "storage") return "Frozen or ready to eat";
+  if (axis === "storage") return "Fresh or frozen";
   return axis === "filling" ? fillingLabel : sizeLabel;
 }
 
 /**
- * Picks a filling, size and / or frozen / ready-to-eat version of one dish.
+ * Picks a filling, size and / or fresh / frozen version of one dish.
  * Only axes with two or more values are shown. A choice that does not exist together
  * with the current selection is dimmed and says what it needs ("Frozen only");
  * choosing it jumps to the nearest combination that does exist. Prices are shown next
@@ -84,7 +84,7 @@ export default function ProductOptionPicker({
           const target = resolveSelection(options, current, axis, value);
           const needs: string[] = [];
           if (axis !== "storage" && target.storage !== current.storage) {
-            needs.push(target.storage === "frozen" ? "Frozen only" : "Ready to eat only");
+            needs.push(target.storage === "frozen" ? "Frozen only" : "Fresh only");
           } else if (axis !== "filling" && target.filling !== current.filling && target.filling) {
             needs.push(`With ${target.filling}`);
           } else if (axis !== "size" && target.size !== current.size && target.size) {

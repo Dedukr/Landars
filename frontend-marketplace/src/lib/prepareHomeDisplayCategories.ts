@@ -5,6 +5,8 @@ export interface ApiCategory {
   name: string;
   image_url?: string | null;
   products_count?: number | null;
+  /** Units sold across the category's products (paid/ready/issued orders). */
+  sold_quantity?: number | null;
   /** Units sold for the featured product (top seller in category). */
   top_seller_sold_quantity?: number | null;
 }
@@ -21,8 +23,6 @@ export interface HomeDisplayCategory {
   isCategoryGroup?: boolean;
   /** Set when ``isCategoryGroup`` — used for ``?category_group=`` shop links. */
   categoryGroupId?: number;
-  /** Storage shortcut tile (e.g. "Frozen"): links to ``/shop/?storage=<value>``. */
-  storageFilter?: ProductStorage;
   /** "Delivery by post" shortcut tile: links to ``/shop/?ships_by_post=1``. */
   shipsByPostFilter?: boolean;
 }
@@ -48,8 +48,13 @@ export interface ApiCategoryGroup {
   ships_by_post?: boolean;
 }
 
-const sortByNameDesc = (a: { name: string }, b: { name: string }) =>
-  b.name.localeCompare(a.name, undefined, { sensitivity: "base" });
+/** Best-selling categories first; equal sales (e.g. new categories at 0) A→Z. */
+const sortBySales = (
+  a: { name: string; sold_quantity?: number | null },
+  b: { name: string; sold_quantity?: number | null }
+) =>
+  (b.sold_quantity ?? 0) - (a.sold_quantity ?? 0) ||
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
 /** Display-only id for a CategoryGroup tile/virtual parent row in the shop UI. */
 export function shopFilterGroupParentId(groupId: number): number {
@@ -157,8 +162,9 @@ function filterGroupMembersForDisplay<
 }
 
 /**
- * Shop-by-category tiles, on the home page and at the top of the shop: the shortcut
- * tiles first (Frozen, Delivery by post), then one tile per category. The tiles are the
+ * Shop-by-category tiles, on the home page and at the top of the shop: the "Delivery by
+ * post" shortcut tile first, then one tile per category, best sellers first. Storage groups ("Frozen") get no
+ * tile: frozen is a product type, chosen with the shop's storage filter. The tiles are the
  * child categories themselves, not the sections (category groups) they are filed under.
  */
 export function buildShopCarouselCategories(
@@ -166,25 +172,9 @@ export function buildShopCarouselCategories(
   groups: ApiCategoryGroup[] = []
 ): HomeDisplayCategory[] {
   return [
-    ...buildStorageTiles(groups),
     ...buildPostTiles(groups),
-    ...categories.map((c) => ({ ...c })).sort(sortByNameDesc),
+    ...categories.map((c) => ({ ...c })).sort(sortBySales),
   ];
-}
-
-/** One tile per storage shortcut group (``storage_filter`` set), e.g. "Frozen". */
-export function buildStorageTiles(groups: ApiCategoryGroup[]): HomeDisplayCategory[] {
-  return groups
-    .filter((g) => isProductStorage(g.storage_filter))
-    .map((g) => ({
-      id: shopFilterGroupParentId(g.id),
-      name: g.name,
-      image_url: g.image_url ?? null,
-      products_count: g.products_count ?? null,
-      isCategoryGroup: true,
-      categoryGroupId: g.id,
-      storageFilter: g.storage_filter as ProductStorage,
-    }));
 }
 
 /** One tile per "sent by post" shortcut group (``ships_by_post`` set). */
@@ -216,7 +206,7 @@ export interface ShopFilterGroupRowFields {
  * Every category group is listed, and a group whose only category shares its name
  * (e.g. "Pelmeni & Varenyky") is a single row that filters by that category.
  * Shortcut groups (Frozen, Delivery by post) are left out: the panel already has
- * the "Frozen or ready to eat" and "Can be sent by post" controls for them.
+ * the "Fresh or frozen" and "Can be sent by post" controls for them.
  */
 export function buildShopFilterPanelCategories<
   T extends { id: number; name: string; parent?: number | null },

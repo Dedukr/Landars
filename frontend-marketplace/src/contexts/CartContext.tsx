@@ -62,10 +62,17 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cart, setCart] = useState<CartItem[]>(readInitialCart);
+  // Start empty on both server and client so hydration matches, then show the saved
+  // snapshot before the first paint (a layout effect runs before the browser paints).
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { user, token, loading: authLoading } = useAuth();
   const prevUserRef = useRef<typeof user | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    const saved = readInitialCart();
+    if (saved.length) setCart(saved);
+  }, []);
 
   const persistCartSnapshot = useCallback(
     (items: CartItem[]) => {
