@@ -100,7 +100,6 @@ Docker Hub и релиз «не туда»). Как получить безоп�
 | `DOCKERHUB_NAMESPACE` | только если образы не в `dedukr/…` |
 | `INFRA_PROJECT`, `PG_VOLUME`, `INFRA_NETWORK`, `STATIC_VOLUME`, `MEDIA_VOLUME` | только если preflight покажет, что на сервере они не такие: проект compose `landars`, тома `landars_postgres_data` / `landars_static_volume` / `landars_development_files`, сеть `landars_default` |
 | `DEPLOY_ENABLED` | `true` — **включает автодеплой по push в `main`** (§4.6). Пока не задана, push только тестирует и собирает образы, к серверу не прикасается. |
-| `SKIP_PUBLIC_CHECK` | `true` — отключить финальную проверку сайта снаружи (если Cloudflare показывает раннеру капчу/блокирует) |
 
 Показать значения на сервере (секретные не выводятся):
 
@@ -219,7 +218,6 @@ tail -50 .cd-state/runs/$(cat .cd-state/runs/LATEST).log   # лог послед
 | «pending migrations would break the version that is serving» | Разрушающая миграция, §3. |
 | CI: «New test failures» | Ваш коммит сломал тест. Список заведомо падающих тестов — `.github/ci/known-backend-failures.txt` (12 штук на момент настройки, они были до CI). Не добавляйте туда новые «чтобы позеленело». |
 | CI: «Missing repository variable» | §4.2. |
-| `Public check failed` в конце | Сервер считает релиз живым, но снаружи (Cloudflare/DNS) не видно `X-Release`. Старая версия уже удалена: проверьте сайт. |
 | Два релиза подряд | Второй ждёт первый (`concurrency`). Промежуточные коммиты пропускаются — деплоится последний. |
 | Нужно откатить и базу | Workflow откатывает только код. Базу — вручную, из дампа `.cd-state/backups/` или `management/pg_backup.sh restore` (§6). |
 | Деплой «завис» в Actions | Релиз идёт на сервере независимо от Actions. `deploy.sh status` и лог в `.cd-state/runs/`. |
