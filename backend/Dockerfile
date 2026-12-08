@@ -133,7 +133,9 @@ ENV FESTIVAL_CPUTIL_PATH=/opt/star/cputil/cputil
 COPY . .
 
 # Collect static files (image build only; still runs as root before USER below).
-RUN python manage.py collectstatic --noinput
+# DEBUG is set explicitly for this build-time command only (same value the unset default gave), so settings.py
+# does not print its "DEBUG is not set" warning; the running containers get DEBUG from the server's .env.
+RUN DEBUG=True python manage.py collectstatic --noinput
 
 # Run Gunicorn/Celery as non-root — avoids Celery's "superuser privileges" warning.
 RUN mkdir -p /backend/media/development && \

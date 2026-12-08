@@ -30,6 +30,9 @@ class CustomerNameOrderTest(TestCase):
             email="noname@example.com",
             password="pass",
         )
+        # create_user always stores a first name; a legacy account may still lack both.
+        User.objects.filter(pk=user.pk).update(first_name="", surname="")
+        user.refresh_from_db()
         response = require_customer_names(user)
         self.assertIsNotNone(response)
         self.assertEqual(response.status_code, 400)

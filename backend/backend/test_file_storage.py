@@ -1,12 +1,14 @@
 """No cloud access: exercise isolation, actual callers, downloads and DB refresh."""
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import skipUnless
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
@@ -300,6 +302,22 @@ class RefreshCleanupTests(TestCase):
             call_command("prune_development_files")
 
 
+# These tests exercise the host's shell scripts (management/, postgresql/), which are not part of the backend
+# image, with bash, which the Alpine image lacks. The CI gate runs them in a separate pass with both provided
+# (.github/ci/run-backend-tests.sh); a plain run inside the image skips them instead of erroring.
+_REPO_ROOT = Path(storage.settings.BASE_DIR).parent
+_HOST_SCRIPTS_PRESENT = bool(shutil.which("bash")) and all(
+    (_REPO_ROOT / rel).is_file()
+    for rel in (
+        "management/pg_backup.sh",
+        "management/storage_environment.sh",
+        "postgresql/wal-g-archive.sh",
+        "postgresql/wal-g-restore.sh",
+    )
+)
+
+
+@skipUnless(_HOST_SCRIPTS_PRESENT, "needs bash and the repository's management/ and postgresql/ scripts")
 class BackupGuardTests(SimpleTestCase):
     def test_refresh_hook_runs_only_after_successful_active_development_refresh(self):
         root = Path(storage.settings.BASE_DIR).parent

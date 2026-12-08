@@ -1,16 +1,4 @@
-# Backend tests that ALREADY fail on clean main (verified 2026-12-03: 1167 tests run, these 12 fail).
-# The CI gate fails on any failure that is NOT listed here, so new regressions are caught while these are
+# Backend tests that already fail on clean main. Empty since 2026-12-08: all 12 earlier failures were fixed.
+# The CI gate fails on any failure that is NOT listed here, so new regressions are caught while listed ones are
 # tracked separately. Fixing one? Delete its line (CI prints a notice when a listed test starts passing).
 # Do NOT add lines to make a red build green: a new failure is a regression until proven otherwise.
-ERROR: test_backup_upload_and_retention_functions_never_call_aws_locally (backend.test_file_storage.BackupGuardTests.test_backup_upload_and_retention_functions_never_call_aws_locally)
-ERROR: test_refresh_hook_runs_only_after_successful_active_development_refresh (backend.test_file_storage.BackupGuardTests.test_refresh_hook_runs_only_after_successful_active_development_refresh)
-ERROR: test_wal_guard_local_archive_and_production_cloud_behavior (backend.test_file_storage.BackupGuardTests.test_wal_guard_local_archive_and_production_cloud_behavior)
-FAIL: test_frontend_order_creation_schedules_telegram_alert (notifications.tests.OrderCreationTelegramIntegrationTests.test_frontend_order_creation_schedules_telegram_alert)
-FAIL: test_h_grace_marker_really_expires (account.test_auth_flows_integration.TwoTabRotationTests.test_h_grace_marker_really_expires)
-FAIL: test_i_a_dead_cache_never_breaks_any_auth_endpoint (account.test_auth_flows_integration.ThrottleFlowTests.test_i_a_dead_cache_never_breaks_any_auth_endpoint)
-FAIL: test_missing_telegram_settings_do_not_break_order_creation (notifications.tests.OrderCreationTelegramIntegrationTests.test_missing_telegram_settings_do_not_break_order_creation)
-FAIL: test_notification_scheduled_on_commit (notifications.tests.OrderCreationTelegramIntegrationTests.test_notification_scheduled_on_commit)
-FAIL: test_order_creation_requires_phone (notifications.tests.OrderCreationTelegramIntegrationTests.test_order_creation_requires_phone)
-FAIL: test_orders_rejected_when_printer_stale (festival.tests.test_api_and_cloudprnt.CloudPRNTProtocolTests.test_orders_rejected_when_printer_stale)
-FAIL: test_require_customer_names_blocks_empty (account.tests.CustomerNameOrderTest.test_require_customer_names_blocks_empty)
-FAIL: test_telegram_api_failure_does_not_break_order_creation (notifications.tests.OrderCreationTelegramIntegrationTests.test_telegram_api_failure_does_not_break_order_creation)

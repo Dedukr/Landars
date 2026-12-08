@@ -632,19 +632,28 @@ class CloudPRNTProtocolTests(TestCase):
         self.assertEqual(job.printer_id, self.printer.pk)
         self.assertIsNone(job.order_id)
 
-    def test_orders_rejected_when_printer_stale(self):
+    def test_orders_accepted_and_queued_when_printer_stale(self):
+        # Orders are always accepted (73afdca): the tickets wait in the queue until the printer is back.
         self.printer.last_seen_at = timezone.now() - timedelta(minutes=10)
         self.printer.save(update_fields=["last_seen_at"])
+        self.assertFalse(self.printer.is_online)
         self.client.force_authenticate(user=self.user)
-        resp = self.client.post(
-            "/api/festival/orders/",
-            {
-                "client_request_id": str(uuid.uuid4()),
-                "items": [{"product_id": self.product.id, "quantity": 1}],
-            },
-            format="json",
-        )
-        self.assertEqual(resp.status_code, 503)
+        # Tickets are queued after commit; the offline alert and the delayed check are not under test.
+        with mock.patch("festival.services.alerts.alert_unprinted_print_jobs"), mock.patch(
+            "festival.tasks.verify_festival_order_prints.apply_async"
+        ), self.captureOnCommitCallbacks(execute=True):
+            resp = self.client.post(
+                "/api/festival/orders/",
+                {
+                    "client_request_id": str(uuid.uuid4()),
+                    "items": [{"product_id": self.product.id, "quantity": 1}],
+                },
+                format="json",
+            )
+        self.assertEqual(resp.status_code, 201, resp.data)
+        jobs = FestivalPrintJob.objects.filter(order__isnull=False)
+        self.assertTrue(jobs.exists())
+        self.assertEqual({job.printer_id for job in jobs}, {self.printer.pk})
 
 
 @override_settings(

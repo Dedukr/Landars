@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test": "jest",
@@ -51,5 +51,9 @@
         "minimatch": "^11.0.10"
       }
     }
+  },
+  "allowScripts": {
+    "@tailwindcss/oxide@4.1.11": true,
+    "fsevents@2.3.3": true
   }
 }

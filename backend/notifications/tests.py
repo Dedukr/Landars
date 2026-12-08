@@ -182,12 +182,23 @@ class SendNewOrderAdminAlertTests(TestCase):
         self.assertEqual(log.status, NotificationLog.Status.FAILED)
 
 
+# Placing an order needs a complete delivery address.
+ORDER_BODY = {
+    "address": {
+        "address_line": "10 Downing Street",
+        "city": "London",
+        "postal_code": "SW1A 2AA",
+    }
+}
+
+
 @override_settings(**_telegram_settings())
 class OrderCreationTelegramIntegrationTests(TestCase):
     def setUp(self):
         self.client = APIClient()
         self.user = User.objects.create_user(
-            name="Shopper",
+            first_name="Sam",
+            surname="Shopper",
             email="shopper@example.com",
             password="pass",
         )
@@ -204,7 +215,7 @@ class OrderCreationTelegramIntegrationTests(TestCase):
 
     def test_order_creation_requires_phone(self):
         Profile.objects.filter(user=self.user).update(phone="")
-        response = self.client.post("/api/orders/", {}, format="json")
+        response = self.client.post("/api/orders/", ORDER_BODY, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("phone", response.data["error"].lower())
 
@@ -220,7 +231,7 @@ class OrderCreationTelegramIntegrationTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(
                 "/api/orders/",
-                {"notes": "Leave at door"},
+                {**ORDER_BODY, "notes": "Leave at door"},
                 format="json",
             )
 
@@ -256,9 +267,9 @@ class OrderCreationTelegramIntegrationTests(TestCase):
         mock_delay.side_effect = run_task
 
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post("/api/orders/", {}, format="json")
+            response = self.client.post("/api/orders/", ORDER_BODY, format="json")
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertTrue(Order.objects.filter(pk=response.data["id"]).exists())
 
     @patch("notifications.services.telegram.requests.post")
@@ -271,7 +282,7 @@ class OrderCreationTelegramIntegrationTests(TestCase):
         mock_post.return_value.raise_for_status = MagicMock()
 
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post("/api/orders/", {}, format="json")
+            response = self.client.post("/api/orders/", ORDER_BODY, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         log = NotificationLog.objects.get(order_id=response.data["id"])
@@ -287,7 +298,7 @@ class OrderCreationTelegramIntegrationTests(TestCase):
         mock_delay.side_effect = capture
 
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post("/api/orders/", {}, format="json")
+            response = self.client.post("/api/orders/", ORDER_BODY, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(len(seen_during_request), 1)

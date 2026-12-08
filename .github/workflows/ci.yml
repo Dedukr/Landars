@@ -215,6 +215,8 @@ jobs:
           context: ./frontend-marketplace
           platforms: ${{ env.PLATFORM }}
           push: ${{ env.PUSH == 'true' }}
+          # Pull requests only prove the image builds: say so (cache-only), instead of buildx warning "No output specified".
+          outputs: ${{ env.PUSH != 'true' && 'type=cacheonly' || '' }}
           provenance: false
           tags: ${{ env.REGISTRY_NS }}/landar-frontend-marketplace:${{ env.RELEASE_SHA }}
           build-args: |

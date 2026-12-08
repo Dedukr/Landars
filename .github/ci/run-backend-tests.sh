@@ -114,4 +114,20 @@ if [[ -n "$new" ]]; then
   echo "$new" | sed 's/^/    /'
   exit 1
 fi
+echo "::group::backup/WAL script tests (the repository's shell scripts + bash, which the image does not ship)"
+# backend.test_file_storage.BackupGuardTests skips itself inside the plain image. Here it gets what it needs: the
+# scripts mounted where BASE_DIR/.. points (/) and bash, installed into this throwaway container only.
+SCRIPT_LOG="$(mktemp)"
+set +e
+docker run --rm -u root --env-file "$ENVF" -e DEBUG=True -e PYTHONUNBUFFERED=1 \
+  -v "$REPO/management:/management:ro" -v "$REPO/postgresql:/postgresql:ro" \
+  "$IMAGE" sh -c 'apk add --no-cache bash >/dev/null && python manage.py test backend.test_file_storage.BackupGuardTests --noinput' \
+  2>&1 | tee "$SCRIPT_LOG"
+set -e
+echo "::endgroup::"
+if ! grep -qE '^OK$' "$SCRIPT_LOG" || grep -qE '^OK \(skipped=' "$SCRIPT_LOG"; then
+  echo "::error title=Backup script tests failed::backend.test_file_storage.BackupGuardTests did not pass (or was skipped) with the scripts mounted."
+  exit 1
+fi
+
 echo "backend gate passed (no new failures)"
