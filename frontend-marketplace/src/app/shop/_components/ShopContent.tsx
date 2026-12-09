@@ -35,6 +35,7 @@ import {
   selectCategoryTile,
   toggleStorageTile,
   togglePostTile,
+  shopListingHrefForFilters,
   type TileSelection,
 } from "@/lib/shopTileSelection";
 import {
@@ -64,6 +65,11 @@ export default function ShopContent() {
     ...EMPTY_SHOP_FILTERS,
     categories: parseShopCategoryParams(searchParams),
     storage: parseShopStorageParam(searchParams),
+    // A "Frozen" tile link carries both its group and its storage, so the first request is
+    // already filtered (the group is confirmed once the groups load, see below).
+    storageTile:
+      shopCategoryGroupIdFromParams(searchParams) != null &&
+      parseShopStorageParam(searchParams) !== "",
     shipsByPost: parseShopShipsByPostParam(searchParams),
   });
 
@@ -252,8 +258,9 @@ export default function ShopContent() {
 
   /**
    * Apply a tile choice and keep the address in step with it, so a reload or a shared link
-   * matches the list. A storage tile is written as its group (``?category_group=``), a
-   * storage filter from the panel as ``?storage=``, so a reload tells them apart.
+   * matches the list. A storage tile is written as its group plus its storage
+   * (``?category_group=2&storage=frozen``): the storage filters the very first request,
+   * the group tells a reload that the tile (not the panel) set it.
    */
   const applyTiles = useCallback(
     (next: TileSelection, options: { categoryGroupId?: number } = {}) => {
@@ -263,7 +270,7 @@ export default function ShopContent() {
         buildShopListingHref({
           categoryIds: options.categoryGroupId ? undefined : next.categories,
           categoryGroupId: options.categoryGroupId,
-          storage: next.storageTile ? undefined : next.storage,
+          storage: next.storage,
           shipsByPost: next.shipsByPost,
           q,
         })
@@ -294,6 +301,32 @@ export default function ShopContent() {
     [applyTiles]
   );
 
+  /**
+   * The filter panel changes filters directly; this setter also writes the address right
+   * away, so a reload or a shared link shows the same list. It works out the next state
+   * itself (from the latest filters) instead of flagging a later effect, so a change that
+   * the URL does not carry (the price) cannot leave a stale flag behind.
+   */
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  const groupsRef = useRef(categoryGroups);
+  useEffect(() => {
+    groupsRef.current = categoryGroups;
+  }, [categoryGroups]);
+  const setPanelFilters = useCallback<React.Dispatch<React.SetStateAction<ShopListingFilters>>>(
+    (update) => {
+      const next = typeof update === "function" ? update(filtersRef.current) : update;
+      filtersRef.current = next;
+      setFilters(next);
+      replaceShopUrl(
+        shopListingHrefForFilters(next, urlContextRef.current.search, groupsRef.current)
+      );
+    },
+    []
+  );
+
   const resetAll = useCallback(() => {
     setFilters(EMPTY_SHOP_FILTERS);
     setSearch("");
@@ -308,7 +341,7 @@ export default function ShopContent() {
       >
         <ShopFilterPanelContent
           filters={filters}
-          setFilters={setFilters}
+          setFilters={setPanelFilters}
           categories={filterPanelCategories}
           categoriesLoading={categoriesLoading}
         />
@@ -367,7 +400,7 @@ export default function ShopContent() {
           <div className="mt-4 flex flex-col md:flex-row md:items-start gap-8 lg:gap-10">
             <MemoShopDesktopFilterAside
               filters={filters}
-              setFilters={setFilters}
+              setFilters={setPanelFilters}
               categories={filterPanelCategories}
               categoriesLoading={categoriesLoading}
             />

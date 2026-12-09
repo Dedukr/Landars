@@ -2,6 +2,7 @@ import {
   selectCategoryTile,
   toggleStorageTile,
   togglePostTile,
+  shopListingHrefForFilters,
   type TileSelection,
 } from "@/lib/shopTileSelection";
 
@@ -61,5 +62,36 @@ describe("the Frozen tile is a tile like a category", () => {
       categories: [5],
     });
     expect(togglePostTile(frozenFromPanel)).toEqual({ ...frozenFromPanel, shipsByPost: true });
+  });
+});
+
+describe("shopListingHrefForFilters (addresses written by the filter panel)", () => {
+  const groups = [
+    { id: 3, storage_filter: "" },
+    { id: 2, storage_filter: "frozen" },
+  ];
+
+  it("keeps the Frozen tile's group while the tile is on (e.g. after a price change)", () => {
+    expect(shopListingHrefForFilters(frozenTile, "", groups)).toBe(
+      "/shop/?category_group=2&storage=frozen"
+    );
+  });
+
+  it("writes a panel storage choice as a plain filter", () => {
+    expect(shopListingHrefForFilters(frozenFromPanel, "", groups)).toBe("/shop/?storage=frozen");
+    expect(shopListingHrefForFilters({ ...none, storage: "ready" }, "", groups)).toBe(
+      "/shop/?storage=ready"
+    );
+  });
+
+  it("writes categories and search, and the bare shop when nothing is chosen", () => {
+    expect(
+      shopListingHrefForFilters({ ...none, categories: [5], storage: "frozen" }, "beef", groups)
+    ).toBe("/shop/?category=5&storage=frozen&q=beef");
+    expect(shopListingHrefForFilters(none, "", groups)).toBe("/shop/");
+  });
+
+  it("falls back to a plain filter while the groups are not loaded yet", () => {
+    expect(shopListingHrefForFilters(frozenTile, "", [])).toBe("/shop/?storage=frozen");
   });
 });

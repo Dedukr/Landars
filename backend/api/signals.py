@@ -200,6 +200,11 @@ def product_family_promo_changed(sender, instance, **kwargs):
     sender=ProductFamily.categories.through,
     dispatch_uid="api.product_family_categories_changed",
 )
+@receiver(
+    m2m_changed,
+    sender=ProductFamily.frozen_categories.through,
+    dispatch_uid="api.product_family_frozen_categories_changed",
+)
 def product_family_categories_changed(sender, instance, action, reverse, **kwargs):
     """Family categories are the source of truth: copy them to every SKU."""
     if reverse or action not in ("post_add", "post_remove", "post_clear"):

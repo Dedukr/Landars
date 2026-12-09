@@ -83,6 +83,10 @@ PROD_LIKE = dict(
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
 )
 
+# Tests that steer cache time or simulate a dead cache patch LocMemCache, so they pin the cache to it
+# (CI and Docker run Redis as the default cache, where those patches would not take effect).
+LOCMEM_CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "auth-flow-tests"}}
+
 VERIFY_LINK = re.compile(r"https://shop\.example\.test/verify-email\?token=([A-Za-z0-9_\-]+)")
 RESET_LINK = re.compile(r"https://shop\.example\.test/reset-password\?token=([A-Za-z0-9_\-]+)")
 REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
@@ -1031,6 +1035,7 @@ class TwoTabRotationTests(AuthFlowCase):
         self.assertEqual(self.jar.value(REFRESH_COOKIE), newest)  # a 401 never clobbers the jar
         self.assertEqual(self.tab_a.refresh().status, 200)
 
+    @override_settings(CACHES=LOCMEM_CACHES)
     def test_h_grace_marker_really_expires(self):
         in_flight = self.jar.for_request(REFRESH)
         self.tab_a.refresh(cookies=in_flight)
@@ -1202,6 +1207,7 @@ class ThrottleFlowTests(TransactionTestCase):
                 reply = self.post(LOGIN, {"email": "known@example.com", "password": PASSWORD}, "198.51.100.50")
                 self.assertEqual(reply.status_code, 200)
 
+    @override_settings(CACHES=LOCMEM_CACHES)
     def test_i_a_dead_cache_never_breaks_any_auth_endpoint(self):
         """Redis down: every step of a customer journey still works (no 5xx anywhere)."""
         def boom(*args, **kwargs):

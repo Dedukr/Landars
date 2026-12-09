@@ -1,4 +1,5 @@
-import type { ShopStorageFilter } from "@/types/shop-filters";
+import { buildShopListingHref } from "@/lib/parseShopCategoryParams";
+import type { ShopListingFilters, ShopStorageFilter } from "@/types/shop-filters";
 
 /**
  * The tiles at the top of the shop work like a switch: one choice at a time. A category,
@@ -56,4 +57,34 @@ export function toggleStorageTile(
     return { ...current, storage: "", storageTile: false };
   }
   return { categories: [], shipsByPost: false, storage, storageTile: true };
+}
+
+/**
+ * The shop address for a listing state, as the filter panel writes it. While the "Frozen"
+ * tile is on (and no category is chosen next to it) the address keeps the tile's group, so
+ * a panel change such as the price does not turn the tile into a plain filter on reload.
+ */
+export function shopListingHrefForFilters(
+  filters: Pick<ShopListingFilters, "categories" | "storage" | "storageTile" | "shipsByPost">,
+  search: string,
+  groups: ReadonlyArray<{ id: number; storage_filter?: string }>
+): string {
+  const q = search || undefined;
+  if (filters.storageTile && filters.storage && filters.categories.length === 0) {
+    const group = groups.find((g) => g.storage_filter === filters.storage);
+    if (group) {
+      return buildShopListingHref({
+        categoryGroupId: group.id,
+        storage: filters.storage,
+        shipsByPost: filters.shipsByPost,
+        q,
+      });
+    }
+  }
+  return buildShopListingHref({
+    categoryIds: filters.categories,
+    storage: filters.storage,
+    shipsByPost: filters.shipsByPost,
+    q,
+  });
 }

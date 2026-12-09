@@ -6,7 +6,7 @@ Read-only integrity audit of products, product families (cards) and categories.
 
 Run after every deploy / data change. Rules (E = error, W = warning):
 
- C1  E  every product on a card has exactly the card's categories
+ C1  E  every product on a card has exactly the card's categories (frozen ones: its frozen shelves, if set)
  C2  E  no two products on a card share (filling, size, storage)
  C3  W  card with fewer than two products
  C4  W  ambiguous card: several products of one storage type with an empty filling
@@ -50,7 +50,9 @@ class Command(BaseCommand):
         self.warnings: list[str] = []
 
         families = list(
-            ProductFamily.objects.prefetch_related("categories", "products__categories")
+            ProductFamily.objects.prefetch_related(
+                "categories", "frozen_categories", "products__categories"
+            )
         )
         for family in families:
             self.check_family(family)
@@ -105,13 +107,15 @@ class Command(BaseCommand):
         if products and not any(p.active for p in products):
             self.warn("C6", f"{label}: every product is inactive, the card is hidden.")
 
+        frozen_wanted = {c.id for c in family.frozen_categories.all()} or wanted
         for product in products:
             have = {c.id for c in product.categories.all()}
-            if wanted and have != wanted:
+            expected = frozen_wanted if product.storage == "frozen" else wanted
+            if wanted and have != expected:
                 self.err(
                     "C1",
                     f"{label}: product #{product.id} {product.name!r} has categories "
-                    f"{sorted(have)}, card has {sorted(wanted)}.",
+                    f"{sorted(have)}, card has {sorted(expected)} for {product.storage} versions.",
                 )
 
         if len({p.ships_by_post for p in products}) > 1:

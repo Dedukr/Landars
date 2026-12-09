@@ -203,7 +203,7 @@ export function CategoryCard({
       <Link
         href={
           category.categoryGroupId
-            ? `/shop/?category_group=${category.categoryGroupId}`
+            ? `/shop/?category_group=${category.categoryGroupId}&storage=${storage}`
             : `/shop/?storage=${storage}`
         }
         className={cardClass}

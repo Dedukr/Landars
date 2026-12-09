@@ -34,6 +34,9 @@ SHELVES: dict[str, tuple[int | None, str, tuple[str, ...]]] = {
     "varenyky": (None, "Varenyky", ()),
     "chebureky": (None, "Chebureky", ()),
     "main": (25, "Main Dishes", ("Main and Side Dishes", "Main & Side Dishes")),
+    # Split out of Main Dishes in 2026-12 (migration 0077).
+    "cabbage_rolls": (None, "Cabbage Rolls", ()),
+    "stuffed_peppers": (None, "Stuffed Peppers", ()),
     "sides": (None, "Sides", ()),
     "pancakes": (8, "Pancakes & Crepes", ("Frozen Stuffed Crepes", "Stuffed Crepes")),
     "soups": (4, "Soups", ()),
@@ -66,7 +69,8 @@ CATEGORY_TO_SHELF: dict[int, str] = {
 # the old category was split). Everything else follows ``CATEGORY_TO_SHELF``.
 SOLO_SHELVES: dict[int, str] = {
     256: "varenyky",  # Lazy Varenyky
-    233: "main", 306: "main", 128: "main", 129: "main", 131: "main", 133: "main",
+    233: "marinated",  # Lazy Chicken Kyiv Cutlets (frozen; 2026-12, migration 0079)
+    306: "main", 128: "main", 129: "main", 131: "main", 133: "main",
     135: "main", 144: "main", 290: "main", 303: "main",
     127: "sides", 134: "sides", 149: "sides", 151: "sides",
     294: "pancakes", 105: "pancakes", 107: "pancakes", 104: "pancakes",
@@ -95,7 +99,7 @@ CATEGORY_MERGES: dict[int, int] = {
 # ``categories`` are shelf keys.
 NAVIGATION_GROUPS: list[dict] = [
     {"id": 3, "name": "Ready Meals", "aliases": ("Prepared products",),
-     "categories": ["main", "sides", "pancakes", "soups"]},
+     "categories": ["main", "cabbage_rolls", "stuffed_peppers", "sides", "pancakes", "soups"]},
     {"id": 4, "name": "Meat & BBQ", "aliases": ("Sausages and Barbecue",),
      "categories": ["marinated", "sausages"]},
     {"id": None, "name": "Pelmeni, Varenyky & Chebureky", "aliases": ("Pelmeni & Varenyky",),
