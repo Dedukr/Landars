@@ -9,7 +9,6 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSeason } from "@/contexts/SeasonContext";
-import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
 import FestiveTag from "@/components/holiday/FestiveTag";
 import { Ornament } from "@/components/holiday/SeasonArt";
 import ProductOrderTypeNotice from "@/components/holiday/ProductOrderTypeNotice";
@@ -48,9 +47,10 @@ function normalizeDescription(raw: unknown): string | null {
   return s.length ? s : null;
 }
 
-function priceDisplay(price: string | undefined, holidayPercent: number): string | null {
+/** Always the regular price: a holiday rate is one separate line at checkout, not per product. */
+function priceDisplay(price: string | undefined): string | null {
   if (price == null || price === "") return null;
-  const n = applySeasonPercent(parseFloat(String(price)), holidayPercent);
+  const n = parseFloat(String(price));
   return Number.isFinite(n) ? `£${n.toFixed(2)}` : null;
 }
 
@@ -192,11 +192,9 @@ export default function ProductPageClient({
     () => (product ? normalizeDescription(product.description) : null),
     [product]
   );
-  // Holiday order types show the holiday price instead of the regular one.
-  const holidayPercent = useSeasonPercent();
   const priceStr = useMemo(
-    () => (product ? priceDisplay(product.price, holidayPercent) : null),
-    [product, holidayPercent]
+    () => (product ? priceDisplay(product.price) : null),
+    [product]
   );
   const unavailable = useMemo(
     () => (product ? stockUnavailable(product) : true),

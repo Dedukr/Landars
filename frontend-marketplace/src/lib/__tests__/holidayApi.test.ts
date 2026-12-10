@@ -3,7 +3,6 @@ import {
   isOccasionDecorated,
   festiveAvailabilityLabel,
   holidayFeeAmount,
-  holidayUnitPrice,
   orderTypeErrorMessage,
   percentOf,
   pickSeasonTheme,
@@ -57,12 +56,6 @@ describe("holiday rate maths", () => {
   it("rounds half pennies to even, like the server", () => {
     expect(holidayFeeAmount(0.3, 15)).toBe(0.04); // 4.5p -> 4p
     expect(holidayFeeAmount(0.1, 15)).toBe(0.02); // 1.5p -> 2p
-  });
-
-  it("shows the holiday unit price", () => {
-    expect(holidayUnitPrice(10, 15)).toBe(11.5);
-    expect(holidayUnitPrice(6.99, 15)).toBe(8.04);
-    expect(holidayUnitPrice(9.9, 15)).toBe(11.38); // 1138.5p -> even
   });
 
   it("includes the holiday fee in the basket total and stacks with discounts", () => {
