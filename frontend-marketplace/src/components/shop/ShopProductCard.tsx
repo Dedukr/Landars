@@ -6,7 +6,6 @@ import { Heart } from "lucide-react";
 import ShopProductImage from "@/components/shop/ShopProductImage";
 import { Button } from "@/components/ui/Button";
 import { AddToCartButton } from "@/components/ui/AddToCartButton";
-import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
 import FestiveBadge, { festiveSymbols } from "@/components/holiday/FestiveBadge";
 import FestiveTag from "@/components/holiday/FestiveTag";
 import type { ProductAvailability } from "@/lib/holidayApi";
@@ -88,10 +87,8 @@ function ShopProductCard({
       ? product.categories[0]
       : null;
 
-  // Holiday baskets see the holiday price here, not the regular one.
-  const priceNum = useSeasonPrice(
-    product.price ? parseFloat(String(product.price)) : NaN
-  );
+  // Always the regular price: a holiday rate is one separate line at checkout, not per product.
+  const priceNum = product.price ? parseFloat(String(product.price)) : NaN;
   const priceDisplay = Number.isFinite(priceNum)
     ? `£${priceNum.toFixed(2)}`
     : "See details";

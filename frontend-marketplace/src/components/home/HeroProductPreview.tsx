@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Package, ArrowRight } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { useSeason } from "@/contexts/SeasonContext";
-import { applySeasonPercent, useSeasonPercent } from "@/components/holiday/SeasonCardDecor";
 import { fetchJsonCached } from "@/lib/jsonCache";
 import { productHref } from "@/lib/productHref";
 
@@ -51,8 +50,6 @@ export default function HeroProductPreview() {
   const [loaded, setLoaded] = useState(false);
   const { occasion } = useSeason();
   const occasionId = occasion?.id ?? null;
-  // Holiday order types show the holiday price instead of the regular one.
-  const holidayPercent = useSeasonPercent();
 
   useEffect(() => {
     const qs = scopeProductsQueryString(
@@ -162,7 +159,7 @@ export default function HeroProductPreview() {
               className="text-sm font-bold flex-shrink-0"
               style={{ color: "var(--accent)" }}
             >
-              £{applySeasonPercent(parseFloat(product.price), holidayPercent).toFixed(2)}
+              £{parseFloat(product.price).toFixed(2)}
             </span>
           </Link>
         );

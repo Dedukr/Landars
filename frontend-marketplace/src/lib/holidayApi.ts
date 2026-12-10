@@ -167,11 +167,6 @@ export function holidayFeeAmount(subtotal: number, percent: number): number {
   return roundPenceHalfEven(subtotal * percent) / 100;
 }
 
-/** Unit price with the holiday rate, rounded to pence. */
-export function holidayUnitPrice(price: number, percent: number): number {
-  return roundPenceHalfEven(price * (100 + percent)) / 100;
-}
-
 export function seasonGreeting(theme: HolidayTheme): string {
   return theme === "christmas" ? "Merry Christmas" : "Happy New Year";
 }

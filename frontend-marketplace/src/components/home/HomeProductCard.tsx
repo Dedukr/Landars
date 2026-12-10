@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Package } from "lucide-react";
-import { useSeasonPrice } from "@/components/holiday/SeasonCardDecor";
 import { productHref } from "@/lib/productHref";
 
 interface HomeProduct {
@@ -40,11 +39,9 @@ function getFirstImage(product: HomeProduct): string | null {
 
 export default function HomeProductCard({ product, className = "" }: HomeProductCardProps) {
   const imageUrl = getFirstImage(product);
-  // Holiday baskets see the holiday price here, not the regular one.
-  const seasonPrice = useSeasonPrice(
-    product.price ? parseFloat(String(product.price)) : NaN
-  );
-  const price = Number.isFinite(seasonPrice) ? seasonPrice.toFixed(2) : null;
+  // Always the regular price: a holiday rate is one separate line at checkout, not per product.
+  const priceNum = product.price ? parseFloat(String(product.price)) : NaN;
+  const price = Number.isFinite(priceNum) ? priceNum.toFixed(2) : null;
   const description = product.description
     ? product.description.length > 60
       ? product.description.slice(0, 60) + "…"
