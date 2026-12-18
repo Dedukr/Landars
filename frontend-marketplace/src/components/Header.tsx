@@ -177,7 +177,7 @@ export default function Header() {
               <Link
                 key={link.name}
                 href={link.href}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                className={`whitespace-nowrap px-2.5 xl:px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isActive(link.href)
                     ? "font-semibold"
                     : "hover:opacity-80"
@@ -373,14 +373,14 @@ export default function Header() {
               <div className="hidden lg:flex items-center gap-2">
                 <Link
                   href={signInUrl}
-                  className="px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 hover:opacity-80"
+                  className="whitespace-nowrap px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 hover:opacity-80"
                   style={{ color: "var(--foreground)" }}
                 >
                   {t("signIn")}
                 </Link>
                 <Link
                   href={signUpUrl}
-                  className="px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 hover:opacity-90 shadow-sm"
+                  className="whitespace-nowrap px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 hover:opacity-90 shadow-sm"
                   style={{
                     background: "var(--btn-primary)",
                     color: "white",

@@ -24,5 +24,8 @@
     "promo": "Short promotional text on product cards and banners: keep it punchy and as short as the English.",
     "thankYou": "Order confirmation page after a successful payment."
   },
-  "keepEnglish": []
+  "keepEnglish": [
+    "contact.location.value",
+    "footer.contact.location"
+  ]
 }
