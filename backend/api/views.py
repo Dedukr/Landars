@@ -20,11 +20,12 @@ from django.db.models import (
     Sum,
     Value,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, NullIf
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import gettext
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -77,10 +78,12 @@ from .cache_utils import (
     cache_get_or_compute,
     apply_catalog_cache_headers,
     cached_catalog_response,
+    localized_key,
     product_detail_cache_key,
     products_list_cache_key,
 )
 from .validators import validate_image_file_extension
+from .checkout_security import CheckoutPaymentError
 
 logger = logging.getLogger(__name__)
 
@@ -270,10 +273,18 @@ class ProductList(APIView):
 
         # Sorting
         sort = request.query_params.get("sort")
-        if sort == "name_asc":
-            products = products.order_by("name")
-        elif sort == "name_desc":
-            products = products.order_by("-name")
+        if sort in ("name_asc", "name_desc"):
+            # Alphabetical in the language the customer reads (English when untranslated).
+            from localization.content import current_language
+
+            language = current_language()
+            if language == "en":
+                products = products.annotate(name_sort=F("name"))
+            else:
+                products = products.annotate(
+                    name_sort=Coalesce(NullIf(F(f"name_{language}"), Value("")), F("name"))
+                )
+            products = products.order_by("name_sort" if sort == "name_asc" else "-name_sort")
         elif sort == "price_asc":
             products = products.order_by("calculated_price")
         elif sort == "price_desc":
@@ -435,7 +446,7 @@ class ProductDetail(APIView):
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         return Response(
-            {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+            {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
         )
 
     def patch(self, request, product_id):
@@ -448,7 +459,7 @@ class ProductDetail(APIView):
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         return Response(
-            {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+            {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
         )
 
     def delete(self, request, product_id):
@@ -459,7 +470,7 @@ class ProductDetail(APIView):
             product.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(
-            {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+            {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
         )
 
     @staticmethod
@@ -494,7 +505,7 @@ class ProductReviewListCreate(APIView):
         product = self.get_product(product_id)
         if not product:
             return Response(
-                {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
             )
         # Reviews are shown for the whole card: every filling / size / frozen / ready
         # version of the dish, each labelled with the version that was reviewed.
@@ -519,7 +530,7 @@ class ProductReviewListCreate(APIView):
         product = self.get_product(product_id)
         if not product:
             return Response(
-                {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
             )
         # Use ReviewSerializer for input validation (comment is optional for product reviews)
         write_serializer = ReviewSerializer(data=request.data)
@@ -559,13 +570,13 @@ class ShopReviewListCreate(APIView):
 
         if not Order.objects.filter(customer=user).exists():
             return Response(
-                {"error": "You need to place at least one order before leaving a shop review."},
+                {"error": gettext("You need to place at least one order before leaving a shop review.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         if ProductReview.objects.filter(user=user, product__isnull=True).exists():
             return Response(
-                {"error": "You have already left a shop review."},
+                {"error": gettext("You have already left a shop review.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -727,13 +738,13 @@ class ShopReviewView(APIView):
 
         if not Order.objects.filter(customer=user).exists():
             return Response(
-                {"error": "You need to place at least one order before leaving a shop review."},
+                {"error": gettext("You need to place at least one order before leaving a shop review.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         if ProductReview.objects.filter(user=user, product__isnull=True).exists():
             return Response(
-                {"error": "You have already left a shop review."},
+                {"error": gettext("You have already left a shop review.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -817,7 +828,7 @@ class CategoryList(APIView):
         """Retrieve all categories."""
         # v7: prefer category image_url, else top-seller product image.
         response_data = cache_get_or_compute(
-            CATEGORIES_LIST_CACHE_KEY,
+            localized_key(CATEGORIES_LIST_CACHE_KEY),
             3600,
             lambda: self._build_category_list_data(),
         )
@@ -857,7 +868,7 @@ class CategoryGroupList(APIView):
 
     def get(self, request):
         response_data = cache_get_or_compute(
-            CATEGORY_GROUPS_LIST_CACHE_KEY,
+            localized_key(CATEGORY_GROUPS_LIST_CACHE_KEY),
             3600,
             self._build_category_group_list_data,
         )
@@ -1023,7 +1034,7 @@ class OrderListView(APIView):
         """Get user's orders with filtering and pagination."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1105,7 +1116,7 @@ class OrderListView(APIView):
         """Create a new order from cart items."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1114,17 +1125,19 @@ class OrderListView(APIView):
                 return self._create_order_from_cart(request)
         except Cart.DoesNotExist:
             return Response(
-                {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Cart not found")}, status=status.HTTP_404_NOT_FOUND
             )
-        except Exception as e:
-            import traceback
-
-            error_details = str(e)
-            # Log the full traceback for debugging
-            print(f"Error creating order: {error_details}")
-            print(traceback.format_exc())
+        except CheckoutPaymentError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except ValidationError as e:
+            # Model validation: its messages are written for customers (and translated).
+            return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            # Anything else is a fault on our side: the details go to the log, not to the
+            # customer (exception text is English and may describe internals).
+            logger.exception("Error creating order for user %s", request.user.pk)
             return Response(
-                {"error": f"Failed to create order: {error_details}"},
+                {"error": gettext("We could not create your order. Please try again or contact us.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1147,7 +1160,7 @@ class OrderListView(APIView):
 
         if not cart_items:
             return Response(
-                {"error": "Cart is empty"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("Cart is empty")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         from account.order_names import require_customer_names
@@ -1219,7 +1232,7 @@ class OrderListView(APIView):
         if delivery_errors:
             return Response(
                 {
-                    "error": "Please fix delivery address fields.",
+                    "error": gettext("Please fix delivery address fields."),
                     "errors": delivery_errors,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -1251,7 +1264,7 @@ class OrderListView(APIView):
             except Exception as exc:
                 logger.exception("Shipping re-quote failed: %s", exc)
                 return Response(
-                    {"error": "Unable to verify shipping price. Please try again."},
+                    {"error": gettext("Unable to verify shipping price. Please try again.")},
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
         else:
@@ -1363,7 +1376,7 @@ class OrderListView(APIView):
             if street_errors:
                 return Response(
                     {
-                        "error": "Please fix billing address fields.",
+                        "error": gettext("Please fix billing address fields."),
                         "errors": street_errors,
                     },
                     status=status.HTTP_400_BAD_REQUEST,
@@ -1404,7 +1417,7 @@ class OrderListView(APIView):
             )
             if not ok:
                 # Roll back by raising — we are inside transaction.atomic()
-                raise ValueError(pay_error or "Payment verification failed")
+                raise CheckoutPaymentError(pay_error or gettext("Payment verification failed"))
             from api.services.product_sales import set_order_status
 
             set_order_status(order, "paid", payment_status="succeeded")
@@ -1528,7 +1541,7 @@ class OrderDetailView(APIView):
         if order:
             serializer = OrderSerializer(order)
             return Response(serializer.data)
-        return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": gettext("Order not found")}, status=status.HTTP_404_NOT_FOUND)
 
     @transaction.atomic
     def put(self, request, order_id):
@@ -1540,14 +1553,14 @@ class OrderDetailView(APIView):
                 serializer.save()
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": gettext("Order not found")}, status=status.HTTP_404_NOT_FOUND)
 
     @transaction.atomic
     def patch(self, request, order_id):
         """Update order status (limited to certain statuses for customers)."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         order = self.get_object(order_id, request.user)
@@ -1557,7 +1570,7 @@ class OrderDetailView(APIView):
                 serializer.save()
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": gettext("Order not found")}, status=status.HTTP_404_NOT_FOUND)
 
     def delete(self, request, order_id):
         """Delete an order."""
@@ -1565,7 +1578,7 @@ class OrderDetailView(APIView):
         if order:
             order.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": gettext("Order not found")}, status=status.HTTP_404_NOT_FOUND)
 
 
 class OrderItemView(APIView):
@@ -1581,7 +1594,7 @@ class OrderItemView(APIView):
             )
         except Order.DoesNotExist:
             return Response(
-                {"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Order not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         product_id = request.data.get("product")
@@ -1592,13 +1605,13 @@ class OrderItemView(APIView):
             product = Product.objects.filter(active=True).get(id=product_id)
         except Product.DoesNotExist:
             return Response(
-                {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         # Validate quantity
         if quantity <= 0:
             return Response(
-                {"error": "Quantity must be greater than 0"},
+                {"error": gettext("Quantity must be greater than 0")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1623,7 +1636,7 @@ class OrderItemView(APIView):
             return Response(status=status.HTTP_204_NO_CONTENT)
         except (Order.DoesNotExist, OrderItem.DoesNotExist):
             return Response(
-                {"error": "Order or item not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Order or item not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
 
@@ -1634,7 +1647,7 @@ class WishlistView(APIView):
         """Get user's wishlist."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1647,7 +1660,7 @@ class WishlistView(APIView):
         """Add a product to wishlist."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1655,14 +1668,14 @@ class WishlistView(APIView):
         product_id = request.data.get("product_id") or request.data.get("productId")
         if not product_id:
             return Response(
-                {"error": "product_id is required"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("product_id is required")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
             product = Product.objects.filter(active=True).get(id=product_id)
         except Product.DoesNotExist:
             return Response(
-                {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         # Get or create wishlist for user
@@ -1678,14 +1691,14 @@ class WishlistView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(
-                {"message": "Product already in wishlist"}, status=status.HTTP_200_OK
+                {"message": gettext("Product already in wishlist")}, status=status.HTTP_200_OK
             )
 
     def delete(self, request):
         """Remove a product from wishlist."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1693,7 +1706,7 @@ class WishlistView(APIView):
         product_id = request.data.get("product_id") or request.data.get("productId")
         if not product_id:
             return Response(
-                {"error": "product_id is required"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("product_id is required")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
@@ -1703,15 +1716,15 @@ class WishlistView(APIView):
             )
             wishlist_item.delete()
             return Response(
-                {"message": "Product removed from wishlist"}, status=status.HTTP_200_OK
+                {"message": gettext("Product removed from wishlist")}, status=status.HTTP_200_OK
             )
         except Wishlist.DoesNotExist:
             return Response(
-                {"error": "Wishlist not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Wishlist not found")}, status=status.HTTP_404_NOT_FOUND
             )
         except WishlistItem.DoesNotExist:
             return Response(
-                {"error": "Product not in wishlist"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not in wishlist")}, status=status.HTTP_404_NOT_FOUND
             )
 
 
@@ -1722,7 +1735,7 @@ class CartView(APIView):
         """Get user's cart with all items."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1746,7 +1759,7 @@ class CartView(APIView):
         """Add a product to cart or update quantity."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1756,7 +1769,7 @@ class CartView(APIView):
 
         if not product_id:
             return Response(
-                {"error": "product_id is required"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("product_id is required")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
@@ -1765,19 +1778,19 @@ class CartView(APIView):
             quantity = Decimal(str(quantity))
             if quantity <= 0:
                 return Response(
-                    {"error": "Quantity must be greater than 0"},
+                    {"error": gettext("Quantity must be greater than 0")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except (ValueError, TypeError, Exception):
             return Response(
-                {"error": "Invalid quantity"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("Invalid quantity")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
             product = Product.objects.filter(active=True).get(id=product_id)
         except Product.DoesNotExist:
             return Response(
-                {"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         # Get or create cart for user
@@ -1830,7 +1843,7 @@ class CartView(APIView):
         """Update cart item quantity."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1840,7 +1853,7 @@ class CartView(APIView):
 
         if not product_id or quantity is None:
             return Response(
-                {"error": "product_id and quantity are required"},
+                {"error": gettext("product_id and quantity are required")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1850,12 +1863,12 @@ class CartView(APIView):
             quantity = Decimal(str(quantity))
             if quantity < 0:
                 return Response(
-                    {"error": "Quantity cannot be negative"},
+                    {"error": gettext("Quantity cannot be negative")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except (ValueError, TypeError, Exception):
             return Response(
-                {"error": "Invalid quantity"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("Invalid quantity")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         try:
@@ -1871,7 +1884,7 @@ class CartView(APIView):
                 cart.save()
 
                 return Response(
-                    {"message": "Item removed from cart"}, status=status.HTTP_200_OK
+                    {"message": gettext("Item removed from cart")}, status=status.HTTP_200_OK
                 )
             else:
                 # A line that is no longer available for the order type can be reduced,
@@ -1902,11 +1915,11 @@ class CartView(APIView):
 
         except Cart.DoesNotExist:
             return Response(
-                {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Cart not found")}, status=status.HTTP_404_NOT_FOUND
             )
         except CartItem.DoesNotExist:
             return Response(
-                {"error": "Item not in cart"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Item not in cart")}, status=status.HTTP_404_NOT_FOUND
             )
 
     @transaction.atomic
@@ -1914,7 +1927,7 @@ class CartView(APIView):
         """Update cart metadata (notes, delivery prefs). Pricing is server-controlled."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -1988,7 +2001,7 @@ class CartView(APIView):
 
         except Cart.DoesNotExist:
             return Response(
-                {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Cart not found")}, status=status.HTTP_404_NOT_FOUND
             )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -2105,7 +2118,7 @@ class CartView(APIView):
         """Remove a product from cart or clear entire cart."""
         if not request.user.is_authenticated:
             return Response(
-                {"error": "Authentication required"},
+                {"error": gettext("Authentication required")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -2125,7 +2138,7 @@ class CartView(APIView):
                 cart.save()
 
                 return Response(
-                    {"message": "Product removed from cart"}, status=status.HTTP_200_OK
+                    {"message": gettext("Product removed from cart")}, status=status.HTTP_200_OK
                 )
             else:
                 # Clear entire cart
@@ -2135,15 +2148,15 @@ class CartView(APIView):
                 self._calculate_delivery_type_and_fee(cart)
                 cart.save()
 
-                return Response({"message": "Cart cleared"}, status=status.HTTP_200_OK)
+                return Response({"message": gettext("Cart cleared")}, status=status.HTTP_200_OK)
 
         except Cart.DoesNotExist:
             return Response(
-                {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Cart not found")}, status=status.HTTP_404_NOT_FOUND
             )
         except CartItem.DoesNotExist:
             return Response(
-                {"error": "Product not in cart"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Product not in cart")}, status=status.HTTP_404_NOT_FOUND
             )
 
 
@@ -2157,7 +2170,7 @@ class UserOrdersView(APIView):
         # Check if the requesting user is staff/admin
         if not request.user.is_staff:
             return Response(
-                {"error": "Permission denied. Admin access required."},
+                {"error": gettext("Permission denied. Admin access required.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -2257,7 +2270,7 @@ class UserOrdersView(APIView):
 
         except User.DoesNotExist:
             return Response(
-                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("User not found")}, status=status.HTTP_404_NOT_FOUND
             )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -2301,13 +2314,13 @@ class PresignedUploadView(APIView):
         # Validation
         if not filename:
             return Response(
-                {"error": "filename is required"},
+                {"error": gettext("filename is required")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         if not content_type:
             return Response(
-                {"error": "content_type is required"},
+                {"error": gettext("content_type is required")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2343,7 +2356,7 @@ class PresignedUploadView(APIView):
                 Product.objects.filter(active=True).get(id=product_id)
             except Product.DoesNotExist:
                 return Response(
-                    {"error": "Product not found"},
+                    {"error": gettext("Product not found")},
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
@@ -2399,7 +2412,7 @@ class CompressedImageUploadView(APIView):
         if "image" not in request.FILES:
             return Response(
                 {
-                    "error": "No image file provided. Use 'image' field in multipart/form-data."
+                    "error": gettext("No image file provided. Use 'image' field in multipart/form-data.")
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -2449,7 +2462,7 @@ class CompressedImageUploadView(APIView):
                 or folder.startswith("/")
             ):
                 return Response(
-                    {"error": "Invalid folder. Use a reviews/ or products/ prefix."},
+                    {"error": gettext("Invalid folder. Use a reviews/ or products/ prefix.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -2460,7 +2473,7 @@ class CompressedImageUploadView(APIView):
                 Product.objects.get(id=product_id)
             except (ValueError, Product.DoesNotExist):
                 return Response(
-                    {"error": "Invalid product_id"},
+                    {"error": gettext("Invalid product_id")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -2470,14 +2483,16 @@ class CompressedImageUploadView(APIView):
             quality = int(request.data.get("quality", 85))
             if quality < 1 or quality > 100:
                 return Response(
-                    {"error": "Quality must be between 1 and 100"},
+                    {"error": gettext("Quality must be between 1 and 100")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except ValueError:
             return Response(
                 {
-                    "error": "Invalid compression parameters. "
-                    "max_width, max_height, and quality must be integers."
+                    "error": gettext(
+                        "Invalid compression parameters. "
+                        "max_width, max_height, and quality must be integers."
+                    )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

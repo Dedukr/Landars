@@ -4,7 +4,6 @@ from account.serializers import AddressSerializer
 from django.db import transaction
 from django.db.models import Q
 from rest_framework import serializers
-from shipping.models import Shipment
 
 from .models import (
     Cart,
@@ -22,9 +21,16 @@ from .models import (
 )
 from .validators import ProductImageValidationMixin
 from api.services.product_sales import SOLD_ORDER_STATUSES
+from django.utils.translation import gettext
+from localization.content import storage_label, tr
+from localization.serializers import LocalizedFieldsMixin
+from api.services.promotions import customer_promo_label
 
 
-class CategoryGroupSerializer(serializers.ModelSerializer):
+class CategoryGroupSerializer(LocalizedFieldsMixin, serializers.ModelSerializer):
+    localized_fields = ("name", "description")
+    # ``name_en``: stable identity for client logic (a group named like its only shelf).
+    source_copies = ("name",)
     category_ids = serializers.SerializerMethodField()
     category_names = serializers.SerializerMethodField()
     products_count = serializers.SerializerMethodField()
@@ -47,7 +53,7 @@ class CategoryGroupSerializer(serializers.ModelSerializer):
         return list(obj.categories.values_list("id", flat=True).order_by("id"))
 
     def get_category_names(self, obj):
-        return list(obj.categories.values_list("name", flat=True).order_by("name"))
+        return sorted((tr(c, "name") for c in obj.categories.all()), key=str.casefold)
 
     def get_products_count(self, obj):
         counts = self.context.get("products_count", {})
@@ -56,7 +62,10 @@ class CategoryGroupSerializer(serializers.ModelSerializer):
         return sum(c.get_product_count() for c in obj.categories.all())
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class CategorySerializer(LocalizedFieldsMixin, serializers.ModelSerializer):
+    localized_fields = ("name", "description")
+    # ``name_en``: stable identity for client logic (shelf icons, group matching).
+    source_copies = ("name",)
     products_count = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
     top_seller_sold_quantity = serializers.SerializerMethodField()
@@ -109,7 +118,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
         # Ensure sort_order is non-negative
         if "sort_order" in data and data["sort_order"] < 0:
             raise serializers.ValidationError(
-                {"sort_order": "Sort order must be non-negative"}
+                {"sort_order": gettext("Sort order must be non-negative")}
             )
         return data
 
@@ -131,7 +140,7 @@ def _normalize_review_images_payload(images_data):
     if images_data is None:
         return []
     if not isinstance(images_data, list):
-        raise serializers.ValidationError("Images must be a list of URLs or objects.")
+        raise serializers.ValidationError(gettext("Images must be a list of URLs or objects."))
     if len(images_data) > MAX_REVIEW_IMAGES:
         raise serializers.ValidationError(
             f"You can attach at most {MAX_REVIEW_IMAGES} photos."
@@ -155,7 +164,7 @@ def _normalize_review_images_payload(images_data):
             except (TypeError, ValueError):
                 sort_order = i
             if sort_order < 0:
-                raise serializers.ValidationError("Sort order must be non-negative.")
+                raise serializers.ValidationError(gettext("Sort order must be non-negative."))
             alt_text = item.get("alt_text") or ""
             if not isinstance(alt_text, str):
                 alt_text = str(alt_text)
@@ -168,7 +177,7 @@ def _normalize_review_images_payload(images_data):
             )
             continue
         raise serializers.ValidationError(
-            "Each image must be a URL string or an object with image_url."
+            gettext("Each image must be a URL string or an object with image_url.")
         )
     return normalized
 
@@ -361,7 +370,7 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
 
     def get_product_name(self, obj):
         product = self._accessible_product(obj)
-        return product.name if product else None
+        return tr(product, "name") if product else None
 
     def get_product_slug(self, obj):
         product = self._accessible_product(obj)
@@ -377,7 +386,7 @@ class ReviewPublicSerializer(serializers.ModelSerializer):
         product = getattr(obj, "product", None) if obj.product_id else None
         if product is None or not product.family_id:
             return ""
-        parts = [product.filling, product.size, product.get_storage_display()]
+        parts = [tr(product, "filling"), tr(product, "size"), storage_label(product.storage)]
         return " · ".join(part for part in parts if part)
 
     def get_is_verified_purchase(self, obj):
@@ -437,12 +446,12 @@ class ShopReviewCreateSerializer(serializers.ModelSerializer):
 
     def validate_rating(self, value):
         if value is None:
-            raise serializers.ValidationError("Please select a rating.")
+            raise serializers.ValidationError(gettext("Please select a rating."))
         return value
 
     def validate_comment(self, value):
         if not value or not value.strip():
-            raise serializers.ValidationError("Please write a short review.")
+            raise serializers.ValidationError(gettext("Please write a short review."))
         return value.strip()
 
     def validate_title(self, value):
@@ -498,7 +507,7 @@ class ReviewAdminSerializer(serializers.ModelSerializer):
         return getattr(user, "email", None) if user else None
 
     def get_product_name(self, obj):
-        return obj.product.name if (obj.product_id and obj.product) else None
+        return tr(obj.product, "name") if (obj.product_id and obj.product) else None
 
     def get_product_slug(self, obj):
         return obj.product.slug if (obj.product_id and obj.product) else None
@@ -566,7 +575,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         return _get_verified_purchase(getattr(obj, "user", None), getattr(obj, "product", None))
 
     def get_product_name(self, obj):
-        return obj.product.name if (obj.product_id and obj.product) else None
+        return tr(obj.product, "name") if (obj.product_id and obj.product) else None
 
     def get_product_slug(self, obj):
         return obj.product.slug if (obj.product_id and obj.product) else None
@@ -605,7 +614,10 @@ class ReviewSerializer(serializers.ModelSerializer):
 ProductReviewSerializer = ReviewSerializer
 
 
-class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer):
+class ProductSerializer(
+    LocalizedFieldsMixin, ProductImageValidationMixin, serializers.ModelSerializer
+):
+    localized_fields = ("name", "description", "filling", "size")
     images = ProductImageSerializer(many=True, required=False)
     primary_image = serializers.SerializerMethodField()
     price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
@@ -613,7 +625,7 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
     # Computed from Jerky ProductCategory membership (not Product.promo_group DB field).
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
-    storage_label = serializers.CharField(source="get_storage_display", read_only=True)
+    storage_label = serializers.SerializerMethodField()
     family = serializers.SerializerMethodField()
     options = serializers.SerializerMethodField()
 
@@ -675,9 +687,11 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
         return self._card(obj).get("options", [])
 
     def get_categories(self, obj):
-        """Return the product's own (leaf) category names."""
-        categories = sorted(obj.categories.all(), key=lambda cat: cat.name)
-        return [cat.name for cat in categories]
+        """Return the product's own (leaf) category names, in the request's language."""
+        return sorted((tr(cat, "name") for cat in obj.categories.all()), key=str.casefold)
+
+    def get_storage_label(self, obj):
+        return storage_label(obj.storage)
 
     def get_promo(self, obj):
         """Promotion descriptor for the product detail page (null when none applies)."""
@@ -708,7 +722,7 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
     def validate_price(self, value):
         """Ensure price is positive."""
         if value < 0:
-            raise serializers.ValidationError("Price must be non-negative")
+            raise serializers.ValidationError(gettext("Price must be non-negative"))
         return value
 
     @transaction.atomic
@@ -751,8 +765,10 @@ class ProductSerializer(ProductImageValidationMixin, serializers.ModelSerializer
         return instance
 
 
-class ProductListSerializer(serializers.ModelSerializer):
+class ProductListSerializer(LocalizedFieldsMixin, serializers.ModelSerializer):
     """Serializer for product list view - returns primary image and all images for carousel."""
+
+    localized_fields = ("name", "description", "filling", "size")
 
     primary_image = serializers.SerializerMethodField()
     images = serializers.SerializerMethodField()
@@ -760,7 +776,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     # Computed from Jerky ProductCategory membership (not Product.promo_group DB field).
     promo_group = serializers.SerializerMethodField()
     promo = serializers.SerializerMethodField()
-    storage_label = serializers.CharField(source="get_storage_display", read_only=True)
+    storage_label = serializers.SerializerMethodField()
     family = serializers.SerializerMethodField()
     options = serializers.SerializerMethodField()
 
@@ -819,9 +835,11 @@ class ProductListSerializer(serializers.ModelSerializer):
         ]  # Limit to 5 images for performance
 
     def get_categories(self, obj):
-        """Return the product's own (leaf) category names."""
-        categories = sorted(obj.categories.all(), key=lambda cat: cat.name)
-        return [cat.name for cat in categories]
+        """Return the product's own (leaf) category names, in the request's language."""
+        return sorted((tr(cat, "name") for cat in obj.categories.all()), key=str.casefold)
+
+    def get_storage_label(self, obj):
+        return storage_label(obj.storage)
 
     def get_promo(self, obj):
         from api.services.promotions import promo_payload_for_product
@@ -835,304 +853,8 @@ class ProductListSerializer(serializers.ModelSerializer):
         return definition.group if definition else ""
 
 
-class OrderItemSerializer(serializers.ModelSerializer):
-    product_name = serializers.SerializerMethodField()
-    product_price = serializers.SerializerMethodField()
-    total_price = serializers.SerializerMethodField()
-    promo_discount = serializers.SerializerMethodField()
-    net_total_price = serializers.SerializerMethodField()
-
-    class Meta:
-        model = OrderItem
-        fields = [
-            "id",
-            "product",
-            "product_name",
-            "product_price",
-            "quantity",
-            "total_price",
-            "free_quantity",
-            "promo_discount",
-            "net_total_price",
-        ]
-        read_only_fields = [
-            "id",
-            "product_name",
-            "product_price",
-            "total_price",
-            # Free units are attributed by the promo calculator at checkout.
-            "free_quantity",
-            "promo_discount",
-            "net_total_price",
-        ]
-
-    def get_product_name(self, obj):
-        """Return stored item name if product is deleted, otherwise current product name."""
-        if obj.item_name:
-            return obj.item_name
-        return obj.product.name if obj.product else "Deleted product"
-
-    def get_product_price(self, obj):
-        """Return price at order time (item_price) when set, else current product price."""
-        if obj.item_price is not None:
-            return obj.item_price
-        return obj.product.price if obj.product else Decimal("0.00")
-
-    def get_total_price(self, obj):
-        """Use the model's get_total_price method which handles deleted products."""
-        total = obj.get_total_price()
-        return total if total != "" else Decimal("0.00")
-
-    def get_promo_discount(self, obj):
-        """Value of the promotion free units on this line (0.00 when none)."""
-        return obj.get_promo_discount()
-
-    def get_net_total_price(self, obj):
-        """Line total after the promotion (``total_price`` stays gross)."""
-        total = obj.get_net_total_price()
-        return total if total != "" else Decimal("0.00")
-
-    def validate_quantity(self, value):
-        if value <= 0:
-            raise serializers.ValidationError("Quantity must be greater than 0")
-        return value
-
-    def validate(self, data):
-        # Do not perform blocking validations at serializer-level
-        return data
-
-
-class OrderSerializer(serializers.ModelSerializer):
-    items = OrderItemSerializer(many=True, required=True)
-    customer_name = serializers.SerializerMethodField()
-    total_price = serializers.SerializerMethodField()
-    total_items = serializers.SerializerMethodField()
-    total_weight = serializers.SerializerMethodField()
-    shipping_method_id = serializers.IntegerField(
-        source="shipping_details.shipping_method_id",
-        allow_null=True,
-        required=False,
-    )
-    shipping_tracking_number = serializers.CharField(
-        source="shipping_details.shipping_tracking_number",
-        allow_blank=True,
-        allow_null=True,
-        required=False,
-        read_only=True,
-    )
-    shipping_tracking_url = serializers.URLField(
-        source="shipping_details.shipping_tracking_url",
-        allow_null=True,
-        required=False,
-        read_only=True,
-    )
-    shipping_label_url = serializers.URLField(
-        source="shipping_details.provider_label_url",
-        allow_null=True,
-        required=False,
-        read_only=True,
-    )
-    # Match :class:`shipping.models.Shipment.sendcloud_parcel_id` (BigIntegerField).
-    sendcloud_parcel_id = serializers.IntegerField(
-        source="shipping_details.sendcloud_parcel_id",
-        allow_null=True,
-        required=False,
-        read_only=True,
-        max_value=9223372036854775807,
-        min_value=-9223372036854775808,
-    )
-    shipment_status = serializers.CharField(
-        source="shipping_details.status",
-        read_only=True,
-    )
-    promo_label = serializers.SerializerMethodField()
-    promo_free_units = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Order
-        fields = [
-            "id",
-            "delivery_date_order_id",
-            "customer",
-            "customer_name",
-            "notes",
-            "delivery_date",
-            "is_home_delivery",
-            "delivery_fee_manual",
-            "delivery_fee",
-            "discount",
-            "promo_discount",
-            "promo_label",
-            "promo_free_units",
-            "status",
-            "created_at",
-            "total_price",
-            "total_items",
-            "total_weight",
-            "items",
-            # Shipping fields
-            "shipping_method_id",
-            "shipping_tracking_number",
-            "shipping_tracking_url",
-            "shipping_label_url",
-            "sendcloud_parcel_id",
-            "shipment_status",
-        ]
-        read_only_fields = [
-            "id",
-            "delivery_date_order_id",
-            "customer_name",
-            "created_at",
-            "total_price",
-            "total_items",
-            # Promo money is derived server-side at checkout, never client-supplied.
-            "promo_discount",
-            "promo_label",
-            "promo_free_units",
-            # Shipping tracking fields are read-only (set by backend)
-            "shipping_tracking_number",
-            "shipping_tracking_url",
-            "shipping_label_url",
-            "sendcloud_parcel_id",
-            "shipment_status",
-        ]
-
-    def validate(self, data):
-        """Basic validation only; duplicate-prevention removed."""
-        return data
-
-    def get_customer_name(self, obj):
-        if obj.customer:
-            return obj.customer.get_display_name()
-        return None
-
-    def get_total_price(self, obj):
-        return obj.total_price
-
-    def get_total_items(self, obj):
-        return obj.total_items
-
-    def get_total_weight(self, obj):
-        return str(obj.total_weight)
-
-    def get_promo_label(self, obj):
-        return obj.promo_label
-
-    def get_promo_free_units(self, obj):
-        return obj.promo_free_units
-
-    def validate_delivery_date(self, value):
-        # Allow past dates; business logic can handle downstream
-        return value
-
-    def validate_items(self, value):
-        # Allow empty items list at serializer-level
-        return value
-
-    @transaction.atomic
-    def create(self, validated_data):
-        shipping_data = validated_data.pop("shipping_details", {})
-        items_data = validated_data.pop("items")
-        # Create order instance but delay finalizing delivery fields until items are known
-        order = Order.objects.create(**validated_data)
-
-        if shipping_data:
-            Shipment.objects.create(
-                order=order,
-                status=Shipment.Status.DRAFT,
-                **shipping_data,
-            )
-        else:
-            Shipment.objects.get_or_create(
-                order=order,
-                defaults={"status": Shipment.Status.DRAFT},
-            )
-
-        # Persist items
-        for item_data in items_data:
-            OrderItem.objects.create(order=order, **item_data)
-
-        # Compute delivery fields from provided items and save once if needed
-        if not order.delivery_fee_manual:
-            is_home_delivery, delivery_fee = (
-                order.calculate_delivery_fee_and_home_status_from_items(items_data)
-            )
-            if (
-                order.is_home_delivery != is_home_delivery
-                or order.delivery_fee != delivery_fee
-            ):
-                order.is_home_delivery = is_home_delivery
-                order.delivery_fee = delivery_fee
-                order.save(update_fields=["is_home_delivery", "delivery_fee"])
-
-        return order
-
-    @transaction.atomic
-    def update(self, instance, validated_data):
-        items_data = validated_data.pop("items", None)
-        shipping_data = validated_data.pop("shipping_details", None)
-
-        # Update basic fields
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-
-        # If items provided, replace them
-        if items_data is not None:
-            instance.items.all().delete()
-            for item_data in items_data:
-                OrderItem.objects.create(order=instance, **item_data)
-
-        # Compute delivery fields from current or provided items, then save once
-        if not instance.delivery_fee_manual:
-            if items_data is not None:
-                compute_source = items_data
-            else:
-                compute_source = []
-                for i in instance.items.select_related("product").prefetch_related(
-                    "product__categories"
-                ):
-                    row = {"product": i.product, "quantity": i.quantity}
-                    tp = i.get_total_price()
-                    if tp != "":
-                        row["line_total"] = tp
-                    compute_source.append(row)
-
-            is_home_delivery, delivery_fee = (
-                instance.calculate_delivery_fee_and_home_status_from_items(
-                    compute_source
-                )
-            )
-            if (
-                instance.is_home_delivery != is_home_delivery
-                or instance.delivery_fee != delivery_fee
-            ):
-                instance.is_home_delivery = is_home_delivery
-                instance.delivery_fee = delivery_fee
-
-        instance.save()
-
-        Shipment.objects.get_or_create(
-            order=instance,
-            defaults={"status": Shipment.Status.DRAFT},
-        )
-
-        if shipping_data is not None:
-            details = getattr(instance, "shipping_details", None)
-            if details:
-                for key, value in shipping_data.items():
-                    setattr(details, key, value)
-                details.save()
-            else:
-                Shipment.objects.create(
-                    order=instance,
-                    status=Shipment.Status.DRAFT,
-                    **shipping_data,
-                )
-        return instance
-
-
 class WishlistItemSerializer(serializers.ModelSerializer):
-    product_name = serializers.CharField(source="product.name", read_only=True)
+    product_name = serializers.SerializerMethodField()
     product_price = serializers.DecimalField(
         source="product.price",
         max_digits=10,
@@ -1140,9 +862,7 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         min_value=Decimal("0"),
         read_only=True,
     )
-    product_description = serializers.CharField(
-        source="product.description", read_only=True
-    )
+    product_description = serializers.SerializerMethodField()
     product_categories = serializers.SerializerMethodField()
 
     class Meta:
@@ -1158,9 +878,15 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "added_date"]
 
+    def get_product_name(self, obj):
+        return tr(obj.product, "name")
+
+    def get_product_description(self, obj):
+        return tr(obj.product, "description")
+
     def get_product_categories(self, obj):
-        """Return the product's own (leaf) category names."""
-        return [cat.name for cat in obj.product.categories.all().order_by("name")]
+        """Return the product's own (leaf) category names, in the request's language."""
+        return sorted((tr(c, "name") for c in obj.product.categories.all()), key=str.casefold)
 
 
 class WishlistSerializer(serializers.ModelSerializer):
@@ -1183,7 +909,7 @@ class WishlistSerializer(serializers.ModelSerializer):
 
 
 class CartItemSerializer(serializers.ModelSerializer):
-    product_name = serializers.CharField(source="product.name", read_only=True)
+    product_name = serializers.SerializerMethodField()
     product_price = serializers.DecimalField(
         source="product.price",
         max_digits=10,
@@ -1216,6 +942,9 @@ class CartItemSerializer(serializers.ModelSerializer):
             "free_quantity",
             "promo_discount",
         ]
+
+    def get_product_name(self, obj):
+        return tr(obj.product, "name")
 
     def get_product_image_url(self, obj):
         # Return the image URL if exists
@@ -1322,7 +1051,7 @@ class CartSerializer(serializers.ModelSerializer):
     def get_promo_label(self, obj):
         """Promotion name, or '' when the cart has not earned anything yet."""
         promo = self._promo(obj)
-        return promo.label if promo.applies else ""
+        return customer_promo_label(promo.label) if promo.applies else ""
 
     def get_holiday_event(self, obj):
         from api.services.holidays import serialize_holiday_event
@@ -1379,10 +1108,9 @@ class OrderItemSerializer(serializers.ModelSerializer):
         ]
 
     def get_product_name(self, obj):
-        """Return stored item name if product is deleted, otherwise current product name."""
-        if obj.item_name:
-            return obj.item_name
-        return obj.product.name if obj.product else "Deleted product"
+        """The line's name as bought, in the customer's language (English snapshot fallback)."""
+        name = obj.customer_item_name()
+        return gettext("Deleted product") if name == "Deleted product" else name
 
     def get_product_price(self, obj):
         """Return price at order time (item_price) when set, else current product price."""
@@ -1434,6 +1162,9 @@ class OrderSerializer(serializers.ModelSerializer):
     sendcloud_parcel_id = serializers.SerializerMethodField()
     # Human-readable Sendcloud carrier status message (e.g. "In transit", "Delivered").
     shipment_status = serializers.SerializerMethodField()
+    # The same status as a stable code (shipping.carrier_status), for the storefront to
+    # show in the customer's language; null when the carrier text is unknown.
+    shipment_status_code = serializers.SerializerMethodField()
     # Expected delivery date provided by the carrier via Sendcloud (ISO date string).
     expected_delivery_date = serializers.SerializerMethodField()
     # Datetime confirmed delivered via Sendcloud webhook.
@@ -1489,6 +1220,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "shipping_service_name",
             "sendcloud_parcel_id",
             "shipment_status",
+            "shipment_status_code",
             "expected_delivery_date",
             "delivered_at",
             "shipping_error_message",
@@ -1536,7 +1268,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_promo_label(self, obj):
         """Promotion name for the summary row ('' when the order has no promo)."""
-        return obj.promo_label
+        return customer_promo_label(obj.promo_label)
 
     def get_promo_free_units(self, obj):
         """Total free units across the order's lines (frozen at checkout)."""
@@ -1627,6 +1359,17 @@ class OrderSerializer(serializers.ModelSerializer):
             return None
         msg = (s.sendcloud_carrier_status_message or "").strip()
         return msg or None
+
+    def get_shipment_status_code(self, obj):
+        """Stable code for the carrier status (e.g. "in_transit"), or None."""
+        from shipping.carrier_status import carrier_status_code
+
+        s = self._shipping(obj)
+        if not s:
+            return None
+        return carrier_status_code(
+            s.sendcloud_carrier_status_message, s.sendcloud_carrier_status_id
+        )
 
     def get_expected_delivery_date(self, obj):
         """ISO date string (YYYY-MM-DD) if Sendcloud provided an estimated delivery date."""

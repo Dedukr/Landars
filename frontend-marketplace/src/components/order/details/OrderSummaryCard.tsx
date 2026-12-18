@@ -1,7 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { formatGbpPrice } from "@/lib/formatPrice";
-import { jerkyPromoRowLabel } from "@/lib/jerkyPromo";
+import { usePromoText } from "@/hooks/usePromoText";
 import type { MarketplaceOrderDetail, OrderDetailItem } from "@/lib/orderDetailTypes";
 import { OrderSectionCard } from "./OrderSectionCard";
 import { Button } from "@/components/ui/Button";
@@ -63,6 +64,8 @@ export function OrderSummaryCard({
   order: MarketplaceOrderDetail;
   onViewAllOrders: () => void;
 }) {
+  const t = useTranslations("orderDetails.summary");
+  const promoText = usePromoText();
   const subFromApi = formatGbpPrice(order.sum_price);
   const fallbackNum = computeSubtotalFallback(order.items || []);
   const subtotal =
@@ -72,7 +75,7 @@ export function OrderSummaryCard({
   const deliveryNum = parseFloat(String(order.delivery_fee ?? "0"));
   const deliveryFormatted =
     Number.isFinite(deliveryNum) && deliveryNum === 0
-      ? "Free"
+      ? t("free")
       : formatGbpPrice(order.delivery_fee);
 
   const discountNum = parseFloat(String(order.discount ?? "0"));
@@ -85,15 +88,18 @@ export function OrderSummaryCard({
   const showPromo = Number.isFinite(promoNum) && promoNum > 0;
   const promoFreeUnits = Number(order.promo_free_units ?? 0);
   const promoFormatted = showPromo ? `−£${promoNum.toFixed(2)}` : null;
-  const promoLabel = jerkyPromoRowLabel(promoFreeUnits, order.promo_label);
+  const promoLabel = promoText.row(promoFreeUnits, order.promo_label);
 
   const holidayNum = parseFloat(String(order.holiday_fee_amount ?? "0"));
   const holidayPercent = parseFloat(String(order.holiday_fee ?? "0"));
   const showHoliday =
     Number.isFinite(holidayNum) && holidayNum > 0 && holidayPercent > 0;
   const holidayLabel = order.holiday_event
-    ? `${order.holiday_event.emoji} ${order.holiday_event.name} rate (${holidayPercent}%)`
-    : `Holiday rate (${holidayPercent}%)`;
+    ? `${order.holiday_event.emoji} ${t("holidayRate", {
+        event: order.holiday_event.name,
+        percent: String(holidayPercent),
+      })}`
+    : t("holidayRateGeneric", { percent: String(holidayPercent) });
 
   const totalFormatted = formatGbpPrice(order.total_price);
 
@@ -110,21 +116,21 @@ export function OrderSummaryCard({
           className="text-lg font-bold sm:text-xl"
           style={{ color: "var(--foreground)" }}
         >
-          Summary
+          {t("title")}
         </h2>
       </div>
 
       <div className="space-y-1">
         <PriceRow
-          label={`Subtotal (${order.total_items} items)`}
+          label={t("subtotal", { count: Number(order.total_items) || 0 })}
           value={subtotal}
         />
         {showHoliday ? (
           <PriceRow label={holidayLabel} value={`+£${holidayNum.toFixed(2)}`} />
         ) : null}
-        <PriceRow label="Delivery" value={deliveryFormatted} />
+        <PriceRow label={t("delivery")} value={deliveryFormatted} />
         {showDiscount ? (
-          <PriceRow label="Discount" value={discountFormatted} emphasize="success" />
+          <PriceRow label={t("discount")} value={discountFormatted} emphasize="success" />
         ) : null}
         {showPromo ? (
           <PriceRow label={promoLabel} value={promoFormatted} emphasize="success" />
@@ -137,7 +143,7 @@ export function OrderSummaryCard({
       >
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Total
+            {t("total")}
           </span>
           <span
             className="text-2xl font-bold tabular-nums"
@@ -156,7 +162,7 @@ export function OrderSummaryCard({
           fullWidth
           onClick={onViewAllOrders}
         >
-          View all orders
+          {t("viewAllOrders")}
         </Button>
         {order.invoice_link ? (
           <Button
@@ -168,7 +174,7 @@ export function OrderSummaryCard({
               window.open(order.invoice_link, "_blank", "noopener,noreferrer");
             }}
           >
-            Download invoice
+            {t("downloadInvoice")}
           </Button>
         ) : null}
       </div>

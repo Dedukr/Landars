@@ -13,7 +13,8 @@
  */
 
 import React, { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -36,7 +37,9 @@ import ReviewPhotoPicker, {
 import type { ReviewMeStatus } from "./types";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAuthUrl } from "@/utils/authHelpers";
-import { httpClient } from "@/utils/httpClient";
+import { httpClient, type HttpError } from "@/utils/httpClient";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import { API_ENDPOINTS } from "@/config/api";
 import { formatReviewDate } from "./ReviewCard";
 import { uploadReviewImages } from "@/utils/uploadReviewImage";
@@ -65,10 +68,35 @@ interface FormErrors {
 }
 
 const EMPTY_FORM: FormState = { rating: 0, title: "", comment: "" };
+const COMMENT_MIN = 10;
+const COMMENT_MAX = 2000;
+const TITLE_MAX = 200;
+
+/** First message per field from a DRF validation body (already in the site language). */
+function serverFieldErrors(error: unknown): FormErrors | null {
+  const data = (error as HttpError | undefined)?.response?.data;
+  if (!data || typeof data !== "object") return null;
+  const fields = data as Record<string, unknown>;
+  const first = (key: keyof FormErrors) => {
+    const value = fields[key];
+    if (typeof value === "string") return value;
+    return Array.isArray(value) && typeof value[0] === "string" ? value[0] : undefined;
+  };
+  const errs: FormErrors = {
+    rating: first("rating"),
+    title: first("title"),
+    comment: first("comment"),
+    images: first("images"),
+  };
+  return Object.values(errs).some(Boolean) ? errs : null;
+}
 
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
+  const t = useTranslations("reviews.shopForm");
+  const errorMessage = useApiErrorMessage();
+  const localeTag = useLocaleTag();
   const { user, loading: authLoading } = useAuth();
 
   const [status, setStatus] = useState<ReviewMeStatus | null>(null);
@@ -91,11 +119,11 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
       );
       setStatus(data);
     } catch {
-      setStatusError("Could not load your review status. Please refresh.");
+      setStatusError(t("statusFailed"));
     } finally {
       setStatusLoading(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     fetchStatus();
@@ -105,14 +133,14 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
 
   function validate(): boolean {
     const errs: FormErrors = {};
-    if (!form.rating) errs.rating = "Please select a star rating.";
-    if (!form.comment.trim()) errs.comment = "Please write a short review.";
-    else if (form.comment.trim().length < 10)
-      errs.comment = "Comment must be at least 10 characters.";
-    else if (form.comment.trim().length > 2000)
-      errs.comment = "Comment must be 2000 characters or fewer.";
-    if (form.title && form.title.length > 200)
-      errs.title = "Title must be 200 characters or fewer.";
+    if (!form.rating) errs.rating = t("errors.rating");
+    if (!form.comment.trim()) errs.comment = t("errors.commentRequired");
+    else if (form.comment.trim().length < COMMENT_MIN)
+      errs.comment = t("errors.commentShort", { min: COMMENT_MIN });
+    else if (form.comment.trim().length > COMMENT_MAX)
+      errs.comment = t("errors.commentLong", { max: COMMENT_MAX });
+    if (form.title && form.title.length > TITLE_MAX)
+      errs.title = t("errors.titleLong", { max: TITLE_MAX });
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -140,34 +168,19 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
         comment: form.comment.trim(),
         images: images.length ? images : undefined,
       });
-      toast.success("Thank you. Your review has been submitted successfully.");
+      toast.success(t("submitted"));
       setForm(EMPTY_FORM);
       setFormErrors({});
       setPhotos([]);
       await fetchStatus();
       onSuccess?.();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again.";
-
-      // Parse DRF field-level errors if available
-      if (msg.startsWith("{")) {
-        try {
-          const parsed: Record<string, string[]> = JSON.parse(msg);
-          const newErrs: FormErrors = {};
-          if (parsed.rating) newErrs.rating = parsed.rating[0];
-          if (parsed.comment) newErrs.comment = parsed.comment[0];
-          if (parsed.title) newErrs.title = parsed.title[0];
-          if (parsed.images) newErrs.images = parsed.images[0];
-          setFormErrors(newErrs);
-          return;
-        } catch {
-          // fall through
-        }
+      const fieldErrors = serverFieldErrors(err);
+      if (fieldErrors) {
+        setFormErrors(fieldErrors);
+        return;
       }
-      toast.error(msg);
+      toast.error(errorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -176,7 +189,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
   // ── Loading states ──────────────────────────────────────────────────────────
 
   if (authLoading) {
-    return <LoadingSpinner size="sm" text="Loading…" className="min-h-[100px]" />;
+    return <LoadingSpinner size="sm" text={t("loading")} className="min-h-[100px]" />;
   }
 
   // ── State 2: anonymous ──────────────────────────────────────────────────────
@@ -199,11 +212,10 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
         </div>
         <div className="max-w-sm">
           <h3 className="text-xl font-bold mb-2" style={{ color: "var(--foreground)" }}>
-            Share your experience
+            {t("shareTitle")}
           </h3>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-            Sign in to leave a review. Your feedback helps us improve and helps
-            other customers choose with confidence.
+            {t("signInText")}
           </p>
         </div>
         <Link
@@ -217,7 +229,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
             fullWidth
             className="sm:w-auto"
           >
-            Sign in to review
+            {t("signInButton")}
           </Button>
         </Link>
       </div>
@@ -227,7 +239,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
   // ── Eligibility loading ─────────────────────────────────────────────────────
 
   if (statusLoading) {
-    return <LoadingSpinner size="sm" text="Checking eligibility…" className="min-h-[120px]" />;
+    return <LoadingSpinner size="sm" text={t("checking")} className="min-h-[120px]" />;
   }
 
   if (statusError) {
@@ -240,7 +252,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
           icon={<RefreshCw className="w-3.5 h-3.5" />}
           onClick={fetchStatus}
         >
-          Try again
+          {t("tryAgain")}
         </Button>
       </div>
     );
@@ -266,11 +278,10 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
         </div>
         <div className="max-w-sm">
           <h3 className="text-xl font-bold mb-2" style={{ color: "var(--foreground)" }}>
-            Place an order first
+            {t("noOrderTitle")}
           </h3>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-            You can leave a shop review after placing your first order.
-            We&apos;d love to hear what you think once you&apos;ve tried our food!
+            {t("noOrderText")}
           </p>
         </div>
         <Link href="/shop" className="block w-full sm:w-auto">
@@ -281,7 +292,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
             fullWidth
             className="sm:w-auto"
           >
-            Explore our menu
+            {t("noOrderButton")}
           </Button>
         </Link>
       </div>
@@ -317,10 +328,10 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
           </div>
           <div>
             <p className="font-bold text-sm" style={{ color: "var(--success-text)" }}>
-              Thank you for your feedback.
+              {t("thanksTitle")}
             </p>
             <p className="text-sm mt-0.5" style={{ color: "var(--success-text)", opacity: 0.8 }}>
-              Your review helps other customers understand what to expect from LandarsFood.
+              {t("thanksText")}
             </p>
           </div>
         </div>
@@ -330,7 +341,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
           <div className="flex items-center gap-3">
             <StarDisplay value={r.rating} size="sm" />
             <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-              Submitted {formatReviewDate(r.created_at)}
+              {t("submittedOn", { date: formatReviewDate(r.created_at, localeTag) })}
             </span>
           </div>
           {r.title && (
@@ -345,7 +356,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
             <ReviewPhotoGallery images={r.images} />
           )}
           <p className="text-xs pt-2" style={{ color: "var(--muted-foreground)" }}>
-            You&apos;ve already submitted a shop review. Contact us if you need to make changes.
+            {t("alreadySubmitted")}
           </p>
         </div>
       </div>
@@ -371,11 +382,10 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
         style={{ borderColor: "var(--sidebar-border)" }}
       >
         <h3 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-          Share your experience
+          {t("shareTitle")}
         </h3>
         <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-          Tell us how your order experience was. Your feedback helps us improve and helps
-          other customers choose with confidence.
+          {t("intro")}
         </p>
       </div>
 
@@ -383,7 +393,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
         {/* Rating */}
         <div className="space-y-2">
           <label className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-            Overall rating <span style={{ color: "var(--destructive)" }}>*</span>
+            {t("rating")} <span style={{ color: "var(--destructive)" }}>*</span>
           </label>
           <StarPicker
             value={form.rating}
@@ -402,8 +412,8 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
 
         {/* Optional title */}
         <Input
-          label="Title (optional)"
-          placeholder="e.g. Incredibly fresh, fast delivery"
+          label={t("titleLabel")}
+          placeholder={t("titlePlaceholder")}
           value={form.title}
           onChange={(e) => {
             setForm((p) => ({ ...p, title: e.target.value }));
@@ -411,14 +421,14 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
           }}
           error={formErrors.title}
           fullWidth
-          maxLength={200}
+          maxLength={TITLE_MAX}
         />
 
         {/* Comment */}
         <div className="space-y-1">
           <Textarea
-            label="Your review"
-            placeholder="What did you enjoy? How was the food quality, packaging, or delivery experience?"
+            label={t("reviewLabel")}
+            placeholder={t("reviewPlaceholder")}
             value={form.comment}
             onChange={(e) => {
               setForm((p) => ({ ...p, comment: e.target.value }));
@@ -427,10 +437,10 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
             error={formErrors.comment}
             fullWidth
             rows={5}
-            maxLength={2000}
+            maxLength={COMMENT_MAX}
           />
           <p className="text-xs text-right" style={{ color: "var(--muted-foreground)" }}>
-            {form.comment.length} / 2000
+            {form.comment.length} / {COMMENT_MAX}
           </p>
         </div>
 
@@ -449,7 +459,7 @@ export default function ShopReviewForm({ onSuccess }: ShopReviewFormProps) {
           fullWidth
           size="lg"
         >
-          {submitting ? "Submitting…" : "Post your review"}
+          {submitting ? t("submitting") : t("post")}
         </Button>
       </div>
     </form>

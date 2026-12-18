@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ClipboardList, ShoppingBag } from "lucide-react";
 
 /**
  * Sticky bottom bar: navigation only (no new actions). Safe-area aware for notched phones.
  */
 export function MobileOrderDetailsBar() {
+  const t = useTranslations("orderDetails.common");
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-40 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden"
@@ -27,7 +29,7 @@ export function MobileOrderDetailsBar() {
           }}
         >
           <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
-          Orders
+          {t("orders")}
         </Link>
         <Link
           href="/shop"
@@ -35,7 +37,7 @@ export function MobileOrderDetailsBar() {
           style={{ background: "var(--btn-primary)" }}
         >
           <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-          Shop
+          {t("shop")}
         </Link>
       </div>
     </div>

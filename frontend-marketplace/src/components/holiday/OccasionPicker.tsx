@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Truck, AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -35,6 +36,7 @@ export default function OccasionPicker({
   compact = false,
   row = false,
 }: OccasionPickerProps) {
+  const t = useTranslations("occasion");
   const { events, setOccasion } = useSeason();
   const [pendingId, setPendingId] = useState<number | null | undefined>(undefined);
   const [burst, setBurst] = useState<{ key: number; theme: string } | null>(null);
@@ -71,9 +73,11 @@ export default function OccasionPicker({
       <div className="season-occasion-alert" role="alert">
         <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <p className="font-semibold">{selected?.name} orders are now closed.</p>
+          <p className="font-semibold">
+            {t("closedTitle", { event: selected?.name ?? "" })}
+          </p>
           <p className="text-sm opacity-80">
-            Switch to regular delivery to place your order.
+            {t("closedText")}
           </p>
         </div>
         <button
@@ -82,7 +86,7 @@ export default function OccasionPicker({
           onClick={() => void choose(null)}
           disabled={pendingId !== undefined}
         >
-          Switch to regular
+          {t("switchToRegular")}
         </button>
       </div>
     );
@@ -96,12 +100,11 @@ export default function OccasionPicker({
     >
       <div className="season-occasion-head">
         <h2 id="season-occasion-title" className="season-occasion-title">
-          When is this order for?
+          {t("title")}
         </h2>
         {!compact && (
           <p className="season-occasion-sub">
-            Ordering for the holidays? Pick it here — we&apos;ll confirm your
-            delivery day.
+            {t("intro")}
           </p>
         )}
       </div>
@@ -116,8 +119,8 @@ export default function OccasionPicker({
           pending={pendingId === null}
           onSelect={() => void choose(null)}
           className="season-card--regular"
-          title="Regular delivery"
-          note="Our usual delivery schedule"
+          title={t("regularTitle")}
+          note={t("regularNote")}
           art={<Truck className="season-card-icon" aria-hidden="true" />}
           compact={compact}
         />
@@ -131,7 +134,7 @@ export default function OccasionPicker({
             className={`season-card--${event.theme}`}
             title={event.label}
             note={event.delivery_window_label}
-            rate={`+${event.surcharge_percent}% holiday rate`}
+            rate={t("rate", { percent: event.surcharge_percent })}
             art={
               event.theme === "christmas" ? (
                 <FirBranch className="season-card-art" />
@@ -146,7 +149,7 @@ export default function OccasionPicker({
 
       {isPost && events.length > 0 && (
         <p className="season-occasion-note">
-          Holiday delivery isn&apos;t available for parcel (post) orders.
+          {t("postUnavailable")}
         </p>
       )}
 
@@ -194,6 +197,7 @@ function OccasionCard({
   art: ReactNode;
   compact: boolean;
 }) {
+  const t = useTranslations("occasion");
   return (
     <button
       type="button"
@@ -209,7 +213,7 @@ function OccasionCard({
         <span className="season-card-title">
           {title}
           {pending && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-label="Updating" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-label={t("updating")} />
           )}
         </span>
         {note && <span className="season-card-note">{note}</span>}

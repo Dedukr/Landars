@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { useTranslations } from "next-intl";
 import { WishlistItemCard } from "./WishlistItemCard";
 import type { WishlistProduct } from "@/lib/wishlistTypes";
 
@@ -17,8 +18,9 @@ const WishlistGrid = memo(function WishlistGrid({
   onRemove,
   onAddedToBasket,
 }: WishlistGridProps) {
+  const t = useTranslations("wishlist");
   return (
-    <section aria-label={`Saved items, ${products.length} products`}>
+    <section aria-label={t("gridLabel", { count: products.length })}>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
         {products.map((product) => (
           <WishlistItemCard

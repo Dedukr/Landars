@@ -8,6 +8,7 @@ import {
   writeListingProductsCache,
 } from "@/utils/listingProductCache";
 import { getPersistedUserId } from "@/utils/persistedUser";
+import { withLang } from "@/i18n/siteLanguage";
 
 function sumValidPrices(rows: WishlistProduct[]): number {
   return rows.reduce((sum, product) => {
@@ -138,7 +139,7 @@ export const useWishlistOptimized = () => {
       const runFetch = async (ids: number[]) => {
         const productPromises = ids.map(async (productId) => {
           try {
-            const res = await fetch(`/api/products/${productId}/`);
+            const res = await fetch(withLang(`/api/products/${productId}/`));
             if (!res.ok) return null;
             return (await res.json()) as WishlistProduct | null;
           } catch (error) {

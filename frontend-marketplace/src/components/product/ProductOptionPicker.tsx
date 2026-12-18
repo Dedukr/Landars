@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Check, Snowflake, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProductOption } from "@/components/product/types";
@@ -32,8 +33,13 @@ interface ProductOptionPickerProps {
 /** More values than this open as a list instead of showing every choice. */
 const CHOICE_LIMIT: Record<"sm" | "md", number> = { sm: 3, md: 6 };
 
-function axisTitle(axis: OptionAxis, fillingLabel: string, sizeLabel: string): string {
-  if (axis === "storage") return "Fresh or frozen";
+function axisTitle(
+  axis: OptionAxis,
+  fillingLabel: string,
+  sizeLabel: string,
+  storageLabel: string
+): string {
+  if (axis === "storage") return storageLabel;
   return axis === "filling" ? fillingLabel : sizeLabel;
 }
 
@@ -48,11 +54,12 @@ export default function ProductOptionPicker({
   options,
   selectedId,
   onSelect,
-  fillingLabel = "Filling",
-  sizeLabel = "Size",
+  fillingLabel,
+  sizeLabel,
   size = "sm",
   className,
 }: ProductOptionPickerProps) {
+  const t = useTranslations("product.options");
   const current = useMemo(() => findOption(options, selectedId), [options, selectedId]);
   const axes = useMemo(() => activeAxes(options), [options]);
   if (axes.length === 0) return null;
@@ -68,7 +75,12 @@ export default function ProductOptionPicker({
     <div className={cn(styles.picker, small ? "gap-2" : "gap-4", className)}>
       {axes.map((axis) => {
         const values = distinctValues(options, axis);
-        const title = axisTitle(axis, fillingLabel, sizeLabel);
+        const title = axisTitle(
+          axis,
+          fillingLabel || t("filling"),
+          sizeLabel || t("size"),
+          t("storage")
+        );
         const currentValue = current[axis] ?? "";
         const showPrice = pricesDifferOn(options, current, axis);
         const label = small ? (
@@ -84,11 +96,11 @@ export default function ProductOptionPicker({
           const target = resolveSelection(options, current, axis, value);
           const needs: string[] = [];
           if (axis !== "storage" && target.storage !== current.storage) {
-            needs.push(target.storage === "frozen" ? "Frozen only" : "Fresh only");
+            needs.push(target.storage === "frozen" ? t("frozenOnly") : t("freshOnly"));
           } else if (axis !== "filling" && target.filling !== current.filling && target.filling) {
-            needs.push(`With ${target.filling}`);
+            needs.push(t("withFilling", { filling: target.filling }));
           } else if (axis !== "size" && target.size !== current.size && target.size) {
-            needs.push(`Size ${target.size}`);
+            needs.push(t("withSize", { size: target.size }));
           }
           return needs[0];
         };
@@ -116,7 +128,11 @@ export default function ProductOptionPicker({
                   const available = isValueAvailable(options, current, axis, value);
                   const full = optionValueLabel(options, axis, value);
                   const Icon = value === "frozen" ? Snowflake : UtensilsCrossed;
-                  const text = small ? (value === "frozen" ? "Frozen" : "Ready") : full;
+                  const text = small
+                    ? value === "frozen"
+                      ? t("frozenShort")
+                      : t("readyShort")
+                    : full;
                   return (
                     <button
                       key={value}
@@ -125,7 +141,7 @@ export default function ProductOptionPicker({
                       aria-checked={selected}
                       aria-label={full}
                       data-storage={value}
-                      title={available ? full : `${full} — available with a different choice`}
+                      title={available ? full : t("otherChoice", { option: full })}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -193,7 +209,7 @@ export default function ProductOptionPicker({
                     role="radio"
                     aria-checked={selected}
                     aria-label={value}
-                    title={available ? value : `${value} — available with a different choice`}
+                    title={available ? value : t("otherChoice", { option: value })}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();

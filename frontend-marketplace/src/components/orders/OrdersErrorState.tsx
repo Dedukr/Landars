@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -9,6 +10,7 @@ interface OrdersErrorStateProps {
 }
 
 export default function OrdersErrorState({ onRetry }: OrdersErrorStateProps) {
+  const t = useTranslations("orders.error");
   return (
     <div
       className="mx-auto max-w-lg rounded-2xl border px-5 py-10 text-center sm:px-8 sm:py-12"
@@ -33,22 +35,22 @@ export default function OrdersErrorState({ onRetry }: OrdersErrorStateProps) {
         className="mb-2 text-lg font-bold sm:text-xl"
         style={{ color: "var(--foreground)" }}
       >
-        We could not load your orders
+        {t("title")}
       </h2>
       <p
         className="mb-6 text-sm leading-relaxed"
         style={{ color: "var(--muted-foreground)" }}
       >
-        Please try again, or return to the shop.
+        {t("text")}
       </p>
       <div className="flex flex-col justify-center gap-3 sm:flex-row">
         {onRetry ? (
           <Button type="button" variant="primary" size="lg" onClick={onRetry} className="w-full sm:w-auto">
-            Try again
+            {t("tryAgain")}
           </Button>
         ) : null}
         <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
-          <Link href="/shop">Back to shop</Link>
+          <Link href="/shop">{t("backToShop")}</Link>
         </Button>
       </div>
     </div>

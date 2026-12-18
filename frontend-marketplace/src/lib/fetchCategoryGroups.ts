@@ -1,4 +1,5 @@
 import type { ApiCategoryGroup } from "@/lib/prepareHomeDisplayCategories";
+import { withLang } from "@/i18n/siteLanguage";
 import {
   CATEGORY_FETCH_TIMEOUT_MS,
   fetchWithTimeout,
@@ -29,7 +30,7 @@ function isCacheFresh(entry: CategoryGroupsCacheEntry): boolean {
 
 async function fetchCategoryGroupsFromNetwork(): Promise<ApiCategoryGroup[]> {
   const res = await fetchWithTimeout(
-    "/api/category-groups/",
+    withLang("/api/category-groups/"),
     { headers: { Accept: "application/json" } },
     CATEGORY_FETCH_TIMEOUT_MS
   );

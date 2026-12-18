@@ -1,6 +1,6 @@
 "use client";
 import React, { memo } from "react";
-import { jerkyPromoNudge, jerkyPromoRowLabel } from "@/lib/jerkyPromo";
+import { usePromoText } from "@/hooks/usePromoText";
 
 interface PromoDiscountDisplayProps {
   promoDiscount: number;
@@ -11,7 +11,8 @@ interface PromoDiscountDisplayProps {
 
 const PromoDiscountDisplay = memo<PromoDiscountDisplayProps>(
   ({ promoDiscount, freeUnits = 0, unitsToNextFree = 0, label }) => {
-    const nudge = jerkyPromoNudge(unitsToNextFree);
+    const promoText = usePromoText();
+    const nudge = promoText.nudge(unitsToNextFree);
     if (promoDiscount <= 0 && !nudge) return null;
 
     return (
@@ -21,7 +22,7 @@ const PromoDiscountDisplay = memo<PromoDiscountDisplayProps>(
             className="flex justify-between text-sm"
             style={{ color: "var(--success)" }}
           >
-            <span>{jerkyPromoRowLabel(freeUnits, label)}</span>
+            <span>{promoText.row(freeUnits, label)}</span>
             <span>-£{promoDiscount.toFixed(2)}</span>
           </div>
         )}

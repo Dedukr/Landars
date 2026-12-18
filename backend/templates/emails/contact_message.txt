@@ -1,0 +1,12 @@
+{% autoescape off %}New message from the Contact page
+
+Topic: {{ message.get_topic_display }}
+From: {{ message.name }} <{{ message.email }}>{% if message.user_id %} (signed-in customer #{{ message.user_id }}){% endif %}
+Site language: {{ language_name }}
+Sent: {{ message.created_at|date:"j M Y, H:i" }}
+
+{{ message.message }}
+
+Reply to this email to answer the customer.{% if admin_url %}
+Mark it as answered in the admin: {{ admin_url }}{% endif %}
+{% endautoescape %}

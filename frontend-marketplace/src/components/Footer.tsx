@@ -1,30 +1,32 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { MapPin, MessageCircle, Mail, Heart } from "lucide-react";
 import { ContactLink } from "@/components/ContactLink";
 import { getWhatsAppHref } from "@/lib/supportWhatsApp";
+import { SUPPORT_EMAIL_FALLBACK } from "@/lib/supportEmail";
 import SeasonFooterHorizon from "@/components/holiday/SeasonFooterHorizon";
 
-const quickLinks = [
-  { name: "Shop", href: "/shop" },
-  { name: "About Us", href: "/about" },
-  { name: "Contact", href: "/contact" },
-  { name: "My Orders", href: "/orders" },
-  { name: "Wishlist", href: "/wishlist" },
-];
+const QUICK_LINKS = [
+  { key: "shop", href: "/shop" },
+  { key: "about", href: "/about" },
+  { key: "contact", href: "/contact" },
+  { key: "orders", href: "/orders" },
+  { key: "wishlist", href: "/wishlist" },
+] as const;
 
-const supportLinks = [
-  { name: "My Account", href: "/profile" },
-  { name: "Track Order", href: "/orders" },
-  { name: "Shopping Cart", href: "/cart" },
-  { name: "Checkout", href: "/checkout" },
-];
+const ACCOUNT_LINKS = [
+  { key: "profile", href: "/profile" },
+  { key: "trackOrder", href: "/orders" },
+  { key: "cart", href: "/cart" },
+  { key: "checkout", href: "/checkout" },
+] as const;
 
 export default function Footer() {
+  const t = useTranslations("footer");
   const pathname = usePathname();
   if (
     pathname === "/festival-menu" ||
@@ -35,7 +37,15 @@ export default function Footer() {
     return null;
   }
 
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+  const quickLinks = QUICK_LINKS.map((link) => ({
+    name: t(`quickLinks.${link.key}`),
+    href: link.href,
+  }));
+  const supportLinks = ACCOUNT_LINKS.map((link) => ({
+    name: t(`account.${link.key}`),
+    href: link.href,
+  }));
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || SUPPORT_EMAIL_FALLBACK;
   const whatsappHref = getWhatsAppHref();
 
   return (
@@ -57,7 +67,7 @@ export default function Footer() {
             <Link href="/" className="flex items-center gap-2 mb-4 group">
               <Image
                 src="/landars_food_logo.svg"
-                alt="Landar's Food Logo"
+                alt={t("logoAlt")}
                 width={32}
                 height={32}
                 className="object-contain"
@@ -73,8 +83,7 @@ export default function Footer() {
               className="text-sm leading-relaxed mb-4"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Authentic Eastern European foods delivered across the UK.
-              Bringing the finest traditional flavours to your door since day one.
+              {t("tagline")}
             </p>
             {/* Trust badge */}
             <div
@@ -86,7 +95,7 @@ export default function Footer() {
               }}
             >
               <Heart className="w-3 h-3" />
-              UK Family Business
+              {t("familyBusiness")}
             </div>
           </div>
 
@@ -96,7 +105,7 @@ export default function Footer() {
               className="font-semibold text-sm uppercase tracking-wider mb-4"
               style={{ color: "var(--foreground)" }}
             >
-              Quick Links
+              {t("quickLinks.title")}
             </h3>
             <ul className="space-y-2.5">
               {quickLinks.map((link) => (
@@ -119,7 +128,7 @@ export default function Footer() {
               className="font-semibold text-sm uppercase tracking-wider mb-4"
               style={{ color: "var(--foreground)" }}
             >
-              My Account
+              {t("account.title")}
             </h3>
             <ul className="space-y-2.5">
               {supportLinks.map((link) => (
@@ -142,7 +151,7 @@ export default function Footer() {
               className="font-semibold text-sm uppercase tracking-wider mb-4"
               style={{ color: "var(--foreground)" }}
             >
-              Get in Touch
+              {t("contact.title")}
             </h3>
             <ul className="space-y-3">
               {whatsappHref && (
@@ -154,40 +163,28 @@ export default function Footer() {
                   <ContactLink
                     href={whatsappHref}
                     variant="footer"
-                    aria-label="Chat with us on WhatsApp"
+                    aria-label={t("contact.whatsappLabel")}
                   >
                     WhatsApp
                   </ContactLink>
                 </li>
               )}
-              {supportEmail ? (
-                <li className="flex items-center gap-2.5">
-                  <Mail
-                    className="w-4 h-4 flex-shrink-0"
-                    style={{ color: "var(--accent)" }}
-                  />
-                  <ContactLink href={`mailto:${supportEmail}`} variant="footer">
-                    {supportEmail}
-                  </ContactLink>
-                </li>
-              ) : (
-                <li className="flex items-center gap-2.5">
-                  <Mail
-                    className="w-4 h-4 flex-shrink-0"
-                    style={{ color: "var(--accent)" }}
-                  />
-                  <ContactLink href="mailto:info@landarsfood.com" variant="footer">
-                    info@landarsfood.com
-                  </ContactLink>
-                </li>
-              )}
+              <li className="flex items-center gap-2.5">
+                <Mail
+                  className="w-4 h-4 flex-shrink-0"
+                  style={{ color: "var(--accent)" }}
+                />
+                <ContactLink href={`mailto:${supportEmail}`} variant="footer">
+                  {supportEmail}
+                </ContactLink>
+              </li>
               <li className="flex items-start gap-2.5">
                 <MapPin
                   className="w-4 h-4 mt-0.5 flex-shrink-0"
                   style={{ color: "var(--accent)" }}
                 />
                 <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                  Kent, England, DA10
+                  {t("contact.location")}
                 </span>
               </li>
             </ul>
@@ -203,14 +200,14 @@ export default function Footer() {
           }}
         >
           <p>
-            &copy; {new Date().getFullYear()} Landar&apos;s Food. All rights reserved.
+            {t("copyright", { year: String(new Date().getFullYear()) })}
           </p>
           <div className="flex items-center gap-4">
             <Link href="/about" className="hover:opacity-80 transition-opacity">
-              About
+              {t("about")}
             </Link>
             <Link href="/contact" className="hover:opacity-80 transition-opacity">
-              Contact
+              {t("contactLink")}
             </Link>
           </div>
         </div>

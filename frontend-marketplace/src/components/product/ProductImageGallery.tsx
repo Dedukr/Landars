@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Package } from "lucide-react";
 
 interface ProductImageGalleryProps {
@@ -20,6 +21,7 @@ function ProductImageGallery({
   imageUrls,
   productName,
 }: ProductImageGalleryProps) {
+  const t = useTranslations("product.gallery");
   // The gallery stays mounted when the page moves to another version of the same
   // card; only the photos inside it are replaced (keyed by this signature).
   const signature = imageUrls.join("\n");
@@ -79,7 +81,7 @@ function ProductImageGallery({
       >
         <Package className="h-12 w-12 opacity-30" aria-hidden style={{ color: "var(--muted-foreground)" }} />
         <span className="text-sm font-medium" style={{ color: "var(--muted-foreground)" }}>
-          Photo coming soon
+          {t("photoComingSoon")}
         </span>
       </div>
     );
@@ -128,7 +130,7 @@ function ProductImageGallery({
           style={{ WebkitOverflowScrolling: "touch" }}
           role="region"
           aria-roledescription="carousel"
-          aria-label={`${productName} photos — scroll or swipe sideways`}
+          aria-label={t("scroll", { name: productName })}
         >
           {imageUrls.map((url, index) => (
             <div
@@ -151,7 +153,7 @@ function ProductImageGallery({
 
         <button
           type="button"
-          aria-label="Previous image"
+          aria-label={t("previous")}
           onClick={() => scrollToIndex(safeIndex - 1)}
           disabled={safeIndex <= 0}
           className="absolute left-2 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border shadow-md opacity-90 transition-opacity hover:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-25"
@@ -165,7 +167,7 @@ function ProductImageGallery({
         </button>
         <button
           type="button"
-          aria-label="Next image"
+          aria-label={t("next")}
           onClick={() => scrollToIndex(safeIndex + 1)}
           disabled={safeIndex >= imageUrls.length - 1}
           className="absolute right-2 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border shadow-md opacity-90 transition-opacity hover:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-25"
@@ -195,7 +197,7 @@ function ProductImageGallery({
         key={signature}
         className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-thin -mx-1 px-1 animate-swap-in"
         role="tablist"
-        aria-label="Product images"
+        aria-label={t("thumbnails")}
       >
         {imageUrls.map((url, index) => (
           <button

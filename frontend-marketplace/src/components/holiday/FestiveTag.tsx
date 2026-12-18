@@ -1,5 +1,6 @@
+import { useTranslations } from "next-intl";
 import {
-  festiveAvailabilityLabel,
+  festiveAvailabilityKey,
   type ProductAvailability,
 } from "@/lib/holidayApi";
 
@@ -13,8 +14,10 @@ interface FestiveTagProps {
  * ("🎄 Christmas", "Christmas & New Year"). Renders nothing for ordinary products.
  */
 export default function FestiveTag({ availableFor, className = "" }: FestiveTagProps) {
-  const label = festiveAvailabilityLabel(availableFor);
-  if (!label) return null;
+  const t = useTranslations("holiday");
+  const key = festiveAvailabilityKey(availableFor);
+  if (!key) return null;
+  const label = t(`availability.${key}`);
   const emoji =
     availableFor === "new_year" ? "🎆" : availableFor === "christmas" ? "🎄" : "🎄";
   return (
@@ -25,7 +28,7 @@ export default function FestiveTag({ availableFor, className = "" }: FestiveTagP
         borderColor: "var(--sidebar-border)",
         color: "var(--muted-foreground)",
       }}
-      title={`Available for ${label} orders only`}
+      title={t(`availableOnly.${key}`)}
     >
       <span aria-hidden="true">{emoji}</span>
       {label}

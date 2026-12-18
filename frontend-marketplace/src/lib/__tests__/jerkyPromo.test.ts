@@ -1,8 +1,8 @@
 import {
   computeJerkyPromo,
   isJerkyPromoProduct,
-  jerkyPromoNudge,
-  jerkyPromoRowLabel,
+  jerkyPromoPillCounts,
+  jerkyPromoUnitsToNudge,
   JERKY_PROMO_GROUP,
   type JerkyPromoLine,
 } from "../jerkyPromo";
@@ -109,17 +109,18 @@ describe("computeJerkyPromo eligibility", () => {
   });
 });
 
-describe("promo copy helpers", () => {
+describe("promo count helpers", () => {
   it("nudges only when a free unit is within reach", () => {
-    expect(jerkyPromoNudge(2)).toBe("Add 2 more for another free jerky");
-    expect(jerkyPromoNudge(1)).toBe("Add 1 more for another free jerky");
-    expect(jerkyPromoNudge(0)).toBeNull();
-    expect(jerkyPromoNudge(6)).toBeNull();
+    expect(jerkyPromoUnitsToNudge(2)).toBe(2);
+    expect(jerkyPromoUnitsToNudge(1)).toBe(1);
+    expect(jerkyPromoUnitsToNudge(0)).toBeNull();
+    expect(jerkyPromoUnitsToNudge(6)).toBeNull();
+    expect(jerkyPromoUnitsToNudge(Number.NaN)).toBeNull();
   });
 
-  it("labels the discount row with the free unit count", () => {
-    expect(jerkyPromoRowLabel(1)).toBe("Jerky 5+1 offer (1 free)");
-    expect(jerkyPromoRowLabel(2, "Jerky 5+1")).toBe("Jerky 5+1 offer (2 free)");
-    expect(jerkyPromoRowLabel(0)).toBe("Jerky 5+1 offer");
+  it("splits a promo group into paid and free units", () => {
+    expect(jerkyPromoPillCounts()).toEqual({ paid: 5, free: 1 });
+    expect(jerkyPromoPillCounts(4, 1)).toEqual({ paid: 3, free: 1 });
+    expect(jerkyPromoPillCounts(0, 0)).toEqual({ paid: 5, free: 1 });
   });
 });

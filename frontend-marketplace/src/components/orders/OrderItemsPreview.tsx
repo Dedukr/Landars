@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { OrderListItem } from "@/lib/orderTypes";
 
 const PREVIEW_LIMIT = 3;
@@ -10,6 +11,7 @@ interface OrderItemsPreviewProps {
 }
 
 export default function OrderItemsPreview({ items, className }: OrderItemsPreviewProps) {
+  const t = useTranslations("orders.preview");
   const list = Array.isArray(items) ? items.filter((i) => i?.product_name?.trim()) : [];
   if (list.length === 0) return null;
 
@@ -29,7 +31,7 @@ export default function OrderItemsPreview({ items, className }: OrderItemsPrevie
         {remaining > 0 ? (
           <span className="font-semibold" style={{ color: "var(--foreground)" }}>
             {" "}
-            +{remaining} more
+            {t("more", { count: remaining })}
           </span>
         ) : null}
       </span>

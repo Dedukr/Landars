@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { fetchJsonCached } from "@/lib/jsonCache";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight, Package, ShoppingBag } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -79,12 +80,16 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   excludeProducts = [],
   excludeIds,
   limit = 4,
-  title = "You might also like",
-  subtitle = "Hand-picked suggestions from our catalogue.",
+  title: titleProp,
+  subtitle: subtitleProp,
   showWishlist = false,
   showQuickAdd = true,
   className = "",
 }) => {
+  const t = useTranslations("recommendations");
+  const tCard = useTranslations("productCard");
+  const title = titleProp ?? t("title");
+  const subtitle = subtitleProp ?? t("subtitle");
   const itemCount = useMemo(() => Math.min(Math.max(limit, 1), 4), [limit]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -228,7 +233,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
           className="inline-flex items-center gap-1 shrink-0 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-md py-2"
           style={{ color: "var(--accent)" }}
         >
-          View full shop
+          {t("viewShop")}
           <ChevronRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>
@@ -266,7 +271,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3">
                       <Package className="h-9 w-9 opacity-30" style={{ color: "var(--muted-foreground)" }} aria-hidden />
                       <span className="text-[10px] font-medium text-center" style={{ color: "var(--muted-foreground)" }}>
-                        Photo soon
+                        {tCard("photoSoon")}
                       </span>
                     </div>
                   )}
@@ -279,7 +284,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
                     {product.name}
                   </h3>
                   <p className="text-lg font-bold tabular-nums mt-2" style={{ color: "var(--primary)" }}>
-                    {price ?? "See details"}
+                    {price ?? tCard("seeDetails")}
                   </p>
                 </div>
               </Link>
@@ -294,7 +299,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
                     onClick={() => handleAddToCart(product.id)}
                     icon={<ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />}
                   >
-                    {out ? "Unavailable" : "Add to basket"}
+                    {out ? tCard("unavailable") : tCard("addToBasket")}
                   </Button>
                 )}
                 {showWishlist && user && (
@@ -304,7 +309,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
                     className="text-xs font-medium underline-offset-2 hover:underline py-2"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    {isInWishlist(product.id) ? "Remove from wishlist" : "Save to wishlist"}
+                    {isInWishlist(product.id) ? tCard("wishlistRemove") : tCard("wishlistSave")}
                   </button>
                 )}
               </div>

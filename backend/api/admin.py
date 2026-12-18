@@ -50,6 +50,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
+from localization.admin import TranslationAdminMixin
 from shipping.admin import _tracking_url_link_html
 from shipping.models import Shipment
 
@@ -428,7 +429,7 @@ class ProductAdminForm(forms.ModelForm):
 
 
 @admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
+class ProductAdmin(TranslationAdminMixin, admin.ModelAdmin):
     form = ProductAdminForm
     list_display = [
         "name",
@@ -628,7 +629,7 @@ class FamilyProductInline(admin.StackedInline):
 
 
 @admin.register(ProductFamily)
-class ProductFamilyAdmin(admin.ModelAdmin):
+class ProductFamilyAdmin(TranslationAdminMixin, admin.ModelAdmin):
     """
     The one place to set up a storefront card: the card (title, shelf, text, photo) and
     every version under it (fillings, sizes, frozen / ready) with price, text and photos.
@@ -745,7 +746,7 @@ class ProductFamilyAdmin(admin.ModelAdmin):
         invalidate_product_list_caches()
 
 @admin.register(HolidayEvent)
-class HolidayEventAdmin(admin.ModelAdmin):
+class HolidayEventAdmin(TranslationAdminMixin, admin.ModelAdmin):
     """Christmas / New Year: tick Active to open holiday ordering on the website."""
 
     list_display = [
@@ -773,7 +774,7 @@ class HolidayEventAdmin(admin.ModelAdmin):
 
 
 @admin.register(ProductCategory)
-class ProductCategoryAdmin(admin.ModelAdmin):
+class ProductCategoryAdmin(TranslationAdminMixin, admin.ModelAdmin):
     form = ProductCategoryAdminForm
     list_display = ["name", "description", "image_preview_list", "products_count"]
     search_fields = ["name"]
@@ -854,7 +855,7 @@ class ProductCategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(CategoryGroup)
-class CategoryGroupAdmin(admin.ModelAdmin):
+class CategoryGroupAdmin(TranslationAdminMixin, admin.ModelAdmin):
     form = CategoryGroupAdminForm
     list_display = [
         "name",

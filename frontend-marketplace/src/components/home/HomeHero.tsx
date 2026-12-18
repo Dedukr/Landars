@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 import { Search, ChevronRight, Truck, Leaf, Star, ShieldCheck, Award } from "lucide-react";
 import OfferPills from "@/components/offers/OfferPills";
@@ -9,14 +9,16 @@ import HeroProductPreview from "./HeroProductPreview";
 import Snowfall from "@/components/holiday/Snowfall";
 import HolidayHeroBanner from "@/components/holiday/HolidayHeroBanner";
 
-const trustItems = [
-  { icon: Truck, label: "UK-Wide Delivery" },
-  { icon: Leaf, label: "Freshly Selected" },
-  { icon: Star, label: "100+ Products" },
-  { icon: ShieldCheck, label: "Trusted by Families" },
-];
+const TRUST_ITEMS = [
+  { icon: Truck, key: "delivery" },
+  { icon: Leaf, key: "fresh" },
+  { icon: Star, key: "range" },
+  { icon: ShieldCheck, key: "families" },
+] as const;
 
 export default function HomeHero() {
+  const t = useTranslations("home.hero");
+  const trustItems = TRUST_ITEMS.map(({ icon, key }) => ({ icon, label: t(`trust.${key}`) }));
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -62,7 +64,7 @@ export default function HomeHero() {
             }}
           >
             <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-current animate-pulse" />
-            Ukrainian and Eastern European food · Delivered Across the UK
+            {t("badge")}
             <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-current animate-pulse" />
           </div>
         </div>
@@ -78,7 +80,7 @@ export default function HomeHero() {
             }}
           >
             <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-current animate-pulse" />
-            Ukrainian and Eastern European food · Delivered Across the UK
+            {t("badge")}
             <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-current animate-pulse" />
           </div>
 
@@ -91,7 +93,7 @@ export default function HomeHero() {
             }}
           >
             <Award className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
-            Four years of experience
+            {t("experience")}
           </span>
         </div>
 
@@ -108,11 +110,12 @@ export default function HomeHero() {
                 className="min-w-0 flex-1 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight"
                 style={{ color: "var(--foreground)" }}
               >
-                Discover the{" "}
-                <span style={{ color: "var(--accent)" }}>Flavours</span>
+                {t.rich("headlineTop", {
+                  accent: (chunks) => <span style={{ color: "var(--accent)" }}>{chunks}</span>,
+                })}
                 <br />
                 <span className="text-3xl sm:text-4xl lg:text-5xl font-bold opacity-75">
-                  of Eastern Europe
+                  {t("headlineBottom")}
                 </span>
               </h1>
               <Image
@@ -132,7 +135,7 @@ export default function HomeHero() {
                 className="block w-full text-base sm:text-lg font-semibold leading-snug"
                 style={{ color: "var(--foreground)" }}
               >
-                Homemade Food &amp; Catering Delivered Across England
+                {t("subtitle")}
               </p>
             </div>
 
@@ -148,14 +151,14 @@ export default function HomeHero() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search sausages, cheese, bread…"
+                    placeholder={t("searchPlaceholder")}
                     className="w-full pl-10 pr-4 py-3 rounded-xl text-sm border outline-none transition-colors"
                     style={{
                       background: "var(--card-bg)",
                       color: "var(--foreground)",
                       borderColor: "var(--sidebar-border)",
                     }}
-                    aria-label="Search products"
+                    aria-label={t("searchLabel")}
                   />
                 </div>
                 <button
@@ -163,7 +166,7 @@ export default function HomeHero() {
                   className="px-5 py-3 rounded-xl text-sm font-semibold transition-all duration-200 hover:opacity-90 shadow-sm flex-shrink-0"
                   style={{ background: "var(--btn-primary)", color: "var(--btn-primary-fg)" }}
                 >
-                  Search
+                  {t("search")}
                 </button>
               </div>
             </form>
@@ -175,7 +178,7 @@ export default function HomeHero() {
                 className="inline-flex items-center gap-2 px-5 sm:px-6 py-3 rounded-xl font-semibold text-sm shadow-md transition-all duration-200 hover:opacity-90 hover:shadow-lg active:scale-[0.98]"
                 style={{ background: "var(--btn-primary)", color: "var(--btn-primary-fg)" }}
               >
-                Browse All Products
+                {t("browseAll")}
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <a
@@ -187,7 +190,7 @@ export default function HomeHero() {
                   background: "var(--card-bg)",
                 }}
               >
-                How it works
+                {t("howItWorks")}
               </a>
             </div>
           </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Snowflake, Sparkles as SparklesIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSeason } from "@/contexts/SeasonContext";
 
 type Kind = "speck" | "clump" | "crystal" | "bokeh" | "mote" | "glint";
@@ -252,6 +253,7 @@ function spawn(width: number, height: number, newYear: boolean, anywhere: boolea
  * visitor can switch it off (remembered).
  */
 export default function Snowfall() {
+  const t = useTranslations("holiday.snow");
   const { theme, snowEnabled, setSnowEnabled } = useSeason();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [reduced, setReduced] = useState(true);
@@ -402,14 +404,17 @@ export default function Snowfall() {
         className="season-snow-toggle"
         onClick={() => setSnowEnabled(!snowEnabled)}
         aria-pressed={!snowEnabled}
-        aria-label={`${snowEnabled ? "Turn off" : "Turn on"} ${
-          theme === "christmas" ? "falling snow" : "sparkles"
-        }`}
+        aria-label={
+          theme === "christmas"
+            ? t(snowEnabled ? "turnOffSnow" : "turnOnSnow")
+            : t(snowEnabled ? "turnOffSparkles" : "turnOnSparkles")
+        }
       >
         <Icon className="season-snow-toggle-icon" strokeWidth={2} aria-hidden="true" />
         <span className="season-snow-toggle-label" aria-hidden="true">
-          {theme === "christmas" ? "Snow" : "Sparkle"}{" "}
-          {snowEnabled ? "off" : "on"}
+          {theme === "christmas"
+            ? t(snowEnabled ? "snowOff" : "snowOn")
+            : t(snowEnabled ? "sparkleOff" : "sparkleOn")}
         </span>
       </button>
     </>

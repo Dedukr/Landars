@@ -1,5 +1,6 @@
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight } from "lucide-react";
 import { Ornament } from "@/components/holiday/SeasonArt";
 
@@ -20,10 +21,11 @@ export default function ShelfSection({
   subtitle,
   background = "default",
   seeAllHref = "/shop",
-  seeAllLabel = "See all",
+  seeAllLabel,
   className = "",
   children,
 }: ShelfSectionProps) {
+  const t = useTranslations("common");
   const sectionStyle: React.CSSProperties =
     background === "transparent"
       ? {}
@@ -62,7 +64,7 @@ export default function ShelfSection({
               className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium transition-opacity hover:opacity-70"
               style={{ color: "var(--accent)" }}
             >
-              {seeAllLabel}
+              {seeAllLabel ?? t("seeAll")}
               <ChevronRight className="w-4 h-4" />
             </Link>
           ) : null}

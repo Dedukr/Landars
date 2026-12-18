@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Heart, Store } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export default function WishlistEmptyState() {
+  const t = useTranslations("wishlist.empty");
   return (
     <div
       className="rounded-2xl border px-6 py-12 sm:py-16 text-center max-w-lg mx-auto"
@@ -26,19 +28,19 @@ export default function WishlistEmptyState() {
         />
       </div>
       <h2 className="text-xl sm:text-2xl font-bold mb-2" style={{ color: "var(--foreground)" }}>
-        Your wishlist is empty
+        {t("title")}
       </h2>
       <p className="text-sm sm:text-base mb-8 leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-        Save products you like and come back to them later.
+        {t("text")}
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center items-stretch sm:items-center">
         <Button variant="primary" size="lg" fullWidth className="sm:w-auto sm:min-w-[200px]" asChild>
-          <Link href="/shop">Browse the shop</Link>
+          <Link href="/shop">{t("browse")}</Link>
         </Button>
         <Button variant="outline" size="lg" fullWidth className="sm:w-auto" asChild>
           <Link href="/" className="inline-flex items-center justify-center gap-2">
             <Store className="w-4 h-4" aria-hidden />
-            Home
+            {t("home")}
           </Link>
         </Button>
       </div>

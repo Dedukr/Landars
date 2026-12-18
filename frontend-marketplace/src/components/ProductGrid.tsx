@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -72,6 +73,8 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   // only the cards that differ instead of blanking the whole listing.
   const [refreshing, setRefreshing] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const t = useTranslations("shop.grid");
+  /** Internal failure code (not shown); the UI shows its own error state. */
   const [listError, setListError] = useState<string | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState(search ?? "");
 
@@ -204,7 +207,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
         if (err instanceof Error && err.name === "AbortError") return;
         if (generation !== fetchGenerationRef.current) return;
         console.error("Error loading shop products:", err);
-        setListError("Unable to load products.");
+        setListError("load_failed");
         setProducts([]);
         setTotalCount(0);
         setRefreshing(false);
@@ -369,7 +372,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   }
 
   return (
-    <section aria-label="Product catalogue" aria-busy={isBlockingLoad}>
+    <section aria-label={t("label")} aria-busy={isBlockingLoad}>
       <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-sm tabular-nums">
         <p style={{ color: "var(--muted-foreground)" }} role="status" aria-live="polite">
           {isBlockingLoad ? (
@@ -382,21 +385,22 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                 }}
                 aria-hidden
               />
-              {isUpdating ? "Updating…" : "Loading products…"}
+              {isUpdating ? t("updating") : t("loading")}
             </span>
           ) : showBlockingError ? (
-            <span style={{ color: "var(--destructive)" }}>Something went wrong.</span>
+            <span style={{ color: "var(--destructive)" }}>{t("error")}</span>
           ) : totalCount === 0 ? (
-            <span>No matching products</span>
+            <span>{t("none")}</span>
           ) : (
             <span>
-              Showing{" "}
-              <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
-                {showingFrom}–{showingTo}
-              </span>
-              {" of "}
-              <span style={{ fontWeight: 700, color: "var(--foreground)" }}>{totalCount}</span>
-              {hasMoreRemote ? " • Keep scrolling for more" : ""}
+              {t.rich(hasMoreRemote ? "showingMore" : "showing", {
+                from: String(showingFrom),
+                to: String(showingTo),
+                total: String(totalCount),
+                b: (chunks) => (
+                  <span style={{ fontWeight: 700, color: "var(--foreground)" }}>{chunks}</span>
+                ),
+              })}
             </span>
           )}
         </p>
@@ -450,7 +454,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             disabled={loadingMore}
             className="px-8 py-3"
           >
-            {loadingMore ? "Loading…" : "Show more from this search"}
+            {loadingMore ? t("loadingShort") : t("showMore")}
           </Button>
         </div>
       )}
@@ -458,7 +462,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
       {hasMoreRemote && !showBlockingError && !isBlockingLoad && (
         <div ref={loadMoreRef} className="flex justify-center py-4">
           <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-            {loadingMore ? "Loading more products…" : "Scroll to load more"}
+            {loadingMore ? t("loadingMore") : t("scrollMore")}
           </div>
         </div>
       )}
@@ -466,7 +470,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
       {!hasMoreRemote && products.length > 0 && !showBlockingError && !isBlockingLoad && (
         <div className="flex justify-center py-8">
           <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-            You&apos;ve reached the end of the catalogue
+            {t("end")}
           </div>
         </div>
       )}

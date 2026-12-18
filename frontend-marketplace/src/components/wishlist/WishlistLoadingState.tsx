@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 function SkeletonBlock({ className }: { className?: string }) {
   return (
     <div
@@ -31,8 +33,9 @@ function WishlistCardSkeleton() {
 }
 
 export default function WishlistLoadingState() {
+  const t = useTranslations("wishlist");
   return (
-    <div aria-busy="true" aria-label="Loading your wishlist items">
+    <div aria-busy="true" aria-label={t("loadingLabel")}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
         <WishlistCardSkeleton />
         <WishlistCardSkeleton />

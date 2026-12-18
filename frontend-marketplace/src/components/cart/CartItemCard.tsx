@@ -1,8 +1,8 @@
 "use client";
 import React, { memo, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { Minus, Plus, Trash2, Bookmark } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -48,6 +48,9 @@ const CartItemCard = memo<CartItemCardProps>(
     onIncreaseQuantity,
     onSaveForLater,
   }) => {
+    const t = useTranslations("cart.item");
+    const displayName = product.name || t("fallbackName");
+    const itemName = product.name || t("fallbackItem");
     const { addToWishlist } = useWishlist();
     const { user, token, loading: authLoading } = useAuth();
     const router = useRouter();
@@ -91,7 +94,7 @@ const CartItemCard = memo<CartItemCardProps>(
             : "opacity-100 translate-x-0"
         }`}
         style={{ borderBottom: "1px solid var(--sidebar-border)" }}
-        aria-label={`${product.name || "Product"}, quantity ${quantity}`}
+        aria-label={t("lineLabel", { name: displayName, quantity })}
       >
         <div className="flex gap-3 sm:gap-4">
           {/* Product image */}
@@ -104,7 +107,7 @@ const CartItemCard = memo<CartItemCardProps>(
             {imageUrl ? (
               <Image
                 src={imageUrl}
-                alt={product.name || "Product image"}
+                alt={product.name || t("imageAlt")}
                 width={88}
                 height={88}
                 className="w-[72px] h-[72px] sm:w-[88px] sm:h-[88px] object-cover rounded-xl"
@@ -130,7 +133,7 @@ const CartItemCard = memo<CartItemCardProps>(
                   className="font-semibold text-sm leading-snug hover:underline line-clamp-2 transition-colors"
                   style={{ color: "var(--foreground)" }}
                 >
-                  {product.name || "Product"}
+                  {displayName}
                 </Link>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <StorageBadge storage={product.storage} label={product.storage_label} />
@@ -157,7 +160,7 @@ const CartItemCard = memo<CartItemCardProps>(
                     className="text-xs leading-tight mt-0.5"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    £{unitPrice.toFixed(2)} each
+                    {t("each", { price: `£${unitPrice.toFixed(2)}` })}
                   </p>
                 )}
               </div>
@@ -171,12 +174,12 @@ const CartItemCard = memo<CartItemCardProps>(
                   className="flex items-center rounded-xl overflow-hidden"
                   style={{ border: "1px solid var(--sidebar-border)" }}
                   role="group"
-                  aria-label={`Quantity controls for ${product.name || "item"}`}
+                  aria-label={t("quantityControls", { name: itemName })}
                 >
                   <button
                     onClick={() => onDecreaseQuantity(product.id)}
                     disabled={quantity <= 1}
-                    aria-label={`Decrease quantity of ${product.name || "item"}`}
+                    aria-label={t("decrease", { name: itemName })}
                     className="flex items-center justify-center w-9 h-9 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{
                       background: "var(--sidebar-bg)",
@@ -195,7 +198,7 @@ const CartItemCard = memo<CartItemCardProps>(
                   </span>
                   <button
                     onClick={() => onIncreaseQuantity(product.id)}
-                    aria-label={`Increase quantity of ${product.name || "item"}`}
+                    aria-label={t("increase", { name: itemName })}
                     className="flex items-center justify-center w-9 h-9 transition-colors"
                     style={{
                       background: "var(--sidebar-bg)",
@@ -214,7 +217,7 @@ const CartItemCard = memo<CartItemCardProps>(
                       border: "1px solid var(--success-border)",
                     }}
                   >
-                    {freeUnits} free
+                    {t("free", { count: freeUnits })}
                   </span>
                 )}
               </div>
@@ -223,21 +226,21 @@ const CartItemCard = memo<CartItemCardProps>(
               <div className="flex items-center gap-0.5">
                 <button
                   onClick={handleSaveForLater}
-                  aria-label={`Save ${product.name || "item"} for later`}
+                  aria-label={t("saveLabel", { name: itemName })}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-[var(--sidebar-bg)]"
                   style={{ color: "var(--muted-foreground)" }}
                 >
                   <Bookmark className="w-3.5 h-3.5 shrink-0" />
-                  <span>Save</span>
+                  <span>{t("save")}</span>
                 </button>
                 <button
                   onClick={() => onRemove(product.id)}
-                  aria-label={`Remove ${product.name || "item"} from basket`}
+                  aria-label={t("removeLabel", { name: itemName })}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-70 active:scale-[0.97]"
                   style={{ color: "var(--destructive)" }}
                 >
                   <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Remove</span>
+                  <span>{t("remove")}</span>
                 </button>
               </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Button, ButtonProps } from "./Button";
 
 interface AddToCartButtonProps extends Omit<ButtonProps, "variant" | "icon"> {
@@ -21,6 +22,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
   compact = false,
   ...props
 }) => {
+  const t = useTranslations("productCard");
   const CartIcon = () => (
     <svg
       width="16"
@@ -65,7 +67,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
   if (!isInStock) {
     return (
       <Button variant="outline" disabled className="w-full" {...props}>
-        Out of Stock
+        {t("outOfStock")}
       </Button>
     );
   }
@@ -90,7 +92,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
           </span>
         ) : (
           <span className="flex-1 text-center font-medium text-sm">
-            {quantity} in cart
+            {t("inCart", { count: quantity })}
           </span>
         )}
         <Button
@@ -113,7 +115,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
       size={compact ? "sm" : props.size}
       {...props}
     >
-      {children || "Add to Cart"}
+      {children || t("addToCart")}
     </Button>
   );
 };

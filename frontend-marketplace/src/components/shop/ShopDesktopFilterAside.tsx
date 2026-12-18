@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { SlidersHorizontal } from "lucide-react";
 import { ShopFilterPanelContent } from "@/components/shop/ShopFilterPanelContent";
 import type { ShopCategoryRecord } from "@/components/shop/ShopFilterPanelContent";
@@ -20,10 +21,11 @@ export function ShopDesktopFilterAside({
   categories,
   categoriesLoading,
 }: ShopDesktopFilterAsideProps) {
+  const t = useTranslations("shop.filters");
   return (
     <aside
       className="hidden md:block shrink-0 self-start w-[min(100%,var(--sidebar-width))]"
-      aria-label="Product filters"
+      aria-label={t("label")}
     >
       <div
         className="sticky top-20 rounded-2xl border p-5 shadow-sm"
@@ -36,7 +38,7 @@ export function ShopDesktopFilterAside({
         <div className="flex items-center gap-2 mb-6">
           <SlidersHorizontal className="w-5 h-5 shrink-0" style={{ color: "var(--accent)" }} aria-hidden />
           <h2 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>
-            Refine results
+            {t("title")}
           </h2>
         </div>
         <ShopFilterPanelContent
@@ -55,6 +57,7 @@ interface ShopMobileFiltersTriggerProps {
 }
 
 export function ShopMobileFiltersTrigger({ onClick }: ShopMobileFiltersTriggerProps) {
+  const t = useTranslations("shop.filters");
   return (
     <Button
       type="button"
@@ -67,7 +70,7 @@ export function ShopMobileFiltersTrigger({ onClick }: ShopMobileFiltersTriggerPr
       iconPosition="left"
       aria-haspopup="dialog"
     >
-      Filters
+      {t("open")}
     </Button>
   );
 }

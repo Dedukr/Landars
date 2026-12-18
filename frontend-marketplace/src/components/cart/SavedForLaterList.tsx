@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Bookmark } from "lucide-react";
 import { getPrimaryProductImageUrl } from "@/lib/productImageUrl";
 
@@ -25,6 +26,7 @@ export default function SavedForLaterList({
   onMoveToCart,
   onRemoveSaved,
 }: SavedForLaterListProps) {
+  const t = useTranslations("cart");
   if (savedItems.length === 0) return null;
 
   return (
@@ -46,7 +48,7 @@ export default function SavedForLaterList({
           aria-hidden="true"
         />
         <h2 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-          Saved for later
+          {t("saved.title")}
         </h2>
       </div>
 
@@ -67,7 +69,7 @@ export default function SavedForLaterList({
                 {imageUrl ? (
                   <Image
                     src={imageUrl}
-                    alt={product.name || "Product"}
+                    alt={product.name || t("item.fallbackName")}
                     width={56}
                     height={56}
                     className="w-14 h-14 object-cover rounded-xl"
@@ -88,7 +90,7 @@ export default function SavedForLaterList({
                   className="text-sm font-medium truncate"
                   style={{ color: "var(--foreground)" }}
                 >
-                  {product.name || "Product"}
+                  {product.name || t("item.fallbackName")}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
                   £{parseFloat(product.price).toFixed(2)}
@@ -101,15 +103,15 @@ export default function SavedForLaterList({
                   className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:opacity-80"
                   style={{ color: "var(--primary)" }}
                 >
-                  Move to basket
+                  {t("saved.moveToBasket")}
                 </button>
                 <button
                   onClick={() => onRemoveSaved(productId)}
                   className="text-xs font-medium px-2 py-1.5 rounded-lg transition-colors hover:opacity-70"
                   style={{ color: "var(--destructive)" }}
-                  aria-label={`Remove ${product.name || "item"} from saved`}
+                  aria-label={t("saved.removeLabel", { name: product.name || t("item.fallbackItem") })}
                 >
-                  Remove
+                  {t("saved.remove")}
                 </button>
               </div>
             </div>

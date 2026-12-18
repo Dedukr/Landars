@@ -13,6 +13,7 @@
  */
 
 import { getClientApiBaseUrl } from "@/config/api";
+import { currentSiteLanguage, SITE_LANGUAGE_HEADER } from "@/i18n/siteLanguage";
 import {
   reportAuthClientEvent,
   type AuthClientOp,
@@ -65,6 +66,14 @@ export type HttpError = Error & {
   response?: HttpErrorResponse;
   isNetworkError?: boolean;
   isTimeout?: boolean;
+  /** The refresh cookie was refused: the user has to sign in again. */
+  isSessionExpired?: boolean;
+  /**
+   * `message` is the server's own text (`error` / `detail` / `message` / field errors),
+   * already in the site language. False when it is a bare "HTTP 500" placeholder or a
+   * message set by this client. Show the UI's own text then (`apiErrorMessage`).
+   */
+  hasServerMessage?: boolean;
 };
 
 /**
@@ -94,9 +103,13 @@ function buildHttpError(
   data: unknown,
   message?: string
 ): HttpError {
+  const serverMessage = message ? null : formatApiErrorMessage(data);
   const error = new Error(
-    message ?? formatApiErrorMessage(data, response.status, response.statusText)
+    message ??
+      serverMessage ??
+      `HTTP ${response.status}${response.statusText ? `: ${response.statusText}` : ""}`
   ) as HttpError;
+  error.hasServerMessage = serverMessage !== null;
   const details: HttpErrorResponse = { data, status: response.status };
   const requestId = extractRequestId(response, data);
   if (requestId) details.requestId = requestId;
@@ -561,13 +574,10 @@ function getAuthToken(): string | null {
  * Normalize DRF / custom API error payloads into a readable string.
  * Handles ``{error: string|string[]}``, ``{detail: ...}``, and field maps.
  */
-function formatApiErrorMessage(
-  errorData: unknown,
-  status: number,
-  statusText = ""
-): string {
+/** The server's own error text from a response body, or null when it has none. */
+function formatApiErrorMessage(errorData: unknown): string | null {
   if (!errorData || typeof errorData !== "object") {
-    return `HTTP ${status}${statusText ? `: ${statusText}` : ""}`;
+    return null;
   }
 
   const data = errorData as Record<string, unknown>;
@@ -597,7 +607,7 @@ function formatApiErrorMessage(
   }
   if (fieldMessages.length) return fieldMessages.join(" ");
 
-  return `HTTP ${status}${statusText ? `: ${statusText}` : ""}`;
+  return null;
 }
 
 /**
@@ -656,6 +666,13 @@ export class HttpClient {
         }
       }
       headers.set("X-CSRFToken", token);
+    }
+
+    // The page's language (none on staff pages): API messages and catalogue text come
+    // back in it, and a signed-in customer's emails follow it.
+    const siteLanguage = currentSiteLanguage();
+    if (siteLanguage && !headers.has(SITE_LANGUAGE_HEADER)) {
+      headers.set(SITE_LANGUAGE_HEADER, siteLanguage);
     }
 
     // Add Content-Type if not already set (skip for FormData — browser sets boundary)
@@ -734,7 +751,9 @@ export class HttpClient {
         if (!currentToken || currentToken === tokenAtStart) {
           this.triggerLogout();
         }
-        throw new Error("Authentication failed. Please log in again.");
+        const error = new Error("Authentication failed. Please log in again.") as HttpError;
+        error.isSessionExpired = true;
+        throw error;
       } else {
         // Transient (network/timeout/429/5xx): the session may still be valid - do NOT log out.
         const error = new Error(

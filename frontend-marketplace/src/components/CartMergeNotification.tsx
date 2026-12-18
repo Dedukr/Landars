@@ -6,6 +6,7 @@
 
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { useCart } from "@/contexts/CartContext";
 
 interface CartMergeNotificationProps {
@@ -19,6 +20,7 @@ export const CartMergeNotification: React.FC<CartMergeNotificationProps> = ({
   autoHide = true,
   hideDelay = 3000,
 }) => {
+  const t = useTranslations("cart.merge");
   const { mergeConflicts, lastMergeSummary } = useCart();
   const [isVisible, setIsVisible] = useState(false);
 
@@ -60,12 +62,12 @@ export const CartMergeNotification: React.FC<CartMergeNotificationProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <h3 className="font-semibold text-sm">Cart Updated</h3>
+            <h3 className="font-semibold text-sm">{t("title")}</h3>
           </div>
           <button
             onClick={handleDismiss}
             className="text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Dismiss notification"
+            aria-label={t("dismiss")}
           >
             <svg
               className="w-4 h-4"

@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Package, ArrowRight } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -46,6 +47,7 @@ function getProductImage(p: Product): string | null {
 }
 
 export default function HeroProductPreview() {
+  const t = useTranslations("home.preview");
   const [products, setProducts] = useState<Product[]>([]);
   const [loaded, setLoaded] = useState(false);
   const { occasion } = useSeason();
@@ -84,14 +86,14 @@ export default function HeroProductPreview() {
           className="text-xs font-semibold uppercase tracking-wider"
           style={{ color: "var(--muted-foreground)" }}
         >
-          From our range
+          {t("fromRange")}
         </span>
         <Link
           href="/shop"
           className="text-xs font-medium flex items-center gap-1 transition-opacity hover:opacity-70"
           style={{ color: "var(--accent)" }}
         >
-          See all
+          {t("seeAll")}
           <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
@@ -176,7 +178,7 @@ export default function HeroProductPreview() {
           borderStyle: "dashed",
         }}
       >
-        Browse all products
+        {t("browseAll")}
         <ArrowRight className="w-3 h-3" />
       </Link>
     </div>

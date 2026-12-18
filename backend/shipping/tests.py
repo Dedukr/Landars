@@ -300,3 +300,41 @@ class ShipmentMergedCheckoutFieldsTests(SimpleTestCase):
         field_names = {f.name for f in Shipment._meta.get_fields()}
         self.assertIn("shipping_method_id", field_names)
         self.assertIn("sendcloud_inputs", field_names)
+
+
+class CarrierStatusCodeTests(SimpleTestCase):
+    """Sendcloud's free-text carrier status becomes a stable, translatable code."""
+
+    def test_exact_messages_ignore_case_and_whitespace(self):
+        from shipping.carrier_status import carrier_status_code
+
+        self.assertEqual(carrier_status_code("In transit"), "in_transit")
+        self.assertEqual(carrier_status_code("  DELIVERED "), "delivered")
+        self.assertEqual(carrier_status_code("Ready to send"), "label_created")
+
+    def test_out_for_delivery_is_not_read_as_delivered(self):
+        from shipping.carrier_status import carrier_status_code
+
+        self.assertEqual(
+            carrier_status_code("Out for delivery today"), "out_for_delivery"
+        )
+        self.assertEqual(
+            carrier_status_code("Parcel is out for delivery"), "out_for_delivery"
+        )
+
+    def test_substring_and_status_id_fallbacks(self):
+        from shipping.carrier_status import carrier_status_code
+
+        self.assertEqual(
+            carrier_status_code("Delivery failed - nobody home"), "shipment_failed"
+        )
+        self.assertEqual(carrier_status_code("Something new", 999), "pending_shipment")
+        self.assertEqual(carrier_status_code("Something new", 1000), "label_created")
+
+    def test_unknown_or_empty_is_none(self):
+        from shipping.carrier_status import carrier_status_code
+
+        self.assertIsNone(carrier_status_code("Something new"))
+        self.assertIsNone(carrier_status_code("Something new", 4))
+        self.assertIsNone(carrier_status_code(""))
+        self.assertIsNone(carrier_status_code(None))

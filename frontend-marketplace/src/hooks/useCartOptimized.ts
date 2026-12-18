@@ -8,6 +8,7 @@ import {
   type CachedListingProduct,
 } from "@/utils/listingProductCache";
 import { getPersistedUserId } from "@/utils/persistedUser";
+import { withLang } from "@/i18n/siteLanguage";
 
 type Product = CachedListingProduct;
 
@@ -130,7 +131,7 @@ export const useCartOptimized = () => {
       const runFetch = async (ids: number[]) => {
         const productPromises = ids.map(async (productId) => {
           try {
-            const res = await fetch(`/api/products/${productId}/`);
+            const res = await fetch(withLang(`/api/products/${productId}/`));
             if (!res.ok) return null;
             return (await res.json()) as Product | null;
           } catch (error) {

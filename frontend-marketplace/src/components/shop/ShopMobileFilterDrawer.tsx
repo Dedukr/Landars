@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { getVisibleFocusables } from "@/lib/focusTrap";
@@ -15,9 +16,10 @@ interface ShopMobileFilterDrawerProps {
 export function ShopMobileFilterDrawer({
   open,
   onClose,
-  title = "Filters",
+  title,
   children,
 }: ShopMobileFilterDrawerProps) {
+  const t = useTranslations("shop");
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -94,7 +96,7 @@ export function ShopMobileFilterDrawer({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Dismiss filters backdrop"
+        aria-label={t("drawer.dismiss")}
         className="flex-1 min-h-[100dvh]"
         style={{ background: "rgba(0,0,0,0.45)" }}
         onClick={onClose}
@@ -113,7 +115,7 @@ export function ShopMobileFilterDrawer({
           style={{ borderBottomColor: "var(--sidebar-border)" }}
         >
           <h2 id="shop-filter-drawer-title" className="text-lg font-bold" style={{ color: "var(--foreground)" }}>
-            {title}
+            {title ?? t("filters.open")}
           </h2>
           <button
             type="button"
@@ -121,7 +123,7 @@ export function ShopMobileFilterDrawer({
             onClick={onClose}
             className="p-2.5 rounded-lg transition-opacity hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             style={{ color: "var(--muted-foreground)" }}
-            aria-label="Close filters"
+            aria-label={t("drawer.close")}
           >
             <X className="w-6 h-6" />
           </button>
@@ -132,7 +134,7 @@ export function ShopMobileFilterDrawer({
           style={{ borderTopColor: "var(--sidebar-border)", background: "var(--card-bg)" }}
         >
           <Button type="button" variant="primary" fullWidth size="lg" onClick={onClose}>
-            View results
+            {t("drawer.viewResults")}
           </Button>
         </div>
       </div>

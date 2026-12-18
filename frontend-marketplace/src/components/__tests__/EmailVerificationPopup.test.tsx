@@ -109,7 +109,7 @@ describe("EmailVerificationPopup", () => {
   describe("copy", () => {
     it("says a link was sent when the email was queued (default)", () => {
       renderPopup();
-      expect(screen.getByText("Check Your Email")).toBeInTheDocument();
+      expect(screen.getByText("Check your email")).toBeInTheDocument();
       expect(
         screen.getByText(/We've sent a verification link to/i)
       ).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("EmailVerificationPopup", () => {
 
     it("says the account exists but no email went out when emailQueued is false", () => {
       renderPopup({ emailQueued: false });
-      expect(screen.getByText("Account Created")).toBeInTheDocument();
+      expect(screen.getByText("Account created")).toBeInTheDocument();
       expect(
         screen.getByText(/couldn't send the verification email to/i)
       ).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("EmailVerificationPopup", () => {
       renderPopup({ emailQueued: false });
       fireEvent.click(resendButton());
       await flush();
-      expect(screen.getByText("Check Your Email")).toBeInTheDocument();
+      expect(screen.getByText("Check your email")).toBeInTheDocument();
       expect(screen.queryByText(/couldn't send/i)).not.toBeInTheDocument();
     });
   });

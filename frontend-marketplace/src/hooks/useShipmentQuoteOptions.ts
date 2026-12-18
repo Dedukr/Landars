@@ -3,6 +3,7 @@
  */
 
 import { useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { httpClient } from "@/utils/httpClient";
 import { SHIPPING_QUOTE_OPTIONS_URL } from "@/constants/shippingBackend";
 
@@ -36,6 +37,7 @@ export interface ShipmentQuoteCartItem {
 }
 
 export function useShipmentQuoteOptions() {
+  const t = useTranslations("shipping.quoteErrors");
   const [options, setOptions] = useState<ShipmentQuoteOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function useShipmentQuoteOptions() {
   const fetchShipmentQuotes = useCallback(
     async (address: ShipmentQuoteAddress, items: ShipmentQuoteCartItem[]) => {
       if (!address.country || !address.postal_code) {
-        setError("Country and postal code are required");
+        setError(t("missingPostcode"));
         return;
       }
 
@@ -72,20 +74,18 @@ export function useShipmentQuoteOptions() {
         if (response.success && response.options) {
           setOptions(response.options);
         } else {
-          setError(response.error || "Failed to fetch delivery quotes");
+          setError(response.error || t("failed"));
           setOptions([]);
         }
       } catch (err) {
         console.error("Error fetching shipment quotes:", err);
-        setError(
-          "Unable to fetch delivery quotes. Please check your address and try again."
-        );
+        setError(t("unavailable"));
         setOptions([]);
       } finally {
         setLoading(false);
       }
     },
-    []
+    [t]
   );
 
   const clearOptions = useCallback(() => {

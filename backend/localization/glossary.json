@@ -1,0 +1,576 @@
+{
+  "version": 1,
+  "about": "Mandatory terminology for Russian (ru) and Ukrainian (uk) translations of the Landar's Food storefront. Used by every automatic translation (catalogue, website interface, server messages, emails). Edit freely: after a change run `manage.py translate_content --force` and the UI/po commands with --force to re-apply it. Entries marked review=true were open questions when the glossary was drafted.",
+  "style": [
+    "Address the customer politely with the plural 'you', written in lowercase: Russian 'вы', Ukrainian 'ви' (not 'ты'/'ти', not capitalised 'Вы').",
+    "Russian: write 'ё' where it belongs (ещё, тушёная, сгущёнка).",
+    "Quotation marks: «ёлочки» in both languages. The Ukrainian apostrophe is the plain ' character (м'ясо, в'ялене).",
+    "Buttons and calls to action: infinitive in Russian ('Добавить в корзину'), infinitive in Ukrainian ('Додати в кошик').",
+    "Prices stay in pounds with the £ sign before the number (£12.50); do not convert currency or rewrite numbers.",
+    "Dates and times inside sentences follow the target language's normal wording; keep any placeholder that inserts them."
+  ],
+  "keep_as_is": [
+    "Landar's Food",
+    "Royal Mail",
+    "Stripe",
+    "Sendcloud",
+    "WhatsApp",
+    "Google",
+    "Apple Pay",
+    "Google Pay",
+    "PayPal",
+    "VAT"
+  ],
+  "terms": [
+    {
+      "en": "Pelmeni / Dumplings (the Pelmeni card)",
+      "ru": "пельмени",
+      "uk": "пельмені",
+      "note": "'Dumplings stuffed with Beef' are pelmeni: 'Пельмени с говядиной' / 'Пельмені з яловичиною'. Never 'клёцки', 'галушки' or 'дамплинги'."
+    },
+    {
+      "en": "Varenyky",
+      "ru": "вареники",
+      "uk": "вареники",
+      "note": "Drop the English gloss '(dumplings)'."
+    },
+    {
+      "en": "Lazy Varenyky",
+      "ru": "ленивые вареники",
+      "uk": "ліниві вареники"
+    },
+    {
+      "en": "Chebureky / Chebureks",
+      "ru": "чебуреки",
+      "uk": "чебуреки"
+    },
+    {
+      "en": "Cabbage Rolls",
+      "ru": "голубцы",
+      "uk": "голубці"
+    },
+    {
+      "en": "Stuffed Peppers",
+      "ru": "фаршированный перец",
+      "uk": "фарширований перець",
+      "note": "In titles: 'Перец, фаршированный курицей' / 'Перець, фарширований куркою'."
+    },
+    {
+      "en": "Crepes (thin, rolled with a filling)",
+      "ru": "блинчики",
+      "uk": "млинці",
+      "note": "Savoury Stuffed Crepes: 'Блинчики с начинкой' / 'Млинці з начинкою'."
+    },
+    {
+      "en": "Pancakes & Crepes (shelf)",
+      "ru": "блины и блинчики",
+      "uk": "млинці та оладки"
+    },
+    {
+      "en": "Potato Pancakes (Deruny)",
+      "ru": "деруны",
+      "uk": "деруни",
+      "note": "One word in both languages, as in the English name (Deruny): 'Деруны' / 'Деруни', never 'драники'."
+    },
+    {
+      "en": "Cheesecakes (Syrniki)",
+      "ru": "сырники",
+      "uk": "сирники",
+      "note": "Never 'чизкейк'."
+    },
+    {
+      "en": "Cottage cheese (tvorog)",
+      "ru": "творог",
+      "uk": "сир",
+      "note": "Sweet cottage cheese: 'сладкий творог' / 'солодкий сир'. Salted: 'солёный творог' / 'солоний сир'."
+    },
+    {
+      "en": "Cottage Cheese Casserole",
+      "ru": "творожная запеканка",
+      "uk": "сирна запіканка"
+    },
+    {
+      "en": "Cream cheese",
+      "ru": "сливочный сыр",
+      "uk": "вершковий сир"
+    },
+    {
+      "en": "Aspic (Holodez)",
+      "ru": "холодец",
+      "uk": "холодець"
+    },
+    {
+      "en": "Pork Fat (Salo)",
+      "ru": "сало",
+      "uk": "сало"
+    },
+    {
+      "en": "Cutlets",
+      "ru": "котлеты",
+      "uk": "котлети"
+    },
+    {
+      "en": "Chicken Kyiv",
+      "ru": "котлета по-киевски",
+      "uk": "котлета по-київськи"
+    },
+    {
+      "en": "Meatballs (main dish, in sauce)",
+      "ru": "тефтели",
+      "uk": "тефтелі",
+      "note": "Small meatballs in soup are 'фрикадельки' / 'фрикадельки'."
+    },
+    {
+      "en": "Fried Pies",
+      "ru": "жареные пирожки",
+      "uk": "смажені пиріжки"
+    },
+    {
+      "en": "Belyashi",
+      "ru": "беляши",
+      "uk": "біляші"
+    },
+    {
+      "en": "Buns (with a filling)",
+      "ru": "булочки",
+      "uk": "булочки"
+    },
+    {
+      "en": "Donuts",
+      "ru": "пончики",
+      "uk": "пончики"
+    },
+    {
+      "en": "Fruit Marshmallows",
+      "ru": "фруктовый зефир",
+      "uk": "фруктовий зефір",
+      "note": "Airy fruit zefir (fruit purée whipped with egg white), not pastila and not American marshmallow."
+    },
+    {
+      "en": "Jerky",
+      "ru": "вяленое мясо",
+      "uk": "в'ялене м'ясо",
+      "note": "Beef Jerky: 'Вяленая говядина' / 'В'ялена яловичина'."
+    },
+    {
+      "en": "Homemade Sausages",
+      "ru": "домашние колбаски",
+      "uk": "домашні ковбаски"
+    },
+    {
+      "en": "Quiche",
+      "ru": "киш",
+      "uk": "кіш"
+    },
+    {
+      "en": "Nut-shaped biscuits",
+      "ru": "печенье «Орешки»",
+      "uk": "печиво «Горішки»"
+    },
+    {
+      "en": "Condensed milk",
+      "ru": "сгущёнка",
+      "uk": "згущене молоко"
+    },
+    {
+      "en": "Korean Carrot Salad",
+      "ru": "морковь по-корейски",
+      "uk": "морква по-корейськи"
+    },
+    {
+      "en": "Beetroot Salad Vinaigrette",
+      "ru": "винегрет",
+      "uk": "вінегрет"
+    },
+    {
+      "en": "Olivier Salad",
+      "ru": "салат «Оливье»",
+      "uk": "салат «Олів'є»"
+    },
+    {
+      "en": "Shuba Salad (herring under the vegetables)",
+      "ru": "селёдка под шубой",
+      "uk": "оселедець під шубою"
+    },
+    {
+      "en": "Mimosa salad",
+      "ru": "салат «Мимоза»",
+      "uk": "салат «Мімоза»"
+    },
+    {
+      "en": "Pheasant's Nest Salad",
+      "ru": "салат «Гнездо глухаря»",
+      "uk": "салат «Гніздо глухаря»",
+      "note": "The classic Slavic salad name."
+    },
+    {
+      "en": "Crab Sticks Salad",
+      "ru": "крабовый салат",
+      "uk": "крабовий салат"
+    },
+    {
+      "en": "Herring forshmak",
+      "ru": "форшмак из сельди",
+      "uk": "форшмак з оселедця"
+    },
+    {
+      "en": "Kutia",
+      "ru": "кутья",
+      "uk": "кутя"
+    },
+    {
+      "en": "Lecho",
+      "ru": "лечо",
+      "uk": "лечо"
+    },
+    {
+      "en": "Adjika",
+      "ru": "аджика",
+      "uk": "аджика"
+    },
+    {
+      "en": "Aubergine spread (caviar)",
+      "ru": "баклажанная икра",
+      "uk": "баклажанна ікра"
+    },
+    {
+      "en": "Liver Cake",
+      "ru": "печёночный торт",
+      "uk": "печінковий торт"
+    },
+    {
+      "en": "Liver Pancakes",
+      "ru": "печёночные оладьи",
+      "uk": "печінкові оладки"
+    },
+    {
+      "en": "Honey Cake",
+      "ru": "медовик",
+      "uk": "медовик"
+    },
+    {
+      "en": "Napoleon Cake",
+      "ru": "торт «Наполеон»",
+      "uk": "торт «Наполеон»"
+    },
+    {
+      "en": "Stollen",
+      "ru": "штоллен",
+      "uk": "штолен"
+    },
+    {
+      "en": "Cinnabons",
+      "ru": "синнабоны",
+      "uk": "сінабони"
+    },
+    {
+      "en": "French-style Meat",
+      "ru": "мясо по-французски",
+      "uk": "м'ясо по-французьки"
+    },
+    {
+      "en": "Pork Schnitzel (Chops)",
+      "ru": "свиные отбивные",
+      "uk": "свинячі відбивні"
+    },
+    {
+      "en": "Chicken Tabaka",
+      "ru": "цыплёнок табака",
+      "uk": "курча табака"
+    },
+    {
+      "en": "Julienne",
+      "ru": "жюльен",
+      "uk": "жульєн"
+    },
+    {
+      "en": "Pilaf",
+      "ru": "плов",
+      "uk": "плов"
+    },
+    {
+      "en": "Borscht",
+      "ru": "борщ",
+      "uk": "борщ"
+    },
+    {
+      "en": "Okroshka",
+      "ru": "окрошка",
+      "uk": "окрошка"
+    },
+    {
+      "en": "Solyanka",
+      "ru": "солянка",
+      "uk": "солянка"
+    },
+    {
+      "en": "Goulash",
+      "ru": "гуляш",
+      "uk": "гуляш"
+    },
+    {
+      "en": "Stewed Cabbage",
+      "ru": "тушёная капуста",
+      "uk": "тушкована капуста"
+    },
+    {
+      "en": "Sauerkraut",
+      "ru": "квашеная капуста",
+      "uk": "квашена капуста"
+    },
+    {
+      "en": "Tiramisu",
+      "ru": "тирамису",
+      "uk": "тірамісу"
+    },
+    {
+      "en": "French-style Apple Pie (Charlotte)",
+      "ru": "шарлотка",
+      "uk": "шарлотка"
+    },
+    {
+      "en": "Semi-ready (marinated, to cook at home)",
+      "ru": "полуфабрикат",
+      "uk": "напівфабрикат"
+    },
+    {
+      "en": "Marinated Meat for Grill",
+      "ru": "маринованное мясо для гриля",
+      "uk": "мариноване м'ясо для гриля"
+    },
+    {
+      "en": "Pâté",
+      "ru": "паштет",
+      "uk": "паштет"
+    },
+    {
+      "en": "Ready Meals",
+      "ru": "готовые блюда",
+      "uk": "готові страви"
+    },
+    {
+      "en": "Main Dishes",
+      "ru": "основные блюда",
+      "uk": "основні страви"
+    },
+    {
+      "en": "Sides",
+      "ru": "гарниры",
+      "uk": "гарніри"
+    },
+    {
+      "en": "Cold Starters",
+      "ru": "холодные закуски",
+      "uk": "холодні закуски"
+    },
+    {
+      "en": "Champignons",
+      "ru": "шампиньоны",
+      "uk": "шампіньйони",
+      "note": "Ukrainian 'шампіньйони' (the shop word), not 'печериці'."
+    },
+    {
+      "en": "Cherry (in pastry, desserts, varenyky)",
+      "ru": "вишня",
+      "uk": "вишня",
+      "note": "Sour cherry is also 'вишня'. Cherry tomatoes: 'черри' / 'чері'."
+    },
+    {
+      "en": "Poppy seeds",
+      "ru": "мак",
+      "uk": "мак"
+    },
+    {
+      "en": "Spring onion",
+      "ru": "зелёный лук",
+      "uk": "зелена цибуля"
+    },
+    {
+      "en": "Fried onion",
+      "ru": "жареный лук",
+      "uk": "смажена цибуля"
+    },
+    {
+      "en": "Beef",
+      "ru": "говядина",
+      "uk": "яловичина"
+    },
+    {
+      "en": "Pork",
+      "ru": "свинина",
+      "uk": "свинина"
+    },
+    {
+      "en": "Lamb",
+      "ru": "баранина",
+      "uk": "баранина"
+    },
+    {
+      "en": "Turkey",
+      "ru": "индейка",
+      "uk": "індичка"
+    },
+    {
+      "en": "Chicken",
+      "ru": "курица",
+      "uk": "курка"
+    },
+    {
+      "en": "Meat (as a filling: a pork and beef mix)",
+      "ru": "мясо",
+      "uk": "м'ясо"
+    },
+    {
+      "en": "Herring",
+      "ru": "сельдь",
+      "uk": "оселедець"
+    },
+    {
+      "en": "Hake",
+      "ru": "хек",
+      "uk": "хек"
+    },
+    {
+      "en": "Beetroot",
+      "ru": "свёкла",
+      "uk": "буряк"
+    },
+    {
+      "en": "Walnuts",
+      "ru": "грецкие орехи",
+      "uk": "волоські горіхи"
+    },
+    {
+      "en": "Dill",
+      "ru": "укроп",
+      "uk": "кріп"
+    },
+    {
+      "en": "Garlic",
+      "ru": "чеснок",
+      "uk": "часник"
+    },
+    {
+      "en": "Onion",
+      "ru": "лук",
+      "uk": "цибуля"
+    },
+    {
+      "en": "Sour cream",
+      "ru": "сметана",
+      "uk": "сметана"
+    },
+    {
+      "en": "Frozen (storage badge on a product)",
+      "ru": "заморожено",
+      "uk": "заморожено"
+    },
+    {
+      "en": "Fresh (storage badge: chilled, not frozen)",
+      "ru": "свежее",
+      "uk": "свіже"
+    },
+    {
+      "en": "Frozen (shop section)",
+      "ru": "замороженные продукты",
+      "uk": "заморожені продукти"
+    },
+    {
+      "en": "Delivery by post",
+      "ru": "доставка почтой",
+      "uk": "доставка поштою"
+    },
+    {
+      "en": "Regular (size)",
+      "ru": "обычный",
+      "uk": "звичайний"
+    },
+    {
+      "en": "Mini (size)",
+      "ru": "мини",
+      "uk": "міні"
+    },
+    {
+      "en": "Filling (choice heading)",
+      "ru": "начинка",
+      "uk": "начинка"
+    },
+    {
+      "en": "Flavour (choice heading)",
+      "ru": "вкус",
+      "uk": "смак"
+    },
+    {
+      "en": "Size (choice heading)",
+      "ru": "размер",
+      "uk": "розмір"
+    },
+    {
+      "en": "Basket / Cart",
+      "ru": "корзина",
+      "uk": "кошик"
+    },
+    {
+      "en": "Checkout",
+      "ru": "оформление заказа",
+      "uk": "оформлення замовлення"
+    },
+    {
+      "en": "Order",
+      "ru": "заказ",
+      "uk": "замовлення"
+    },
+    {
+      "en": "Wishlist",
+      "ru": "избранное",
+      "uk": "обране"
+    },
+    {
+      "en": "Holiday order (Christmas / New Year)",
+      "ru": "праздничный заказ",
+      "uk": "святкове замовлення"
+    },
+    {
+      "en": "Collection (picking the order up)",
+      "ru": "самовывоз",
+      "uk": "самовивіз"
+    },
+    {
+      "en": "Postcode",
+      "ru": "почтовый индекс",
+      "uk": "поштовий індекс"
+    },
+    {
+      "en": "Sign in / Log in",
+      "ru": "войти",
+      "uk": "увійти"
+    },
+    {
+      "en": "Sign up / Register",
+      "ru": "зарегистрироваться",
+      "uk": "зареєструватися"
+    }
+  ],
+  "units": {
+    "g": {
+      "ru": "г",
+      "uk": "г"
+    },
+    "kg": {
+      "ru": "кг",
+      "uk": "кг"
+    },
+    "ml": {
+      "ru": "мл",
+      "uk": "мл"
+    },
+    "l": {
+      "ru": "л",
+      "uk": "л"
+    },
+    "pcs": {
+      "ru": "шт.",
+      "uk": "шт."
+    }
+  }
+}

@@ -1,0 +1,1551 @@
+{
+  "metadata": {
+    "defaultTitle": "Ukrainian, Slavic, European cuisine",
+    "description": "Homemade semi-prepared products, ready meals, sausages and meat products, fresh bakery items, and desserts."
+  },
+  "header": {
+    "nav": {
+      "home": "Home",
+      "shop": "Shop",
+      "reviews": "Reviews",
+      "about": "About Us",
+      "contact": "Contact Us"
+    },
+    "userMenu": {
+      "profile": "My Profile",
+      "orders": "My Orders",
+      "adminPanel": "Admin Panel",
+      "festivalTill": "Festival Till",
+      "logOut": "Log Out",
+      "open": "User menu"
+    },
+    "wishlist": "Wishlist",
+    "cart": "{count, plural, =0 {Cart, empty} one {Cart, # item} other {Cart, # items}}",
+    "toggleMenu": "Menu",
+    "signIn": "Sign In",
+    "signUp": "Sign Up"
+  },
+  "language": {
+    "label": "Language",
+    "change": "Change language, current: {language}"
+  },
+  "footer": {
+    "logoAlt": "Landar's Food logo",
+    "tagline": "Authentic Eastern European foods delivered across the UK. Bringing the finest traditional flavours to your door since day one.",
+    "familyBusiness": "UK Family Business",
+    "quickLinks": {
+      "title": "Quick Links",
+      "shop": "Shop",
+      "about": "About Us",
+      "contact": "Contact",
+      "orders": "My Orders",
+      "wishlist": "Wishlist"
+    },
+    "account": {
+      "title": "My Account",
+      "profile": "My Account",
+      "trackOrder": "Track Order",
+      "cart": "Shopping Cart",
+      "checkout": "Checkout"
+    },
+    "contact": {
+      "title": "Get in Touch",
+      "whatsappLabel": "Chat with us on WhatsApp",
+      "location": "Kent, England, DA10"
+    },
+    "copyright": "© {year} Landar's Food. All rights reserved.",
+    "about": "About",
+    "contactLink": "Contact"
+  },
+  "home": {
+    "metadata": {
+      "title": "Ukrainian, Slavic, European cuisine",
+      "description": "Homemade semi-prepared products, ready meals, sausages and meat products, fresh bakery items, and desserts."
+    },
+    "hero": {
+      "badge": "Ukrainian and Eastern European food · Delivered Across the UK",
+      "experience": "Four years of experience",
+      "headlineTop": "Discover the <accent>Flavours</accent>",
+      "headlineBottom": "of Eastern Europe",
+      "subtitle": "Homemade Food & Catering Delivered Across England",
+      "searchPlaceholder": "Search sausages, cheese, bread…",
+      "searchLabel": "Search products",
+      "search": "Search",
+      "browseAll": "Browse All Products",
+      "howItWorks": "How it works",
+      "trust": {
+        "delivery": "UK-Wide Delivery",
+        "fresh": "Freshly Selected",
+        "range": "100+ Products",
+        "families": "Trusted by Families"
+      }
+    },
+    "preview": {
+      "fromRange": "From our range",
+      "seeAll": "See all",
+      "browseAll": "Browse all products"
+    },
+    "sections": {
+      "popularTitle": "Most popular picks",
+      "popularSubtitle": "Best sellers by units sold",
+      "freshTitle": "Fresh picks",
+      "freshSubtitle": "Newly added"
+    },
+    "categories": {
+      "title": "Shop by category",
+      "subtitle": "Browse",
+      "seeAll": "See all products"
+    },
+    "howItWorks": {
+      "eyebrow": "Simple process",
+      "title": "How it works",
+      "intro": "Ordering your favourite Eastern European foods is straightforward and takes just a few minutes.",
+      "browse": {
+        "title": "Browse the range",
+        "description": "Explore our full selection of Eastern European foods — from sausages and dairy to pastries and pantry staples. Filter by category or search by name."
+      },
+      "basket": {
+        "title": "Add to your basket",
+        "description": "Select the products you want and add them to your cart. Review quantities, check product details, and adjust your order at any time."
+      },
+      "order": {
+        "title": "Submit your order",
+        "description": "Enter your delivery details and place your order request. We'll confirm the details and arrange delivery across the UK."
+      }
+    },
+    "benefits": {
+      "eyebrow": "Why choose us",
+      "title": "What makes Landar's Food different",
+      "intro": "We are a UK family business dedicated to bringing the finest Eastern European foods straight to your door.",
+      "fresh": {
+        "title": "Freshly sourced",
+        "description": "Every product is carefully selected for authenticity and freshness. We only stock what meets our quality standards."
+      },
+      "delivery": {
+        "title": "UK-wide delivery",
+        "description": "We deliver across the UK using Royal Mail and trusted couriers. Chilled products are packaged to maintain the cold chain."
+      },
+      "recipes": {
+        "title": "Authentic recipes",
+        "description": "From traditional sausages to aged dairy and time-honoured pastries — every product honours Eastern European culinary heritage."
+      },
+      "mobile": {
+        "title": "Mobile-friendly ordering",
+        "description": "Browse and order from any device. Our shop is fully optimised for mobile, tablet, and desktop."
+      },
+      "service": {
+        "title": "Friendly customer service",
+        "description": "Have a question about an order or product? Our team is here to help by email or phone during business hours."
+      },
+      "simple": {
+        "title": "Simple and clear process",
+        "description": "Browse, select, and submit your order in minutes. No hidden steps, no complicated checkout — just straightforward ordering."
+      }
+    },
+    "cta": {
+      "title": "Ready to see what's available today?",
+      "text": "Explore our full range of authentic Eastern European foods and place your order. It only takes a few minutes.",
+      "shop": "Browse the Shop",
+      "about": "Learn about us"
+    },
+    "card": {
+      "soldHint": "Units sold on completed orders",
+      "sold": "{count, plural, one {# sold} other {# sold}}",
+      "view": "View"
+    },
+    "previewSection": {
+      "seeAll": "See all",
+      "unavailable": "Products unavailable right now. <link>Browse the shop</link>",
+      "empty": "No products available yet. <link>Check the full shop</link>",
+      "seeAllProducts": "See all products"
+    }
+  },
+  "common": {
+    "seeAll": "See all"
+  },
+  "product": {
+    "metadata": {
+      "fallbackTitle": "Product",
+      "fallbackDescription": "Browse our range on Landar's Food. This product may not be available.",
+      "description": "Shop {name} at Landar's Food."
+    },
+    "page": {
+      "errorTitle": "Something went wrong",
+      "errorText": "We could not load this product. Please check your connection and try again.",
+      "retry": "Try again",
+      "backToShop": "Back to shop",
+      "backToShopArrow": "← Back to shop",
+      "unavailable": "Unavailable",
+      "lowStock": "Low stock",
+      "pricingInDetails": "See details for pricing",
+      "promoApplied": "{offer} — applied automatically in your basket.",
+      "about": "About this item",
+      "quantity": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "notForOrderType": "Not for this order type",
+      "addMore": "Add more to basket",
+      "addToBasket": "Add to basket",
+      "inBasket": "{count, plural, one {# in your basket} other {# in your basket}}",
+      "remove": "Remove",
+      "mobileBar": "Basket and add to order",
+      "price": "Price"
+    },
+    "details": {
+      "title": "Product details",
+      "hint": "Tap a section to expand",
+      "specifications": "Specifications",
+      "nutrition": "Nutrition",
+      "calories": "Calories",
+      "protein": "Protein",
+      "carbs": "Carbs",
+      "fat": "Fat",
+      "gramsSuffix": "g",
+      "ingredients": "Ingredients",
+      "allergens": "Allergens",
+      "mayContain": "Contains or may contain:",
+      "storage": "Storage & shelf life",
+      "shelfLife": "Shelf life:"
+    },
+    "options": {
+      "storage": "Fresh or frozen",
+      "filling": "Filling",
+      "size": "Size",
+      "frozenOnly": "Frozen only",
+      "freshOnly": "Fresh only",
+      "withFilling": "With {filling}",
+      "withSize": "Size {size}",
+      "frozenShort": "Frozen",
+      "readyShort": "Ready",
+      "otherChoice": "{option} — available with a different choice",
+      "done": "Done"
+    },
+    "gallery": {
+      "photoComingSoon": "Photo coming soon",
+      "scroll": "{name} photos — scroll or swipe sideways",
+      "previous": "Previous image",
+      "next": "Next image",
+      "thumbnails": "Product images"
+    },
+    "notFound": {
+      "title": "We could not find this product.",
+      "text": "This item may no longer be available.",
+      "backToShop": "Back to shop"
+    },
+    "trust": {
+      "title": "Why shop with us",
+      "ordering": "Simple ordering process",
+      "information": "Clear product information",
+      "fresh": "Fresh selection",
+      "browse": "Easy to browse"
+    }
+  },
+  "shop": {
+    "metadata": {
+      "title": "Shop",
+      "description": "Browse our full range of authentic Eastern European foods — sausages, dairy, pastries, and more. Filter by category, search by name, and order for UK-wide delivery."
+    },
+    "resetFilters": "Reset filters",
+    "filters": {
+      "label": "Product filters",
+      "title": "Refine results",
+      "open": "Filters",
+      "show": "Show",
+      "hide": "Hide",
+      "storageTitle": "Fresh or frozen",
+      "storageAll": "All products",
+      "storageFrozen": "Frozen",
+      "storageFresh": "Fresh",
+      "byPost": "Can be sent by post",
+      "categoriesTitle": "Categories",
+      "categoriesLoading": "Loading categories…",
+      "categoriesEmpty": "No categories available.",
+      "priceTitle": "Price (GBP)",
+      "priceHint": "Uses product price from the catalogue. Leave max empty for no upper limit.",
+      "priceMin": "Min",
+      "priceMax": "Max",
+      "priceAny": "Any",
+      "applyPrice": "Apply price",
+      "clearPrice": "Clear price",
+      "byCategory": "Filter by category"
+    },
+    "sidePanel": {
+      "eyebrow": "Shop flow",
+      "title": "Browse, refine, fill your basket",
+      "text": "Narrow the list with search and filters, reorder it with sorting, then add products from each card or the product detail page.",
+      "srDescription": "Decorative panel: overview of browsing, refining, and basket behaviour on the shop page."
+    },
+    "empty": {
+      "title": "No products match your filters",
+      "text": "Try clearing search, widening your price range, or choosing different categories."
+    },
+    "error": {
+      "title": "We couldn't load products",
+      "text": "Please check your connection and try again. If the issue continues, visit us again shortly.",
+      "retry": "Try again"
+    },
+    "drawer": {
+      "dismiss": "Close filters",
+      "close": "Close filters",
+      "viewResults": "View results"
+    },
+    "header": {
+      "eyebrow": "Browse the range",
+      "title": "Shop fresh food",
+      "intro": "Explore Landar's Food products, filter by category, sort by price or name, and add items to your basket. Adjust your search anytime — your cart stays with you as you browse.",
+      "inStore": "In this storefront",
+      "productCount": "{count, plural, one {# product} other {# products}}",
+      "categories": "Categories",
+      "statsLoading": "Loading shop stats"
+    },
+    "photoComingSoon": "Photo coming soon",
+    "search": {
+      "label": "Search products by name",
+      "placeholderShort": "Search products...",
+      "placeholder": "Search sausages, cuts, packs…",
+      "clear": "Clear search",
+      "suggestions": "Search suggestions"
+    },
+    "grid": {
+      "label": "Product catalogue",
+      "updating": "Updating…",
+      "loading": "Loading products…",
+      "error": "Something went wrong.",
+      "none": "No matching products",
+      "showing": "Showing <b>{from}–{to}</b> of <b>{total}</b>",
+      "showingMore": "Showing <b>{from}–{to}</b> of <b>{total}</b> • Keep scrolling for more",
+      "showMore": "Show more from this search",
+      "loadingShort": "Loading…",
+      "loadingMore": "Loading more products…",
+      "scrollMore": "Scroll to load more",
+      "end": "You've reached the end of the catalogue"
+    }
+  },
+  "productCard": {
+    "seeDetails": "See details",
+    "wishlistRemove": "Remove from wishlist",
+    "wishlistSave": "Save to wishlist",
+    "wishlistSignIn": "Sign in to save to wishlist",
+    "view": "View {name}",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "price": "Price",
+    "viewDetails": "View details",
+    "unavailable": "Unavailable",
+    "addToBasket": "Add to basket",
+    "imageAlt": "{name} — image {number}",
+    "galleryImage": "Product image {number}",
+    "galleryThumbnail": "Product thumbnail {number}",
+    "morePhotos": "+{count} more",
+    "photoSoon": "Photo soon",
+    "outOfStock": "Out of Stock",
+    "inCart": "{count} in cart",
+    "addToCart": "Add to Cart"
+  },
+  "recommendations": {
+    "title": "You might also like",
+    "subtitle": "Hand-picked suggestions from our catalogue.",
+    "viewShop": "View full shop",
+    "cartTitle": "You might also like"
+  },
+  "cart": {
+    "hero": {
+      "shop": "Shop",
+      "backToShop": "Back to shop",
+      "title": "Your basket",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "introEmpty": "When you add products from the shop, they will appear here so you can review quantities before you continue.",
+      "introLoading": "We are preparing your basket—this only takes a moment.",
+      "intro": "Review what you have added and change quantities before you continue. Add more from the shop whenever you like—no rush.",
+      "browse": "Browse the shop",
+      "panelTitle": "Your order basket",
+      "panelEmpty": "Nothing here yet—browse the shop to add sausages, dairy, pastries, and more.",
+      "panelLoadingLines": "Loading your basket lines…",
+      "panelLines": "{count, plural, one {One product in your basket—adjust the quantity if you need more.} other {# products in your basket—tap a line to update or remove.}}",
+      "panelPreparing": "Preparing your basket…",
+      "panelIdle": "Save time by reviewing everything here before the next step."
+    },
+    "item": {
+      "fallbackName": "Product",
+      "fallbackItem": "item",
+      "imageAlt": "Product image",
+      "lineLabel": "{name}, quantity {quantity}",
+      "each": "{price} each",
+      "quantityControls": "Quantity controls for {name}",
+      "decrease": "Decrease quantity of {name}",
+      "increase": "Increase quantity of {name}",
+      "free": "{count} free",
+      "saveLabel": "Save {name} for later",
+      "save": "Save",
+      "removeLabel": "Remove {name} from basket",
+      "remove": "Remove",
+      "qty": "Qty: {quantity}"
+    },
+    "deliveryReason": {
+      "empty": "No items in your basket",
+      "postOverweight": "We can ship post-delivery orders up to {maxKg}kg. Please split your order or contact us for assistance.",
+      "postAtCheckout": "Post delivery price is set at checkout from live courier rates.",
+      "homeFree": "Free home delivery on orders of {threshold} or more",
+      "homeStandard": "Standard home delivery: {fee} delivery fee"
+    },
+    "summary": {
+      "title": "Order summary",
+      "holidayTitle": "Your {event} order",
+      "postTitle": "Post delivery",
+      "postText": "All items in your basket are suitable for Royal Mail post delivery.",
+      "parcelWeight": "Est. parcel weight: {weight}kg",
+      "chilledWarning": "This order contains chilled sausages and marinated products. Please ensure someone is available to receive delivery promptly.",
+      "homeTitle": "Home delivery",
+      "homeText": "A {fee} delivery fee applies.\nFree delivery is available on orders of {threshold} or more.",
+      "spendMore": "Spend <strong>{amount}</strong> more for free delivery (orders of {threshold} or more).",
+      "postConfirmedAtCheckout": "Post delivery cost is confirmed at checkout from live courier rates.",
+      "reviewLabel": "{count, plural, one {Review order — # item} other {Review order — # items}}",
+      "review": "Review order",
+      "continueShopping": "Continue shopping",
+      "clearLabel": "Clear all items from your basket",
+      "clear": "Clear basket",
+      "trust": "Review your items before sending your order request. You can adjust quantities before submitting."
+    },
+    "lines": {
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "delivery": "Delivery",
+      "enterAddress": "Enter address",
+      "atCheckout": "At checkout",
+      "free": "Free",
+      "weight": "Weight: {weight}kg",
+      "holidayRate": "{event} rate ({percent}%)"
+    },
+    "list": {
+      "title": "Order items"
+    },
+    "loading": "Loading your basket",
+    "empty": {
+      "title": "Your basket is empty",
+      "text": "Browse the shop and add something tasty to your order.",
+      "goToShop": "Go to shop",
+      "backHome": "Back to home"
+    },
+    "mobileBar": {
+      "label": "Order total and checkout",
+      "total": "{count, plural, one {Total (# item)} other {Total (# items)}}",
+      "reviewLabel": "Review order — total {total}",
+      "review": "Review order"
+    },
+    "saved": {
+      "title": "Saved for later",
+      "moveToBasket": "Move to basket",
+      "removeLabel": "Remove {name} from saved",
+      "remove": "Remove"
+    },
+    "unavailable": {
+      "titleHoliday": "{count, plural, one {One item isn't available for {event} orders} other {# items aren't available for {event} orders}}",
+      "titleRegular": "{count, plural, one {One item isn't available for regular orders} other {# items aren't available for regular orders}}",
+      "text": "{count, plural, one {Remove it before you check out, or switch your order type above.} other {Remove them before you check out, or switch your order type above.}}",
+      "remove": "Remove"
+    },
+    "steps": {
+      "basket": "Your basket",
+      "details": "Delivery & details",
+      "review": "Review order"
+    },
+    "signIn": {
+      "title": "Sign in to view your basket",
+      "description": "Add items to your basket and checkout when you are signed in."
+    },
+    "merge": {
+      "title": "Cart Updated",
+      "dismiss": "Dismiss notification"
+    }
+  },
+  "promo": {
+    "label": "Jerky 5+1",
+    "description": "Buy any 5 Jerky, get 1 free",
+    "nudge": "{count, plural, one {Add # more for another free jerky} other {Add # more for another free jerky}}",
+    "pill": "{paid} + {free} FREE",
+    "row": "{label} offer",
+    "rowWithFree": "{count, plural, one {{label} offer (# free)} other {{label} offer (# free)}}"
+  },
+  "offers": {
+    "label": "Current offers",
+    "freeDelivery": "Free delivery above {threshold}",
+    "jerky": "5+1 Jerky",
+    "jerkyDetail": "Buy 5, get 1 free"
+  },
+  "validation": {
+    "latinOnly": "Use Latin characters only",
+    "emailInvalid": "Please enter a valid email address",
+    "phoneInvalid": "Please enter a valid phone number",
+    "postcodeInvalid": "Please enter a valid UK postal code"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "subtitle": "Complete your order securely",
+    "steps": {
+      "cart": "Cart",
+      "shipping": "Shipping & Payment",
+      "review": "Review"
+    },
+    "shipping": {
+      "title": "Shipping Address",
+      "firstName": "First name *",
+      "surname": "Surname *",
+      "email": "Email Address *",
+      "phone": "Phone Number *",
+      "addressLine1": "Address Line 1 *",
+      "addressLine2": "Address Line 2",
+      "city": "City *",
+      "postcode": "Postal Code *",
+      "notes": "Delivery Notes (Optional)",
+      "notesPlaceholder": "Any special instructions for delivery...",
+      "save": "Save shipping information for future purchases"
+    },
+    "billing": {
+      "title": "Billing Address",
+      "text": "Used for invoices and payment records.",
+      "useDelivery": "Use your delivery address as billing address",
+      "company": "Company name (optional)",
+      "companyPlaceholder": "Company or organisation name",
+      "contact": "Contact name (optional)",
+      "contactPlaceholder": "Billing contact person",
+      "addressLine1": "Billing Address Line 1 *",
+      "addressLine1Placeholder": "Street address, P.O. box, etc.",
+      "addressLine2": "Billing Address Line 2",
+      "addressLine2Placeholder": "Apartment, suite, unit, building, floor, etc.",
+      "city": "Billing City *",
+      "cityPlaceholder": "Enter billing city",
+      "postcode": "Billing Postal Code *",
+      "postcodePlaceholder": "Enter billing postal code"
+    },
+    "errors": {
+      "firstNameRequired": "First name is required",
+      "surnameRequired": "Surname is required",
+      "emailRequired": "Email address is required",
+      "phoneRequired": "Phone number is required",
+      "addressLine1Required": "Address line 1 is required",
+      "cityRequired": "City is required",
+      "postcodeRequired": "Postal code is required",
+      "billingAddressLine1Required": "Billing address line 1 is required",
+      "billingCityRequired": "Billing city is required",
+      "billingPostcodeRequired": "Billing postal code is required",
+      "quotesLoading": "Please wait for delivery quotes to load.",
+      "noCourier": "No courier delivery is available for this address. Check the postcode or contact us.",
+      "selectShipping": "Please select a shipping option",
+      "saveDetails": "Could not save your details. Please check the form and try again.",
+      "placeOrder": "Failed to place order. Please try again."
+    },
+    "deliveryReason": {
+      "enterAddress": "Enter address to calculate delivery fee",
+      "overweight": "We can ship sausage orders up to {maxKg}kg. Please split your order or contact us for assistance.",
+      "free": "Free delivery",
+      "homeStandard": "Standard home delivery fee",
+      "royalMail": "Royal Mail shipping: {price}",
+      "calculating": "Calculating delivery fee..."
+    },
+    "summary": {
+      "title": "Order Summary",
+      "postDelivery": "Post Delivery",
+      "coupon": "Coupon Code",
+      "couponApplied": "{code} applied",
+      "couponRemove": "Remove",
+      "couponPlaceholder": "Enter coupon code",
+      "couponApply": "Apply",
+      "secure": "Secure checkout",
+      "vat": "VAT included"
+    },
+    "placing": "Placing Order...",
+    "place": "Place Order"
+  },
+  "shipping": {
+    "method": {
+      "untracked": "Not tracked",
+      "tracked": "Tracked",
+      "trackedHours": "Tracked · {hours}h"
+    },
+    "options": {
+      "title": "Shipping Options",
+      "assignedTitle": "Delivery method",
+      "loading": "Loading delivery options…",
+      "addressNeeded": "Please complete your shipping address to view available delivery options.",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "dayRange": "{min}-{max} days",
+      "daysAtLeast": "{min}+ days",
+      "daysUpTo": "{count, plural, one {Up to # day} other {Up to # days}}",
+      "deliveryTime": "{time} delivery",
+      "logoAlt": "{carrier} logo",
+      "assigned": "✓ Delivery service assigned for your parcel weight",
+      "selected": "✓ Shipping method selected"
+    },
+    "quoteErrors": {
+      "missingPostcode": "Country and postal code are required",
+      "failed": "Failed to fetch delivery quotes",
+      "unavailable": "Unable to fetch delivery quotes. Please check your address and try again."
+    },
+    "status": {
+      "pending_shipment": "Preparing for dispatch",
+      "label_created": "Label created — waiting for the courier",
+      "in_transit": "In transit",
+      "out_for_delivery": "Out for delivery",
+      "delivered": "Delivered",
+      "shipment_failed": "Delivery problem"
+    }
+  },
+  "occasion": {
+    "closedTitle": "{event} orders are now closed.",
+    "closedText": "Switch to regular delivery to place your order.",
+    "switchToRegular": "Switch to regular",
+    "title": "When is this order for?",
+    "intro": "Ordering for the holidays? Pick it here — we'll confirm your delivery day.",
+    "regularTitle": "Regular delivery",
+    "regularNote": "Our usual delivery schedule",
+    "rate": "+{percent}% holiday rate",
+    "postUnavailable": "Holiday delivery isn't available for parcel (post) orders.",
+    "updating": "Updating",
+    "switchDialog": {
+      "title": "Switch to {event} orders?",
+      "titleRegular": "Switch to regular orders?",
+      "text": "{count, plural, one {This item isn't available for {event} orders and will be removed from your basket:} other {These items aren't available for {event} orders and will be removed from your basket:}}",
+      "textRegular": "{count, plural, one {This item isn't available for regular orders and will be removed from your basket:} other {These items aren't available for regular orders and will be removed from your basket:}}",
+      "keep": "Keep my current order",
+      "confirm": "Remove and switch"
+    },
+    "updateFailed": "Could not update your basket. Please try again."
+  },
+  "orders": {
+    "status": {
+      "pending": {
+        "label": "Pending",
+        "description": "We’ve received your order and will update you soon."
+      },
+      "paid": {
+        "label": "Confirmed",
+        "description": "Your order is confirmed and being prepared."
+      },
+      "ready_to_ship": {
+        "label": "Ready to ship",
+        "description": "Your order is packed and ready to go out."
+      },
+      "issued": {
+        "label": "Issued",
+        "description": "Your order has been issued and is being processed."
+      },
+      "cancelled": {
+        "label": "Cancelled",
+        "description": "This order was cancelled."
+      },
+      "received": "Order received",
+      "unknownDescription": "We’ll keep this page updated as your order progresses."
+    },
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "deliveryLatest": "Delivery date (latest)",
+      "deliveryEarliest": "Delivery date (earliest)",
+      "totalHighest": "Highest total",
+      "totalLowest": "Lowest total"
+    },
+    "chips": {
+      "all": "All",
+      "active": "Active"
+    },
+    "filters": {
+      "searchPlaceholder": "Search by order number…",
+      "searchLabel": "Search by order number",
+      "sortPlaceholder": "Sort orders…",
+      "statusLabel": "Filter by order status",
+      "dateRange": "Date range",
+      "hideDateRange": "Hide date range",
+      "from": "From",
+      "to": "To",
+      "count": "{count, plural, one {# order} other {# orders}}",
+      "showing": "{total, plural, one {Showing {shown} of # order} other {Showing {shown} of # orders}}",
+      "reset": "Reset filters"
+    },
+    "empty": {
+      "titleFiltered": "No matching orders",
+      "title": "No orders yet",
+      "textFiltered": "Try adjusting your search or filters to see more orders.",
+      "text": "When you place an order, it will appear here so you can track it anytime.",
+      "reset": "Reset filters",
+      "browse": "Browse the shop",
+      "startFirst": "Start your first order",
+      "home": "Home"
+    },
+    "error": {
+      "title": "We could not load your orders",
+      "text": "Please try again, or return to the shop.",
+      "tryAgain": "Try again",
+      "backToShop": "Back to shop"
+    },
+    "card": {
+      "orderNumber": "Order #{id}",
+      "placed": "Placed {date}",
+      "delivery": "Delivery",
+      "homeDelivery": "Home delivery",
+      "postCollection": "Post / collection",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "promoApplied": "5+1 applied",
+      "reorder": "Reorder",
+      "invoice": "Invoice",
+      "viewDetails": "View details"
+    },
+    "preview": {
+      "more": "+{count} more"
+    },
+    "list": {
+      "label": "Your orders",
+      "loading": "Loading your orders",
+      "filtersLabel": "Filter orders"
+    },
+    "header": {
+      "breadcrumb": "Breadcrumb",
+      "home": "Home",
+      "orders": "Orders",
+      "shop": "Shop",
+      "browse": "Browse the shop",
+      "title": "Your orders",
+      "count": "{count, plural, one {# order} other {# orders}}",
+      "intro": "Review your previous Landar's Food orders and check their current status. Track your order requests and view details in one place.",
+      "startNew": "Start a new order",
+      "history": "Order history",
+      "loading": "Loading your orders…",
+      "tapHint": "Tap any order to see full details and delivery updates.",
+      "emptyHint": "Your past orders will show up here after checkout."
+    },
+    "page": {
+      "signInTitle": "Sign in to view your orders",
+      "reorderAdded": "Items added to your basket",
+      "reorderFailed": "Could not add items to your basket. Try again from order details.",
+      "loadMore": "Load more orders",
+      "signInText": "Your order history is available after signing in."
+    }
+  },
+  "sortList": {
+    "placeholder": "Sort by...",
+    "options": "Sort options"
+  },
+  "orderDetails": {
+    "header": {
+      "breadcrumb": "Breadcrumb",
+      "home": "Home",
+      "orders": "Orders",
+      "orderNumber": "Order #{id}",
+      "back": "Back",
+      "backToOrders": "Back to orders",
+      "continueShopping": "Continue shopping",
+      "title": "Your order",
+      "holidayTitle": "Your {event} order",
+      "srSummary": "Order reference {id}. Current status: {status}.",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "totalWeight": "{weight} total weight",
+      "statusHeading": "Order status",
+      "atAGlance": "At a glance",
+      "placed": "Placed",
+      "deliveryOption": "Delivery option",
+      "homeDelivery": "Home delivery",
+      "post": "Post",
+      "holidayWindow": "{window} — we'll confirm your day.",
+      "preferredDate": "Preferred date:",
+      "orderTotal": "Order total"
+    },
+    "fulfillment": {
+      "title": "Delivery & notes",
+      "deliveryAddress": "Delivery address",
+      "addressOnOrder": "Address on order",
+      "billingAddress": "Billing address",
+      "billingSameAsDelivery": "Billing address (same as delivery)",
+      "holidayDelivery": "{event} delivery",
+      "holidayWindow": "{window} — we'll confirm your exact day.",
+      "preferredDate": "Preferred date",
+      "yourNote": "Your note"
+    },
+    "shipping": {
+      "title": "Shipping & tracking",
+      "service": "Service",
+      "shipmentStatus": "Shipment status",
+      "tracking": "Tracking",
+      "delivered": "Delivered",
+      "expectedDelivery": "Expected delivery",
+      "problem": "There's a problem with this shipment. We're sorting it out and will contact you if we need anything from you.",
+      "preparing": "We're preparing your shipment. Tracking will appear here when it's available."
+    },
+    "summary": {
+      "title": "Summary",
+      "subtotal": "{count, plural, one {Subtotal (# item)} other {Subtotal (# items)}}",
+      "holidayRate": "{event} rate ({percent}%)",
+      "holidayRateGeneric": "Holiday rate ({percent}%)",
+      "delivery": "Delivery",
+      "free": "Free",
+      "discount": "Discount",
+      "total": "Total",
+      "viewAllOrders": "View all orders",
+      "downloadInvoice": "Download invoice"
+    },
+    "customer": {
+      "title": "Your details",
+      "firstName": "First name",
+      "surname": "Surname",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "common": {
+      "tryAgain": "Try again",
+      "myOrders": "My orders",
+      "backToShop": "Back to shop",
+      "orders": "Orders",
+      "shop": "Shop"
+    },
+    "paid": {
+      "title": "Order confirmed",
+      "text": "Thank you — we're preparing your order.",
+      "textWithDate": "Thank you — we're preparing your order for <strong>{date}</strong>."
+    },
+    "error": {
+      "title": "Something went wrong"
+    },
+    "notFound": {
+      "title": "We couldn't find this order",
+      "text": "This order may no longer be available, or you may not have permission to view it."
+    },
+    "items": {
+      "title": "Items"
+    },
+    "item": {
+      "fallbackName": "Product",
+      "view": "View {name}",
+      "qty": "Qty {qty}",
+      "free": "{count, plural, one {# free} other {# free}}",
+      "each": "{price} each",
+      "promoOff": "{amount} (5+1 offer)"
+    },
+    "support": {
+      "title": "Need help?",
+      "text": "Questions about this order? Reach us on <whatsapp>WhatsApp</whatsapp>."
+    },
+    "metadata": {
+      "title": "Order details"
+    },
+    "page": {
+      "invalidLink": "This order link is not valid.",
+      "loadFailed": "We couldn't load this order. It may have been removed, or you may not have access."
+    }
+  },
+  "thankYou": {
+    "label": "Order confirmation",
+    "close": "Close",
+    "titleChristmas": "Your Christmas feast is booked!",
+    "titleNewYear": "Your New Year feast is booked!",
+    "title": "Thank you for your order!",
+    "textHoliday": "We have received your {event} order and will contact you shortly to confirm your delivery day.",
+    "text": "We have received your order and will contact you shortly to confirm it.",
+    "wishChristmas": "Merry Christmas from all of us at Landar's Food 🎄",
+    "wishNewYear": "Happy New Year from all of us at Landar's Food 🎆",
+    "wish": "Have a great day!",
+    "continue": "Continue"
+  },
+  "authErrors": {
+    "rateLimited": "Too many attempts. Please wait {wait} and try again.",
+    "rateLimitedNoWait": "Too many attempts. Please wait a minute and try again.",
+    "cooldownResend": "A verification email was sent a moment ago. Please wait {wait} before requesting another one.",
+    "cooldownResendNoWait": "A verification email was sent a moment ago. Please wait a moment before requesting another one.",
+    "cooldownReset": "A reset link was sent a moment ago. Please wait {wait} before requesting another one.",
+    "cooldownResetNoWait": "A reset link was sent a moment ago. Please wait a moment before requesting another one.",
+    "cooldown": "Please wait {wait} before trying again.",
+    "cooldownNoWait": "Please wait a moment before trying again.",
+    "emailExists": "An account with this email address already exists.",
+    "accountNotFound": "No account found with this email address.",
+    "invalidPassword": "Incorrect password for this email address. Please try again.",
+    "accountInactive": "This account is currently inactive. Please contact support for help.",
+    "emailNotVerified": "Please verify your email address before signing in. Check your inbox for the verification link.",
+    "tokenInvalidReset": "This password reset link is invalid or has already been used. Please request a new one.",
+    "tokenInvalid": "This link is invalid or has already been used.",
+    "tokenExpiredReset": "This password reset link has expired. Please request a new one.",
+    "tokenExpired": "This link has expired.",
+    "validation": "Please check the details you entered and try again.",
+    "serverError": "Something went wrong on our side. Please try again in a moment.",
+    "unknown": "Something went wrong. Please try again.",
+    "networkRegister": "Network error. Your account may have been created — it is safe to submit the same details again to continue, or try signing in.",
+    "timeoutRegister": "The request took too long. Your account may have been created — it is safe to submit the same details again to continue, or try signing in.",
+    "timeout": "The request timed out. Please check your connection and try again.",
+    "networkVerify": "We couldn't reach the server to verify your email. Please check your connection and try again.",
+    "networkResend": "We couldn't send the email. Please check your connection and try again.",
+    "network": "Network error. Please check your connection and try again.",
+    "withReference": "{message} Reference: {reference}",
+    "waitSeconds": "{count, plural, one {# second} other {# seconds}}",
+    "waitMinutes": "{count, plural, one {# minute} other {# minutes}}",
+    "waitHours": "{count, plural, one {# hour} other {# hours}}",
+    "countdownSeconds": "{seconds}s",
+    "alreadyVerified": "Your email address is already verified. You can sign in now.",
+    "resendNotQueued": "We could not send the verification email. Please try again in a moment.",
+    "resendSent": "We've sent a new link to {email}. Please check your inbox (and your spam folder)."
+  },
+  "emailValidation": {
+    "required": "Email address is required",
+    "tooShort": "Email address must be at least {min} characters long",
+    "tooLong": "Email address must be no more than {max} characters long",
+    "invalid": "Enter a valid email address",
+    "localPartTooLong": "Local part of email address is too long (max 64 characters)",
+    "domainTooLong": "Domain part of email address is too long (max 253 characters)",
+    "disposable": "Disposable email addresses are not allowed",
+    "disposableHint": "Please use a permanent email address",
+    "didYouMean": "Did you mean {suggestion}?",
+    "placeholder": "Enter your email address",
+    "suggestionsLabel": "Did you mean:"
+  },
+  "auth": {
+    "verifiedNotice": "Email verified successfully! You can now sign in.",
+    "errors": {
+      "passwordTooShort": "Password must be at least 8 characters long",
+      "passwordWeak": "Password must contain at least one letter and one number",
+      "passwordsMismatch": "Passwords do not match",
+      "namesRequired": "First name and surname are required",
+      "firstNameLatin": "First name: {error}",
+      "surnameLatin": "Surname: {error}",
+      "unexpectedRegistration": "Unexpected registration response. Please try signing in.",
+      "unexpectedLogin": "Unexpected login response. Please try again.",
+      "emailRequired": "Email is required"
+    },
+    "loading": "Loading",
+    "avatarAlt": "User profile",
+    "titleSignUp": "Create your account",
+    "titleSignIn": "Sign in to your account",
+    "haveAccount": "Already have an account? <link>Sign in</link>",
+    "noAccount": "Don't have an account? <link>Create one</link>",
+    "firstName": "First name",
+    "firstNamePlaceholder": "Your first name",
+    "surname": "Surname",
+    "surnamePlaceholder": "Your surname",
+    "email": "Email address",
+    "emailPlaceholder": "Email address",
+    "useSuggestion": "Use {suggestion}",
+    "keepAsTyped": "Keep as typed",
+    "password": "Password",
+    "passwordPlaceholderSignUp": "Password (8+ chars, letter + number, not common)",
+    "passwordPlaceholder": "Password",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "confirmPassword": "Confirm password",
+    "confirmPasswordPlaceholder": "Confirm password",
+    "forgotPassword": "Forgot your password?",
+    "createAccountPrompt": "Would you like to <link>create an account</link>?",
+    "signInInstead": "Sign in instead",
+    "resetPassword": "Reset password",
+    "contactSupport": "Contact support",
+    "verifyFirst": "Please verify your email address (<strong>{email}</strong>) before signing in. Check your inbox (and spam folder) for the verification link, or send yourself a new one.",
+    "resendVerification": "Resend verification email",
+    "sending": "Sending...",
+    "resendAvailableIn": "Resend available in {wait}",
+    "creatingAccount": "Creating account...",
+    "signingIn": "Signing in...",
+    "tryAgainIn": "Try again in {time}",
+    "createAccount": "Create account",
+    "signIn": "Sign in",
+    "forgot": {
+      "title": "Reset your password",
+      "close": "Close",
+      "checkEmail": "Check your email",
+      "sentText": "If the email exists, a password reset link has been sent to your email address.",
+      "intro": "Enter your email address and we'll send you a link to reset your password.",
+      "email": "Email address",
+      "emailPlaceholder": "Enter your email address",
+      "createInstead": "Create an account instead →",
+      "send": "Send reset link",
+      "cancel": "Cancel",
+      "waitBeforeAnother": "Please wait {wait} before requesting another reset link"
+    }
+  },
+  "resetPassword": {
+    "loading": "Loading",
+    "errors": {
+      "invalidToken": "Invalid or expired reset token. Please request a new password reset.",
+      "invalidLink": "Invalid reset link. Please request a new password reset.",
+      "passwordTooShort": "Password must be at least 8 characters long.",
+      "passwordNoLetter": "Password must contain at least one letter.",
+      "passwordNoNumber": "Password must contain at least one number.",
+      "passwordsMismatch": "Passwords do not match."
+    },
+    "validating": "Validating reset token...",
+    "validatingHint": "Please wait while we verify your reset link.",
+    "successTitle": "Password reset successful!",
+    "successTextNamed": "Hi {name}, your password has been changed and your email address is confirmed. You can now sign in with your new password. You will be redirected to the sign-in page shortly.",
+    "successText": "Your password has been changed and your email address is confirmed. You can now sign in with your new password. You will be redirected to the sign-in page shortly.",
+    "goToSignIn": "Go to sign in",
+    "checkFailedTitle": "Couldn't check your reset link",
+    "invalidTitle": "Invalid reset link",
+    "checkFailedHint": "Your link may still be valid. Please try again in a moment.",
+    "invalidHint": "If you need a new password reset link, please request one from the sign-in page.",
+    "tryAgain": "Try again",
+    "requestNewLink": "Request new reset link",
+    "avatarAlt": "User profile",
+    "welcomeBack": "Welcome back, {name}!",
+    "title": "Reset your password",
+    "introNamed": "Hello {name}, please enter your new password below.",
+    "intro": "Hello, please enter your new password below.",
+    "account": "Account: {email}",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "Enter your new password (min 8 characters, letters and numbers)",
+    "confirmPassword": "Confirm new password",
+    "confirmPasswordPlaceholder": "Confirm your new password",
+    "requestNewLinkInline": "Request a new reset link",
+    "resetting": "Resetting password...",
+    "submit": "Reset password"
+  },
+  "verifyEmail": {
+    "alreadyVerified": "Your email is already verified. You can sign in.",
+    "verified": "Email verified successfully.",
+    "linkUsed": "This verification link has expired or has already been used.",
+    "linkIncomplete": "This verification link is incomplete. Enter your email address and we'll send you a new one.",
+    "verifying": "Verifying email…",
+    "pleaseWait": "Please wait a moment.",
+    "verifiedTitle": "Email verified",
+    "redirecting": "Redirecting to sign in…",
+    "retryTitle": "We couldn't verify your email",
+    "failedTitle": "Verification failed",
+    "tryAgainIn": "Try again in {time}",
+    "tryAgain": "Try again",
+    "backToSignIn": "Back to sign in",
+    "expiredTitle": "Link expired or already used",
+    "sending": "Sending...",
+    "resend": "Resend verification email",
+    "emailLabel": "Email address",
+    "sendNewLink": "Send me a new link",
+    "requestAnotherIn": "You can request another link in {wait}.",
+    "loading": "Loading…"
+  },
+  "verificationPopup": {
+    "titleNotQueued": "Account created",
+    "title": "Check your email",
+    "textNotQueued": "Your account has been created, but we couldn't send the verification email to <strong>{email}</strong> automatically. Use the button below to send it now.",
+    "text": "We've sent a verification link to <strong>{email}</strong>. Please check your inbox and click the link to activate your account.",
+    "notSentYet": "Your verification email has not been sent yet.",
+    "sending": "Sending...",
+    "resend": "Resend verification email",
+    "didntReceive": "Didn't receive the email?",
+    "spamOrResend": "Check your spam folder or <resend>resend verification email</resend>",
+    "sendingInline": "sending...",
+    "resendAvailableIn": "Resend available in {wait}",
+    "goToSignIn": "Go to sign in",
+    "continueLater": "Continue later"
+  },
+  "profile": {
+    "signInTitle": "Sign in to view your profile",
+    "signInText": "You need to be signed in to access your profile and manage your account.",
+    "title": "My profile",
+    "subtitle": "Manage your account information and preferences",
+    "overview": "Profile overview",
+    "edit": "Edit profile",
+    "noName": "No name set",
+    "noEmail": "No email set",
+    "accountActive": "Account active",
+    "personalInfo": "Personal information",
+    "deliveryAddress": "Delivery address",
+    "billingAddress": "Billing address",
+    "billingHint": "Used for invoices and payment records.",
+    "billingSame": "Billing address is the same as delivery",
+    "fields": {
+      "first_name": "First name",
+      "surname": "Surname",
+      "phone": "Phone number",
+      "address_line": "Address line 1",
+      "address_line2": "Address line 2",
+      "city": "City",
+      "postal_code": "Postal code",
+      "bill_company_name": "Billing company name",
+      "bill_contact_name": "Billing contact name",
+      "bill_address_line": "Billing address line 1",
+      "bill_address_line2": "Billing address line 2",
+      "bill_city": "Billing city",
+      "bill_postal_code": "Billing postal code",
+      "companyOptional": "Company name (optional)",
+      "contactOptional": "Contact name (optional)",
+      "companyName": "Company name",
+      "contactName": "Contact name"
+    },
+    "placeholders": {
+      "firstName": "Enter your first name",
+      "surname": "Enter your surname",
+      "phone": "Enter your phone number",
+      "addressLine1": "Street address, P.O. box, etc.",
+      "addressLine2": "Apartment, suite, unit, building, floor, etc.",
+      "city": "Enter your city",
+      "postalCode": "Enter your postal code",
+      "company": "Company or organisation name",
+      "contact": "Billing contact person",
+      "billingCity": "Enter billing city",
+      "billingPostalCode": "Enter billing postal code"
+    },
+    "empty": {
+      "phone": "No phone number set",
+      "address": "No address set",
+      "address2": "No additional address",
+      "city": "No city set",
+      "postalCode": "No postal code set",
+      "company": "No company name",
+      "contact": "No contact name"
+    },
+    "errors": {
+      "loadFailed": "Failed to load profile data",
+      "firstNameRequired": "First name is required",
+      "surnameRequired": "Surname is required",
+      "fieldLatin": "{field}: {error}",
+      "postcode": "Please enter a valid UK postal code",
+      "billingPostcode": "Please enter a valid UK postal code for billing",
+      "updateFailed": "Failed to update profile",
+      "passwordTooShort": "Password must be at least 8 characters long",
+      "passwordWeak": "Password must contain at least one letter and one number",
+      "passwordFieldsRequired": "All password fields are required",
+      "passwordSame": "New password must be different from current password",
+      "passwordsMismatch": "New passwords do not match",
+      "passwordChangeFailed": "Failed to change password"
+    },
+    "updated": "Profile updated successfully!",
+    "passwordChanged": "Password changed successfully!",
+    "security": {
+      "title": "Password & security",
+      "subtitle": "Manage your password and account security",
+      "change": "Change password",
+      "changeTitle": "Change your password",
+      "changeIntro": "Enter your current password and choose a new secure password.",
+      "current": "Current password",
+      "currentPlaceholder": "Enter your current password",
+      "new": "New password",
+      "newPlaceholder": "Min 8 characters, letters & numbers",
+      "confirm": "Confirm new password",
+      "confirmPlaceholder": "Re-enter new password",
+      "changing": "Changing…"
+    },
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save changes"
+  },
+  "holiday": {
+    "availability": {
+      "christmas": "Christmas",
+      "new_year": "New Year",
+      "christmas_new_year": "Christmas & New Year"
+    },
+    "availableOnly": {
+      "christmas": "Available for Christmas orders only",
+      "new_year": "Available for New Year orders only",
+      "christmas_new_year": "Available for Christmas & New Year orders only",
+      "regular": "Available for regular orders only",
+      "festive": "Available for festive orders only"
+    },
+    "notice": {
+      "withOccasion": "{availability} — you are ordering for {event}.",
+      "withoutOccasion": "{availability}.",
+      "switchToRegular": "Switch to a regular order to add it to your basket:",
+      "orderAsRegular": "Order as regular",
+      "switching": "Switching…",
+      "switchType": "Switch your order type to add it to your basket:",
+      "orderFor": "Order for {event}",
+      "notOpen": {
+        "christmas": "Christmas ordering isn't open right now.",
+        "new_year": "New Year ordering isn't open right now.",
+        "christmas_new_year": "Christmas & New Year ordering isn't open right now.",
+        "festive": "Festive ordering isn't open right now."
+      }
+    },
+    "occasionOrder": "{label} order",
+    "band": {
+      "label": "You are ordering for {event}",
+      "order": "{event} order",
+      "change": "Change"
+    },
+    "hero": {
+      "joinLast": "{rest} & {last}",
+      "open": "{names} orders are open",
+      "rate": "Holiday rate +{percent}%",
+      "guestToast": "Showing {event} orders. We'll set your basket to {event} when you sign in.",
+      "basketSet": "Your basket is set to {label}.",
+      "shopYour": "Shop your {event} order",
+      "orderFor": "Order for {event}"
+    },
+    "greeting": {
+      "christmas": "Merry Christmas",
+      "new_year": "Happy New Year"
+    },
+    "snow": {
+      "turnOffSnow": "Turn off falling snow",
+      "turnOnSnow": "Turn on falling snow",
+      "turnOffSparkles": "Turn off sparkles",
+      "turnOnSparkles": "Turn on sparkles",
+      "snowOff": "Snow off",
+      "snowOn": "Snow on",
+      "sparkleOff": "Sparkle off",
+      "sparkleOn": "Sparkle on"
+    }
+  },
+  "signInPopup": {
+    "wishlist": {
+      "title": "Sign in to save favourites",
+      "description": "Create an account or sign in to add items to your wishlist and keep track of your favourite products."
+    },
+    "cart": {
+      "title": "Sign in to add to your basket",
+      "description": "Create an account or sign in to add items to your basket and check out when you are ready."
+    },
+    "close": "Close",
+    "signIn": "Sign in",
+    "createAccount": "Create account"
+  },
+  "notAuthenticated": {
+    "title": "Sign in to continue",
+    "description": "You need to be signed in to access this page.",
+    "signIn": "Sign in",
+    "browse": "Browse the shop"
+  },
+  "about": {
+    "metadata": {
+      "title": "About us",
+      "description": "Learn about Landar's Food — your UK destination for authentic Eastern European foods. Our story, mission and quality promise."
+    },
+    "badge": "UK family business",
+    "title": "About <accent>Landar's Food</accent>",
+    "intro": "Your premier destination for authentic Eastern European cuisine in the UK. We bring the finest traditional foods to your table — carefully selected, thoughtfully packed, and delivered with care.",
+    "experience": "Four years of experience",
+    "stats": {
+      "products": {
+        "value": "100+",
+        "label": "Products"
+      },
+      "delivery": {
+        "value": "UK-wide",
+        "label": "Delivery"
+      },
+      "trusted": {
+        "value": "Trusted",
+        "label": "by families"
+      },
+      "quality": {
+        "value": "Premium",
+        "label": "Quality"
+      }
+    },
+    "story": {
+      "title": "Our story",
+      "p1": "Landar's Food was founded with a simple but powerful idea: the UK's growing Eastern European community deserves access to the authentic foods they grew up with — and so does anyone who loves great, honest food.",
+      "p2": "We started by sourcing the finest sausages, dairy, and pantry staples that remind people of home. Over time, our range has grown, but our commitment to quality and authenticity has never wavered. Every product tells a story of tradition.",
+      "quote": "“We believe food is more than sustenance — it's a connection to culture, family, and the places we call home.”",
+      "signature": "— The Landar's Food team"
+    },
+    "mission": {
+      "title": "Our mission",
+      "p1": "To make authentic Eastern European food accessible to everyone in the UK. Whether you are searching for the taste of home, or discovering these incredible flavours for the first time, we are here to make that experience easy, reliable and enjoyable.",
+      "p2": "We are committed to supporting the Eastern European food culture in Britain — preserving culinary heritage one delivery at a time."
+    },
+    "values": {
+      "title": "What we stand for",
+      "subtitle": "Four principles guide everything we do.",
+      "authenticity": {
+        "title": "Authenticity first",
+        "description": "Every product in our range honours traditional Eastern European recipes and ingredients. We never compromise on authenticity."
+      },
+      "quality": {
+        "title": "Quality you can trust",
+        "description": "We source directly from trusted producers and ensure every item meets our strict quality standards before it reaches you."
+      },
+      "family": {
+        "title": "Family values",
+        "description": "We are a family business that genuinely cares about our customers. When you order from us, you are part of our community."
+      },
+      "delivery": {
+        "title": "Reliable delivery",
+        "description": "From chilled sausages to ambient pantry staples, we pack and ship everything carefully so it arrives in perfect condition."
+      }
+    },
+    "promise": {
+      "title": "Our quality promise",
+      "p1": "Every product in our selection is carefully chosen for its authenticity and quality. We work directly with trusted suppliers and producers to ensure our customers receive the finest Eastern European foods available in the UK.",
+      "p2": "Chilled and perishable items are packaged with insulated materials to maintain the cold chain during transit. We take food safety seriously so you can order with complete confidence."
+    },
+    "cta": {
+      "title": "Ready to explore our range?",
+      "text": "Browse hundreds of authentic Eastern European products, available for delivery across the UK.",
+      "whatsapp": "Questions? Message us on <whatsapp>WhatsApp</whatsapp>.",
+      "shop": "Shop now",
+      "contact": "Contact us"
+    }
+  },
+  "contact": {
+    "metadata": {
+      "title": "Contact us",
+      "description": "Get in touch with the Landar's Food team. We're here to help with orders, products, and delivery queries."
+    },
+    "title": "Contact <accent>us</accent>",
+    "intro": "We're here to help. Whether you have a question about an order, a product, or just want to say hello — we'd love to hear from you.",
+    "getInTouch": "Get in touch",
+    "whatsapp": {
+      "title": "WhatsApp",
+      "description": "Message us on WhatsApp for a quick reply"
+    },
+    "email": {
+      "title": "Email",
+      "description": "We aim to reply within one business day"
+    },
+    "location": {
+      "title": "Location",
+      "value": "Kent, England, DA10",
+      "description": "Serving customers across the UK"
+    },
+    "orderNote": "<strong>For order queries</strong>, please include your order number in your message so we can help you quickly.",
+    "form": {
+      "title": "Send us a message",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "email": "Email address",
+      "subject": "Subject",
+      "topics": {
+        "placeholder": "Select a topic…",
+        "order": "Order query",
+        "product": "Product question",
+        "delivery": "Delivery / shipping",
+        "return": "Returns / refunds",
+        "other": "Other"
+      },
+      "message": "Message",
+      "messagePlaceholder": "How can we help you?",
+      "sending": "Sending…",
+      "send": "Send message",
+      "sentTitle": "Message sent!",
+      "sentText": "Thank you for getting in touch. We'll get back to you as soon as possible, usually within one business day.",
+      "sendAnother": "Send another message",
+      "errors": {
+        "nameRequired": "Please enter your name.",
+        "topicRequired": "Please choose a topic.",
+        "messageRequired": "Please write your message.",
+        "messageTooShort": "Please tell us a little more (at least {min} characters).",
+        "sendFailed": "We could not send your message. Please try again, or contact us on WhatsApp or by email."
+      }
+    }
+  },
+  "reviews": {
+    "featured": "Featured review",
+    "verified": "Verified",
+    "noComment": "No comment provided.",
+    "photos": {
+      "label": "Photos",
+      "optional": "(optional, up to {max})",
+      "remove": "Remove photo",
+      "add": "Add",
+      "alt": "Review photo"
+    },
+    "summary": {
+      "empty": "No reviews yet",
+      "emptyText": "Be the first to share your experience with us.",
+      "count": "{count, plural, one {# review} other {# reviews}}",
+      "fromVerified": "from verified customers"
+    },
+    "type": {
+      "shop": "Shop review",
+      "product": "Product review"
+    },
+    "stars": {
+      "display": "{value} out of 5 stars",
+      "picker": "Star rating",
+      "option": "{count, plural, one {# star} other {# stars}}"
+    },
+    "shopForm": {
+      "statusFailed": "Could not load your review status. Please refresh.",
+      "errors": {
+        "rating": "Please select a star rating.",
+        "commentRequired": "Please write a short review.",
+        "commentShort": "{min, plural, one {Comment must be at least # character.} other {Comment must be at least # characters.}}",
+        "commentLong": "{max, plural, one {Comment must be # character or fewer.} other {Comment must be # characters or fewer.}}",
+        "titleLong": "{max, plural, one {Title must be # character or fewer.} other {Title must be # characters or fewer.}}"
+      },
+      "submitted": "Thank you. Your review has been submitted successfully.",
+      "loading": "Loading…",
+      "checking": "Checking eligibility…",
+      "tryAgain": "Try again",
+      "shareTitle": "Share your experience",
+      "signInText": "Sign in to leave a review. Your feedback helps us improve and helps other customers choose with confidence.",
+      "signInButton": "Sign in to review",
+      "noOrderTitle": "Place an order first",
+      "noOrderText": "You can leave a shop review after placing your first order. We'd love to hear what you think once you've tried our food!",
+      "noOrderButton": "Explore our menu",
+      "thanksTitle": "Thank you for your feedback.",
+      "thanksText": "Your review helps other customers understand what to expect from Landar's Food.",
+      "submittedOn": "Submitted {date}",
+      "alreadySubmitted": "You've already submitted a shop review. Contact us if you need to make changes.",
+      "intro": "Tell us how your order experience was. Your feedback helps us improve and helps other customers choose with confidence.",
+      "rating": "Overall rating",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. Incredibly fresh, fast delivery",
+      "reviewLabel": "Your review",
+      "reviewPlaceholder": "What did you enjoy? How was the food quality, packaging, or delivery experience?",
+      "submitting": "Submitting…",
+      "post": "Post your review"
+    },
+    "product": {
+      "title": "Customer reviews",
+      "loading": "Loading reviews…",
+      "basedOn": "{count, plural, one {Based on # review} other {Based on # reviews}}",
+      "write": "Write a review",
+      "yourRating": "Your rating",
+      "yourReview": "Your review (optional)",
+      "placeholder": "What did you like or dislike? Would you recommend this product?",
+      "submitting": "Submitting…",
+      "submit": "Submit review",
+      "submitFailed": "Failed to submit review.",
+      "signInText": "Sign in to share your experience with this product.",
+      "signInButton": "Sign in to review",
+      "empty": "No reviews yet",
+      "all": "All reviews",
+      "beFirst": "Be the first to review this product.",
+      "versionReviewed": "Version that was reviewed",
+      "verifiedPurchase": "Verified purchase",
+      "purchased": "Purchased"
+    },
+    "page": {
+      "metadata": {
+        "title": "Customer reviews",
+        "description": "Read what customers say about Landar's Food — the quality of our products and the whole ordering experience."
+      },
+      "sectionLabel": "Customer reviews",
+      "badge": "Verified customer reviews",
+      "title": "Customer <accent>reviews</accent>",
+      "subtitle": "See what customers say about Landar's Food — from the quality of our products to the full ordering experience.",
+      "trust": {
+        "verified": "Verified customers",
+        "fresh": "Fresh food",
+        "local": "Local delivery",
+        "real": "Real product feedback"
+      },
+      "loadingLabel": "Loading reviews",
+      "more": "More reviews",
+      "shareLabel": "Share your experience"
+    }
+  },
+  "apiErrors": {
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "timeout": "The request timed out. Please check your connection and try again.",
+    "network": "Network error. Please check your connection and try again.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "server": "Something went wrong on our side. Please try again in a moment.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "wishlist": {
+    "metadata": {
+      "title": "Your wishlist"
+    },
+    "empty": {
+      "title": "Your wishlist is empty",
+      "text": "Save products you like and come back to them later.",
+      "browse": "Browse the shop",
+      "home": "Home"
+    },
+    "error": {
+      "title": "We could not load your wishlist",
+      "text": "Please try again, or return to the shop.",
+      "tryAgain": "Try again",
+      "backToShop": "Back to shop"
+    },
+    "filters": {
+      "search": "Search saved items",
+      "searchPlaceholder": "Search your wishlist…",
+      "categoryLabel": "Filter by category",
+      "categoryPlaceholder": "All categories…",
+      "sortLabel": "Sort wishlist",
+      "sortPlaceholder": "Sort…"
+    },
+    "gridLabel": "{count, plural, one {Saved items, # product} other {Saved items, # products}}",
+    "loadingLabel": "Loading your wishlist items",
+    "summary": {
+      "label": "Wishlist summary",
+      "saved": "Saved",
+      "total": "Total"
+    },
+    "hero": {
+      "shop": "Shop",
+      "backToShop": "Back to shop",
+      "title": "Your saved favourites",
+      "count": "{count, plural, one {# item} other {# items}}",
+      "intro": "Review your saved items and add them to your basket when you are ready. Your favourite Landar's Food products, saved in one place.",
+      "loadError": "Product details could not be loaded below — your list is still here.",
+      "browse": "Browse the shop",
+      "savedForLater": "Saved for later",
+      "notes": {
+        "error": "We couldn't load product rows — your saves are still on your account.",
+        "ready": "Add anything here to your basket whenever you like.",
+        "loading": "Fetching your saved products…",
+        "filtered": "Nothing matches your filters right now. Clear search or category to see all saved items.",
+        "empty": "Save products from the shop to see them here."
+      }
+    },
+    "item": {
+      "inStock": "In stock",
+      "unavailable": "Unavailable",
+      "productFallback": "Product",
+      "view": "View {name}",
+      "photoSoon": "Photo coming soon",
+      "remove": "Remove {name} from wishlist",
+      "priceOnPage": "Price on detail page",
+      "notForOrderType": "Not for this order type",
+      "addToBasket": "Add to basket",
+      "details": "View details"
+    },
+    "signInTitle": "Sign in to view your wishlist",
+    "signInText": "Save your favourite products and access them any time.",
+    "sort": {
+      "nameAsc": "Name: A–Z",
+      "nameDesc": "Name: Z–A",
+      "priceAsc": "Price: low to high",
+      "priceDesc": "Price: high to low"
+    },
+    "allCategories": "All categories",
+    "addedToBasket": "{name} added to your basket",
+    "savedItems": "Saved items",
+    "clear": "Clear wishlist",
+    "noMatches": "No items match your search or filters. Clear the search or choose “All categories” to see everything you have saved.",
+    "youMightLike": "You might also like",
+    "continueShopping": "Continue shopping",
+    "home": "Home"
+  },
+  "categories": {
+    "browse": "Browse categories",
+    "empty": "No categories available right now.",
+    "scrollLeft": "Scroll categories left",
+    "scrollRight": "Scroll categories right",
+    "filterBy": "Filter by {name}",
+    "itemCount": "{count, plural, one {# item} other {# items}}"
+  },
+  "payment": {
+    "completeFields": "Please complete all required fields before proceeding with payment.",
+    "failed": "Payment failed. Please try again.",
+    "notCompleted": "Payment was not completed. Please try again.",
+    "unexpected": "An unexpected error occurred. Please try again.",
+    "method": "Payment method",
+    "processing": "Processing payment…",
+    "pay": "Pay {amount}",
+    "secure": "Your payment information is secure and encrypted. We never store your card details."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you were looking for does not exist.",
+    "toShop": "Go to the shop",
+    "home": "Home"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "text": "We're sorry, but something unexpected happened.",
+    "tryAgain": "Try again"
+  },
+  "session": {
+    "restoring": "Restoring your session…"
+  },
+  "hygiene": {
+    "label": "Food hygiene rating 5 (FSA scale — very good)",
+    "alt": "Food hygiene rating 5 — very good (FSA scale)"
+  },
+  "pageTitles": {
+    "auth": "Sign in",
+    "cart": "Your basket",
+    "checkout": "Checkout",
+    "profile": "My profile",
+    "orders": "My orders",
+    "resetPassword": "Reset password",
+    "verifyEmail": "Verify your email"
+  }
+}

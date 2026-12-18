@@ -1,31 +1,21 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Search, ShoppingCart, ClipboardList } from "lucide-react";
 
-const steps = [
-  {
-    step: "01",
-    icon: Search,
-    title: "Browse the range",
-    description:
-      "Explore our full selection of Eastern European foods — from sausages and dairy to pastries and pantry staples. Filter by category or search by name.",
-  },
-  {
-    step: "02",
-    icon: ShoppingCart,
-    title: "Add to your basket",
-    description:
-      "Select the products you want and add them to your cart. Review quantities, check product details, and adjust your order at any time.",
-  },
-  {
-    step: "03",
-    icon: ClipboardList,
-    title: "Submit your order",
-    description:
-      "Enter your delivery details and place your order request. We'll confirm the details and arrange delivery across the UK.",
-  },
-];
+const STEPS = [
+  { step: "01", icon: Search, key: "browse" },
+  { step: "02", icon: ShoppingCart, key: "basket" },
+  { step: "03", icon: ClipboardList, key: "order" },
+] as const;
 
 export default function HowItWorksSection() {
+  const t = useTranslations("home.howItWorks");
+  const steps = STEPS.map(({ step, icon, key }) => ({
+    step,
+    icon,
+    title: t(`${key}.title`),
+    description: t(`${key}.description`),
+  }));
   return (
     <section
       id="how-it-works"
@@ -42,20 +32,19 @@ export default function HowItWorksSection() {
             className="text-xs font-semibold uppercase tracking-widest mb-2"
             style={{ color: "var(--accent)" }}
           >
-            Simple process
+            {t("eyebrow")}
           </p>
           <h2
             className="text-3xl sm:text-4xl font-bold"
             style={{ color: "var(--foreground)" }}
           >
-            How it works
+            {t("title")}
           </h2>
           <p
             className="mt-3 text-base max-w-md mx-auto"
             style={{ color: "var(--muted-foreground)" }}
           >
-            Ordering your favourite Eastern European foods is straightforward
-            and takes just a few minutes.
+            {t("intro")}
           </p>
         </div>
 

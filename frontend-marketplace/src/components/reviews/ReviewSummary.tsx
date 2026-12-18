@@ -1,4 +1,5 @@
 import React from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { StarDisplay } from "./StarRating";
 import type { ReviewStats } from "./types";
 
@@ -13,6 +14,8 @@ const STAR_LABELS = ["5 stars", "4 stars", "3 stars", "2 stars", "1 star"];
  * Aggregate rating summary: big score, star row, count, and per-star distribution bars.
  */
 export default function ReviewSummary({ stats, className = "" }: ReviewSummaryProps) {
+  const t = useTranslations("reviews.summary");
+  const format = useFormatter();
   if (!stats.total) {
     return (
       <div
@@ -23,10 +26,10 @@ export default function ReviewSummary({ stats, className = "" }: ReviewSummaryPr
         <StarDisplay value={0} size="lg" />
         <div>
           <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-            No reviews yet
+            {t("empty")}
           </p>
           <p className="text-sm mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-            Be the first to share your experience with us.
+            {t("emptyText")}
           </p>
         </div>
       </div>
@@ -49,14 +52,14 @@ export default function ReviewSummary({ stats, className = "" }: ReviewSummaryPr
           className="text-6xl font-extrabold tracking-tight leading-none"
           style={{ color: "var(--foreground)" }}
         >
-          {stats.avg.toFixed(1)}
+          {format.number(stats.avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
         </span>
         <StarDisplay value={stats.avg} size="lg" />
         <p className="text-xs text-center" style={{ color: "var(--muted-foreground)" }}>
-          {stats.total} {stats.total === 1 ? "review" : "reviews"}
+          {t("count", { count: stats.total })}
         </p>
         <p className="text-xs text-center" style={{ color: "var(--muted-foreground)", opacity: 0.7 }}>
-          from verified customers
+          {t("fromVerified")}
         </p>
       </div>
 

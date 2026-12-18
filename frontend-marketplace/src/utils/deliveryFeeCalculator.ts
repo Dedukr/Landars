@@ -25,6 +25,19 @@ export interface CartProduct {
   shipsByPost?: boolean;
 }
 
+/**
+ * Why the delivery fee is what it is, as a message key under `cart.deliveryReason`
+ * plus its values. The UI turns it into text in the visitor's language.
+ */
+export type DeliveryReason =
+  | { key: "empty" }
+  | { key: "postOverweight"; values: { maxKg: number } }
+  | { key: "postAtCheckout" }
+  | { key: "homeFree"; values: { threshold: string } }
+  | { key: "homeStandard"; values: { fee: string } };
+
+export const MAX_POST_PARCEL_KG = 20;
+
 export interface DeliveryFeeCalculation {
   deliveryFee: number;
   isHomeDelivery: boolean;
@@ -32,7 +45,7 @@ export interface DeliveryFeeCalculation {
   qualifiesForFreeHomeDelivery: boolean;
   totalWeight: number;
   hasSausages: boolean;
-  reasoning: string;
+  reason: DeliveryReason;
   dependsOnCourier: boolean;
   overweight: boolean;
 }
@@ -69,7 +82,7 @@ export function calculateDeliveryFee(
 
   let deliveryFee = 0;
   let isHomeDelivery = true;
-  let reasoning = "";
+  let reason: DeliveryReason;
   let hasSausages = false;
   let dependsOnCourier = false;
   let overweight = false;
@@ -81,26 +94,24 @@ export function calculateDeliveryFee(
     isHomeDelivery = false;
     hasSausages = true;
 
-    if (totalWeight > 20) {
+    if (totalWeight > MAX_POST_PARCEL_KG) {
       deliveryFee = 0;
       overweight = true;
       dependsOnCourier = true;
-      reasoning =
-        "We can ship post-delivery orders up to 20kg. Please split your order or contact us for assistance.";
+      reason = { key: "postOverweight", values: { maxKg: MAX_POST_PARCEL_KG } };
     } else {
       deliveryFee = 0;
       dependsOnCourier = true;
-      reasoning =
-        "Post delivery price is set at checkout from live courier rates.";
+      reason = { key: "postAtCheckout" };
     }
   } else {
     isHomeDelivery = true;
     if (subtotal >= FREE_HOME_DELIVERY_THRESHOLD) {
       deliveryFee = 0;
-      reasoning = `Free home delivery on orders of £${FREE_HOME_DELIVERY_THRESHOLD} or more`;
+      reason = { key: "homeFree", values: { threshold: `£${FREE_HOME_DELIVERY_THRESHOLD}` } };
     } else {
       deliveryFee = HOME_DELIVERY_FEE;
-      reasoning = `Standard home delivery: £${HOME_DELIVERY_FEE} delivery fee`;
+      reason = { key: "homeStandard", values: { fee: `£${HOME_DELIVERY_FEE}` } };
     }
   }
 
@@ -114,7 +125,7 @@ export function calculateDeliveryFee(
     qualifiesForFreeHomeDelivery,
     totalWeight,
     hasSausages,
-    reasoning,
+    reason,
     dependsOnCourier,
     overweight,
   };
@@ -126,10 +137,10 @@ export function calculateDeliveryFee(
 export function getDeliveryFeeBreakdown(calculation: DeliveryFeeCalculation) {
   return {
     fee: calculation.deliveryFee,
-    type: calculation.isHomeDelivery ? "Home Delivery" : "Post Delivery",
+    type: calculation.isHomeDelivery ? ("home" as const) : ("post" as const),
     weight: calculation.totalWeight,
     hasSausages: calculation.hasSausages,
-    reasoning: calculation.reasoning,
+    reason: calculation.reason,
     isFree: calculation.deliveryFee === 0,
     dependsOnCourier: calculation.dependsOnCourier,
     overweight: calculation.overweight,

@@ -30,7 +30,7 @@ export function useDeliveryFee({
   promoDiscount = 0,
   holidayFee = 0,
 }: UseDeliveryFeeProps): UseDeliveryFeeReturn {
-  const deliveryCalculation = useMemo(() => {
+  const deliveryCalculation = useMemo((): DeliveryFeeCalculation => {
     if (products.length === 0) {
       return {
         deliveryFee: 0,
@@ -39,7 +39,7 @@ export function useDeliveryFee({
         qualifiesForFreeHomeDelivery: false,
         totalWeight: 0,
         hasSausages: false,
-        reasoning: "No items in cart",
+        reason: { key: "empty" },
         dependsOnCourier: false,
         overweight: false,
       };

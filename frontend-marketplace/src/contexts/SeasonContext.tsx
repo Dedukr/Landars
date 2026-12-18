@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { httpClient, type HttpError } from "@/utils/httpClient";
@@ -139,16 +140,17 @@ interface SeasonContextValue {
 
 const SeasonContext = createContext<SeasonContextValue | null>(null);
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, fallback: string): string {
   const data = (error as HttpError)?.response?.data;
   if (data && typeof data === "object" && "error" in data) {
     return String((data as { error: unknown }).error);
   }
-  return "Could not update your basket. Please try again.";
+  return fallback;
 }
 
 interface PendingSwitch {
-  orderTypeName: string;
+  /** Holiday being switched to, or ``null`` for a regular order. */
+  eventName: string | null;
   items: UnavailableItem[];
 }
 
@@ -158,6 +160,7 @@ function storedId(key: string): number | null {
 }
 
 export function SeasonProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations("occasion");
   const { user, loading: authLoading } = useAuth();
   const { cart, reloadCart } = useCart();
   const [events, setEvents] = useState<HolidayEvent[]>([]);
@@ -264,11 +267,11 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
       new Promise<boolean>((resolve) => {
         settleSwitchRef.current?.(false);
         settleSwitchRef.current = resolve;
-        const name =
+        const eventName =
           eventId === null
-            ? "Regular"
-            : (latestRef.current.events.find((e) => e.id === eventId)?.name ?? "Holiday");
-        setPendingSwitch({ orderTypeName: name, items });
+            ? null
+            : (latestRef.current.events.find((e) => e.id === eventId)?.name ?? null);
+        setPendingSwitch({ eventName, items });
       }),
     []
   );
@@ -311,10 +314,10 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
         if (cart.holiday_event) setOccasionShift((n) => n + 1);
         return { ok: true, cart };
       } catch (error) {
-        return { ok: false, error: errorMessage(error) };
+        return { ok: false, error: errorMessage(error, t("updateFailed")) };
       }
     },
-    [syncFromCart, rememberIntent, askToRemove]
+    [syncFromCart, rememberIntent, askToRemove, t]
   );
 
   // Signed-in: read the basket's occasion once, then apply a guest's saved intent.
@@ -417,7 +420,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
       {children}
       <OccasionSwitchDialog
         open={pendingSwitch !== null}
-        orderTypeName={pendingSwitch?.orderTypeName ?? ""}
+        eventName={pendingSwitch?.eventName ?? null}
         items={pendingSwitch?.items ?? []}
         onConfirm={() => settleSwitch(true)}
         onCancel={() => settleSwitch(false)}

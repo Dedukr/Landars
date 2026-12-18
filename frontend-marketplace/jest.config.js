@@ -33,5 +33,22 @@ const customJestConfig = {
   moduleFileExtensions: ["ts", "tsx", "js", "jsx"],
 };
 
+// next-intl and its runtime ship as ES modules only: let SWC transform them. next/jest
+// prepends its own "ignore node_modules" rule, so the list is replaced after it resolves.
+const ESM_PACKAGES = [
+  "next-intl",
+  "use-intl",
+  "@formatjs",
+  "intl-messageformat",
+  "@schummar/icu-type-parser",
+];
+
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig);
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)();
+  config.transformIgnorePatterns = [
+    `/node_modules/(?!(${ESM_PACKAGES.join("|")})/)`,
+    "^.+\\.module\\.(css|sass|scss)$",
+  ];
+  return config;
+};

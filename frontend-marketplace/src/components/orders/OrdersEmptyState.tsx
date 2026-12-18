@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ClipboardList, Store } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -13,6 +14,7 @@ export default function OrdersEmptyState({
   hasActiveFilters = false,
   onClearFilters,
 }: OrdersEmptyStateProps) {
+  const t = useTranslations("orders.empty");
   return (
     <div
       className="mx-auto max-w-lg rounded-2xl border px-6 py-12 text-center sm:max-w-2xl sm:py-16"
@@ -37,15 +39,13 @@ export default function OrdersEmptyState({
         className="mb-2 text-xl font-bold sm:text-2xl"
         style={{ color: "var(--foreground)" }}
       >
-        {hasActiveFilters ? "No matching orders" : "No orders yet"}
+        {hasActiveFilters ? t("titleFiltered") : t("title")}
       </h2>
       <p
         className="mb-8 text-sm leading-relaxed sm:text-base"
         style={{ color: "var(--muted-foreground)" }}
       >
-        {hasActiveFilters
-          ? "Try adjusting your search or filters to see more orders."
-          : "When you place an order, it will appear here so you can track it anytime."}
+        {hasActiveFilters ? t("textFiltered") : t("text")}
       </p>
       <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-stretch sm:flex-nowrap">
         {hasActiveFilters && onClearFilters ? (
@@ -56,7 +56,7 @@ export default function OrdersEmptyState({
             className="h-12 w-full whitespace-nowrap px-4 sm:w-auto"
             onClick={onClearFilters}
           >
-            Reset filters
+            {t("reset")}
           </Button>
         ) : null}
         <Button
@@ -69,7 +69,7 @@ export default function OrdersEmptyState({
             href="/shop"
             className="inline-flex h-12 items-center justify-center gap-2"
           >
-            {hasActiveFilters ? "Browse the shop" : "Start your first order"}
+            {hasActiveFilters ? t("browse") : t("startFirst")}
           </Link>
         </Button>
         <Button
@@ -83,7 +83,7 @@ export default function OrdersEmptyState({
             className="inline-flex h-12 items-center justify-center gap-2"
           >
             <Store className="h-4 w-4" aria-hidden />
-            Home
+            {t("home")}
           </Link>
         </Button>
       </div>

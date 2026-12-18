@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -26,6 +27,7 @@ export default function MobileProductActionBar({
   onAddToCart,
   onRemoveFromBasket,
 }: MobileProductActionBarProps) {
+  const t = useTranslations("product.page");
   return (
     <div
       className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex flex-col"
@@ -36,7 +38,7 @@ export default function MobileProductActionBar({
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
       role="region"
-      aria-label="Basket and add to order"
+      aria-label={t("mobileBar")}
     >
       {promoNote && (
         <p
@@ -60,7 +62,7 @@ export default function MobileProductActionBar({
           }}
         >
           <p className="text-sm font-medium tabular-nums" style={{ color: "var(--foreground)" }}>
-            {cartQuantity} in your basket
+            {t("inBasket", { count: cartQuantity })}
           </p>
           <button
             type="button"
@@ -68,7 +70,7 @@ export default function MobileProductActionBar({
             className="min-h-[44px] shrink-0 rounded-lg px-3 text-sm font-semibold underline-offset-2 transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
             style={{ color: "var(--destructive)" }}
           >
-            Remove
+            {t("remove")}
           </button>
         </div>
       )}
@@ -80,7 +82,7 @@ export default function MobileProductActionBar({
               className="text-[10px] font-semibold uppercase tracking-wider"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Price
+              {t("price")}
             </p>
             <p
               className="text-xl font-bold tabular-nums leading-tight"
@@ -103,7 +105,7 @@ export default function MobileProductActionBar({
                 background: "var(--sidebar-bg)",
                 color: "var(--foreground)",
               }}
-              aria-label="Decrease quantity"
+              aria-label={t("decrease")}
             >
               −
             </button>
@@ -123,7 +125,7 @@ export default function MobileProductActionBar({
                 background: "var(--sidebar-bg)",
                 color: "var(--foreground)",
               }}
-              aria-label="Increase quantity"
+              aria-label={t("increase")}
             >
               +
             </button>
@@ -140,10 +142,10 @@ export default function MobileProductActionBar({
             icon={<ShoppingBag className="w-4 h-4" aria-hidden />}
           >
             {cartQuantity > 0
-              ? `Add more to basket`
+              ? t("addMore")
               : isAvailable
-                ? "Add to basket"
-                : "Unavailable"}
+                ? t("addToBasket")
+                : t("unavailable")}
           </Button>
         </div>
       </div>

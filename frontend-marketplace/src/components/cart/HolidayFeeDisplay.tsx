@@ -1,5 +1,6 @@
 "use client";
 import React, { memo } from "react";
+import { useTranslations } from "next-intl";
 import type { HolidayEvent } from "@/lib/holidayApi";
 
 interface HolidayFeeDisplayProps {
@@ -12,11 +13,12 @@ interface HolidayFeeDisplayProps {
 /** "🎄 Christmas rate (15%)  +£6.00" — the holiday line in price breakdowns. */
 const HolidayFeeDisplay = memo<HolidayFeeDisplayProps>(
   ({ event, percent, amount }) => {
+    const t = useTranslations("cart.lines");
     if (!event || !(percent > 0)) return null;
     return (
       <div className="season-fee-row flex justify-between gap-3 text-sm">
         <span>
-          {event.emoji} {event.name} rate ({percent}%)
+          {event.emoji} {t("holidayRate", { event: event.name, percent })}
         </span>
         <span className="font-semibold tabular-nums">+£{amount.toFixed(2)}</span>
       </div>

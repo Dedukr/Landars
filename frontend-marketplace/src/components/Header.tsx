@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -22,29 +23,40 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 
-const navLinks = [
-  { name: "Home", href: "/" },
-  { name: "Shop", href: "/shop" },
-  { name: "Reviews", href: "/reviews" },
-  { name: "About Us", href: "/about" },
-  { name: "Contact Us", href: "/contact" },
-];
+const NAV_LINKS = [
+  { key: "home", href: "/" },
+  { key: "shop", href: "/shop" },
+  { key: "reviews", href: "/reviews" },
+  { key: "about", href: "/about" },
+  { key: "contact", href: "/contact" },
+] as const;
+
+/**
+ * Pages outside the storefront's language routing: Django admin and the English staff
+ * pages. They are plain links (no /en, /ru, /ua in front) and load a fresh page, since
+ * they live under a different root layout.
+ */
+function isStaffHref(href: string): boolean {
+  return /^\/(admin|admin-panel|festival|festival-menu)(\/|$)/.test(href);
+}
 
 export default function Header() {
+  const t = useTranslations("header");
   const { cart } = useCart();
   const { user, logout } = useAuth();
   const { theme: seasonTheme, occasion: cartOccasion } = useSeason();
 
+  const navLinks = NAV_LINKS.map((link) => ({ name: t(`nav.${link.key}`), href: link.href }));
   const userMenu = [
-    { name: "My Profile", href: "/profile", icon: User },
-    { name: "My Orders", href: "/orders", icon: Package },
+    { name: t("userMenu.profile"), href: "/profile", icon: User },
+    { name: t("userMenu.orders"), href: "/orders", icon: Package },
     ...(user?.is_staff
-      ? [{ name: "Admin Panel", href: "/admin/", icon: LayoutDashboard }]
+      ? [{ name: t("userMenu.adminPanel"), href: "/admin/", icon: LayoutDashboard }]
       : []),
     ...(user?.can_use_festival
-      ? [{ name: "Festival Till", href: "/festival", icon: UtensilsCrossed }]
+      ? [{ name: t("userMenu.festivalTill"), href: "/festival", icon: UtensilsCrossed }]
       : []),
-    { name: "Log Out", action: "logout", icon: LogOut },
+    { name: t("userMenu.logOut"), action: "logout", icon: LogOut },
   ];
 
   const router = useRouter();
@@ -190,7 +202,7 @@ export default function Header() {
             <Link
               href="/wishlist"
               className="relative p-2 rounded-lg transition-all duration-200 hover:opacity-80"
-              aria-label="Wishlist"
+              aria-label={t("wishlist")}
               style={{ color: "var(--foreground)" }}
             >
               <Heart className="w-5 h-5" />
@@ -200,7 +212,7 @@ export default function Header() {
             <Link
               href="/cart"
               className="relative p-2 rounded-lg transition-all duration-200 hover:opacity-80"
-              aria-label={`Cart (${cartItemCount} items)`}
+              aria-label={t("cart", { count: cartItemCount })}
               style={{ color: "var(--foreground)" }}
             >
               <ShoppingCart className="w-5 h-5 md:w-5 md:h-5" />
@@ -220,12 +232,17 @@ export default function Header() {
               )}
             </Link>
 
+            {/* Language (desktop; the mobile menu has its own row) */}
+            <div className="hidden lg:block">
+              <LanguageSwitcher />
+            </div>
+
             {/* Mobile menu button */}
             <button
               ref={mobileMenuButtonRef}
               className="lg:hidden p-2 rounded-lg transition-all duration-200 hover:opacity-80"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label={t("toggleMenu")}
               aria-expanded={mobileMenuOpen}
               style={{ color: "var(--foreground)" }}
             >
@@ -242,7 +259,7 @@ export default function Header() {
                 <button
                   className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 hover:opacity-80 focus:outline-none"
                   onClick={() => setMenuOpen((v) => !v)}
-                  aria-label="User menu"
+                  aria-label={t("userMenu.open")}
                   aria-expanded={menuOpen}
                 >
                   <span
@@ -296,10 +313,8 @@ export default function Header() {
                     <div className="py-1">
                       {userMenu.map((item) => {
                         const Icon = "icon" in item ? item.icon : undefined;
-                        const isLogout = item.name === "Log Out";
-                        const isDjangoAdmin =
-                          typeof item.href === "string" &&
-                          (item.href === "/admin" || item.href.startsWith("/admin/"));
+                        const isLogout = item.action === "logout";
+                        const isStaff = typeof item.href === "string" && isStaffHref(item.href);
                         const linkClassName = `flex items-center px-4 py-2.5 text-sm transition-colors hover:opacity-80 ${Icon ? "gap-3" : ""}`;
                         const linkStyle = { color: "var(--foreground)" };
                         const linkChildren = (
@@ -314,7 +329,7 @@ export default function Header() {
                           </>
                         );
                         return item.href ? (
-                          isDjangoAdmin ? (
+                          isStaff ? (
                             <a
                               key={item.name}
                               href={item.href}
@@ -361,7 +376,7 @@ export default function Header() {
                   className="px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 hover:opacity-80"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Sign In
+                  {t("signIn")}
                 </Link>
                 <Link
                   href={signUpUrl}
@@ -371,7 +386,7 @@ export default function Header() {
                     color: "white",
                   }}
                 >
-                  Sign Up
+                  {t("signUp")}
                 </Link>
               </div>
             )}
@@ -406,6 +421,10 @@ export default function Header() {
               ))}
               {/* Wishlist is accessible via the heart icon in the header */}
 
+              <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
+                <LanguageSwitcher variant="list" onChosen={closeMobileMenu} />
+              </div>
+
               {/* User section */}
               {user ? (
                 <div
@@ -422,10 +441,8 @@ export default function Header() {
                   </div>
                   {userMenu.map((item) => {
                     const Icon = "icon" in item ? item.icon : undefined;
-                    const isLogout = item.name === "Log Out";
-                    const isDjangoAdmin =
-                      typeof item.href === "string" &&
-                      (item.href === "/admin" || item.href.startsWith("/admin/"));
+                    const isLogout = item.action === "logout";
+                    const isStaff = typeof item.href === "string" && isStaffHref(item.href);
                     const linkClassName = `flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 hover:opacity-80 ${Icon ? "gap-3" : ""}`;
                     const linkStyle = { color: "var(--foreground)" };
                     const linkChildren = (
@@ -437,7 +454,7 @@ export default function Header() {
                       </>
                     );
                     return item.href ? (
-                      isDjangoAdmin ? (
+                      isStaff ? (
                         <a
                           key={item.name}
                           href={item.href}
@@ -493,7 +510,7 @@ export default function Header() {
                       background: "var(--sidebar-bg)",
                     }}
                   >
-                    Sign In
+                    {t("signIn")}
                   </Link>
                   <Link
                     href={signUpUrl}
@@ -504,7 +521,7 @@ export default function Header() {
                       color: "white",
                     }}
                   >
-                    Sign Up
+                    {t("signUp")}
                   </Link>
                 </div>
               )}

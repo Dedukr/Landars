@@ -1,6 +1,7 @@
 "use client";
 
 import { parseShipmentMethodName } from "@/lib/shipmentMethodDisplay";
+import { useShipmentMethodText } from "@/hooks/useShipmentMethodText";
 
 export function OrderShipmentMethodLines({
   carrier,
@@ -9,12 +10,13 @@ export function OrderShipmentMethodLines({
   carrier?: string;
   serviceName?: string;
 }) {
+  const methodHeadlineOf = useShipmentMethodText();
   if (!carrier?.trim() && !serviceName?.trim()) {
     return null;
   }
-  const { headline, subtitle } = serviceName?.trim()
-    ? parseShipmentMethodName(serviceName)
-    : { headline: "", subtitle: "" };
+  const method = serviceName?.trim() ? parseShipmentMethodName(serviceName) : null;
+  const headline = method ? methodHeadlineOf(method) : "";
+  const subtitle = method?.subtitle ?? "";
 
   return (
     <div

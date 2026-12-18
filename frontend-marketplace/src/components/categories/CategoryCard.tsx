@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { ArrowRight, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -85,12 +86,13 @@ export function CategoryCard({
   onStorageSelect,
   className = "",
 }: CategoryCardProps) {
+  const t = useTranslations("categories");
   const s = SIZE_STYLES[size];
   const filterIds = getCategoryFilterIds(category);
 
   const subtitle =
     typeof category.products_count === "number" && category.products_count > 0
-      ? `${category.products_count} item${category.products_count === 1 ? "" : "s"}`
+      ? t("itemCount", { count: category.products_count })
       : null;
 
   const cardClass = cn(
@@ -192,7 +194,7 @@ export function CategoryCard({
           className={cardClass}
           style={cardStyle}
           aria-pressed={isActive}
-          aria-label={`Filter by ${category.name}`}
+          aria-label={t("filterBy", { name: category.name })}
           onClick={() => onStorageSelect(storage, category.categoryGroupId)}
         >
           {inner}
@@ -222,7 +224,7 @@ export function CategoryCard({
           className={cardClass}
           style={cardStyle}
           aria-pressed={isActive}
-          aria-label={`Filter by ${category.name}`}
+          aria-label={t("filterBy", { name: category.name })}
           onClick={onShipsByPostSelect}
         >
           {inner}
@@ -243,7 +245,7 @@ export function CategoryCard({
         className={cardClass}
         style={cardStyle}
         aria-pressed={isActive}
-        aria-label={`Filter by ${category.name}`}
+        aria-label={t("filterBy", { name: category.name })}
         onClick={() => {
           if (isActive) {
             onSelect?.([]);

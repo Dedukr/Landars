@@ -43,6 +43,7 @@ export interface OrderListEntry {
   total_price: string;
   total_items: number;
   shipment_status?: string | null;
+  shipment_status_code?: string | null;
 }
 
 export interface OrdersListResponse {
@@ -69,26 +70,31 @@ export interface UseOrdersFilters {
   sort: string;
 }
 
+/** Sort choices of the orders page; ``labelKey`` is under ``orders.sort``. */
 export const ORDER_SORT_OPTIONS = [
-  { value: "-created_at", label: "Newest first" },
-  { value: "created_at", label: "Oldest first" },
-  { value: "-delivery_date", label: "Delivery date (latest)" },
-  { value: "delivery_date", label: "Delivery date (earliest)" },
-  { value: "-total_price", label: "Highest total" },
-  { value: "total_price", label: "Lowest total" },
+  { value: "-created_at", labelKey: "newest" },
+  { value: "created_at", labelKey: "oldest" },
+  { value: "-delivery_date", labelKey: "deliveryLatest" },
+  { value: "delivery_date", labelKey: "deliveryEarliest" },
+  { value: "-total_price", labelKey: "totalHighest" },
+  { value: "total_price", labelKey: "totalLowest" },
 ] as const;
 
+/**
+ * Status chips of the orders page. ``labelKey`` is under ``orders.chips`` for the two
+ * filters, and is the status itself (``orders.status.<status>.label``) for the rest.
+ */
 export const ORDER_STATUS_CHIP_OPTIONS: {
   value: OrdersStatusFilter | "active";
-  label: string;
+  labelKey: string;
 }[] = [
-  { value: "", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "pending", label: "Pending" },
-  { value: "paid", label: "Confirmed" },
-  { value: "ready_to_ship", label: "Ready to ship" },
-  { value: "issued", label: "Issued" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "", labelKey: "chips.all" },
+  { value: "active", labelKey: "chips.active" },
+  { value: "pending", labelKey: "status.pending.label" },
+  { value: "paid", labelKey: "status.paid.label" },
+  { value: "ready_to_ship", labelKey: "status.ready_to_ship.label" },
+  { value: "issued", labelKey: "status.issued.label" },
+  { value: "cancelled", labelKey: "status.cancelled.label" },
 ];
 
 export const ACTIVE_ORDER_STATUSES: OrderListStatus[] = [

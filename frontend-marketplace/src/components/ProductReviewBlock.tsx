@@ -1,17 +1,21 @@
 "use client";
 
 import React, { memo, useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAuthUrl } from "@/utils/authHelpers";
 import { httpClient } from "@/utils/httpClient";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
+import { formatReviewDate } from "@/components/reviews/ReviewCard";
 import ReviewPhotoPicker, {
   ReviewPhotoGallery,
   type ReviewPhotoDraft,
 } from "@/components/reviews/ReviewPhotoPicker";
 import { uploadReviewImages } from "@/utils/uploadReviewImage";
 import type { ReviewImage } from "@/components/reviews/types";
+import { withLang } from "@/i18n/siteLanguage";
 
 export interface Review {
   id: number;
@@ -58,10 +62,13 @@ function StarRating({
   size?: "sm" | "md" | "lg";
   showValue?: boolean;
 }) {
+  const t = useTranslations("reviews.stars");
+  const format = useFormatter();
   const sizeMap = { sm: "text-sm", md: "text-base", lg: "text-2xl" };
   const sizeClass = sizeMap[size];
+  const shown = format.number(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
-    <span className={`inline-flex items-center gap-1 ${sizeClass}`} aria-label={`${value} out of ${max} stars`}>
+    <span className={`inline-flex items-center gap-1 ${sizeClass}`} aria-label={t("display", { value: shown })}>
       {Array.from({ length: max }, (_, i) => (
         <span key={i} style={{ color: i < Math.round(value) ? STAR_COLOR : STAR_EMPTY }}>
           ★
@@ -69,23 +76,11 @@ function StarRating({
       ))}
       {showValue !== false && size !== "sm" && (
         <span className="ml-1 font-medium tabular-nums" style={{ color: "var(--foreground)" }}>
-          {Number(value).toFixed(1)}
+          {shown}
         </span>
       )}
     </span>
   );
-}
-
-function formatReviewDate(iso: string): string {
-  const d = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-  return d.toLocaleDateString();
 }
 
 function getInitials(name: string): string {
@@ -99,6 +94,10 @@ function getInitials(name: string): string {
 }
 
 function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) {
+  const t = useTranslations("reviews.product");
+  const tReviews = useTranslations("reviews");
+  const errorMessage = useApiErrorMessage();
+  const localeTag = useLocaleTag();
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();
@@ -121,7 +120,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
   const fetchReviews = useCallback(async () => {
     setError(null);
     try {
-      const data = await fetch(`/api/products/${productIdRef.current}/reviews/`, {
+      const data = await fetch(withLang(`/api/products/${productIdRef.current}/reviews/`), {
         credentials: "include",
       }).then((r) => (r.ok ? r.json() : []));
       setReviews(Array.isArray(data) ? data : []);
@@ -160,40 +159,15 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
       setPhotos([]);
       await fetchReviews();
     } catch (err: unknown) {
-      let message = "Failed to submit review.";
-
-      type ErrorResponseData = {
-        error?: string;
-        [key: string]: unknown;
-      };
-
-      type HttpError = Error & {
-        response?: {
-          data?: ErrorResponseData;
-          status: number;
-        };
-      };
-
-      if (err instanceof Error) {
-        const anyErr = err as HttpError;
-        const data = anyErr.response?.data;
-
-        if (data?.error && typeof data.error === "string") {
-          // Backend-provided error message, e.g. unique-review constraint
-          message = data.error;
-        } else if (data && typeof data === "object") {
-          // Surface first field error if available (e.g. { rating: ["..."] })
-          const keys = Object.keys(data);
-          if (keys.length > 0) {
-            const firstVal = data[keys[0]];
-            if (Array.isArray(firstVal) && firstVal.length > 0 && typeof firstVal[0] === "string") {
-              message = firstVal[0];
-            }
-          }
-        } else if (anyErr.message) {
-          message = anyErr.message;
-        }
+      // A field error from the API (e.g. { rating: ["..."] }) is the most specific; it and
+      // any other server text are already in the site language.
+      const data = (err as { response?: { data?: unknown } } | null)?.response?.data;
+      let message: string | null = null;
+      if (data && typeof data === "object" && !("error" in data) && !("detail" in data)) {
+        const firstVal = Object.values(data as Record<string, unknown>)[0];
+        if (Array.isArray(firstVal) && typeof firstVal[0] === "string") message = firstVal[0];
       }
+      message ??= errorMessage(err, t("submitFailed"));
 
       setError(message);
     } finally {
@@ -233,12 +207,12 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
       aria-labelledby="reviews-heading"
     >
       <h2 id="reviews-heading" className="text-2xl font-semibold mb-6" style={{ color: "var(--foreground)" }}>
-        Customer reviews
+        {t("title")}
       </h2>
 
       {loading ? (
         <div className="py-8 text-center text-sm" style={{ color: "var(--muted-foreground)" }}>
-          Loading reviews…
+          {t("loading")}
         </div>
       ) : (
         <>
@@ -247,7 +221,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
             <div className="flex flex-col items-start gap-1 min-w-[140px]">
               <StarRating value={average} size="lg" showValue={true} />
               <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Based on {total} {total === 1 ? "review" : "reviews"}
+                {t("basedOn", { count: total })}
               </p>
             </div>
             <div className="flex-1 w-full max-w-xs">
@@ -256,8 +230,8 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                 const pct = total ? (count / total) * 100 : 0;
                 return (
                   <div key={stars} className="flex items-center gap-3 py-1">
-                    <span className="text-xs w-12 shrink-0" style={{ color: "var(--muted-foreground)" }}>
-                      {stars} star
+                    <span className="text-xs w-16 shrink-0 whitespace-nowrap" style={{ color: "var(--muted-foreground)" }}>
+                      {tReviews("stars.option", { count: stars })}
                     </span>
                     <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: "var(--sidebar-bg)" }}>
                       <div
@@ -283,13 +257,13 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
             }}
           >
             <h3 className="font-semibold mb-4" style={{ color: "var(--foreground)" }}>
-              Write a review
+              {t("write")}
             </h3>
             {user ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>
-                    Your rating
+                    {t("yourRating")}
                   </label>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map((r) => (
@@ -303,7 +277,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                           fontSize: "1.5rem",
                           lineHeight: 1,
                         }}
-                        aria-label={`${r} stars`}
+                        aria-label={tReviews("stars.option", { count: r })}
                         aria-pressed={formRating === r}
                       >
                         ★
@@ -313,7 +287,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>
-                    Your review (optional)
+                    {t("yourReview")}
                   </label>
                   <textarea
                     value={formComment}
@@ -325,7 +299,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                       borderColor: "var(--sidebar-border)",
                       color: "var(--foreground)",
                     }}
-                    placeholder="What did you like or dislike? Would you recommend this product?"
+                    placeholder={t("placeholder")}
                     maxLength={2000}
                   />
                   <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
@@ -351,13 +325,13 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                     color: "var(--btn-primary-fg)",
                   }}
                 >
-                  {submitting ? "Submitting…" : "Submit review"}
+                  {submitting ? t("submitting") : t("submit")}
                 </button>
               </form>
             ) : (
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                  Sign in to share your experience with this product.
+                  {t("signInText")}
                 </p>
                 <Link
                   href={signInUrl}
@@ -367,7 +341,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                     color: "var(--btn-primary-fg)",
                   }}
                 >
-                  Sign in to review
+                  {t("signInButton")}
                 </Link>
               </div>
             )}
@@ -376,11 +350,11 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
           {/* Review list */}
           <div>
             <h3 className="font-semibold mb-4" style={{ color: "var(--foreground)" }}>
-              {total === 0 ? "No reviews yet" : "All reviews"}
+              {total === 0 ? t("empty") : t("all")}
             </h3>
             {total === 0 ? (
               <p className="text-sm py-4" style={{ color: "var(--muted-foreground)" }}>
-                Be the first to review this product.
+                {t("beFirst")}
               </p>
             ) : (
               <ul className="space-y-4">
@@ -417,7 +391,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                                 color: "var(--muted-foreground)",
                                 border: "1px solid var(--sidebar-border)",
                               }}
-                              title="Version that was reviewed"
+                              title={t("versionReviewed")}
                             >
                               {review.option_label}
                             </span>
@@ -429,9 +403,9 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                                 background: "var(--success)",
                                 color: "white",
                               }}
-                              title="Verified purchase"
+                              title={t("verifiedPurchase")}
                             >
-                              Purchased
+                              {t("purchased")}
                             </span>
                           )}
                           <span className="inline-flex items-center gap-0.5 text-sm">
@@ -442,7 +416,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                             ))}
                           </span>
                           <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                            {formatReviewDate(review.created_at)}
+                            {formatReviewDate(review.created_at, localeTag)}
                           </span>
                         </div>
                         {review.comment ? (
@@ -451,7 +425,7 @@ function ProductReviewBlock({ productId, reviewsKey }: ProductReviewBlockProps) 
                           </p>
                         ) : (
                           <p className="text-sm mt-2 italic" style={{ color: "var(--muted-foreground)" }}>
-                            No comment provided
+                            {tReviews("noComment")}
                           </p>
                         )}
                         {review.images && review.images.length > 0 && (

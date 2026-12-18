@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import {
   Leaf,
   Truck,
@@ -8,46 +9,22 @@ import {
   Star,
 } from "lucide-react";
 
-const benefits = [
-  {
-    icon: Leaf,
-    title: "Freshly sourced",
-    description:
-      "Every product is carefully selected for authenticity and freshness. We only stock what meets our quality standards.",
-  },
-  {
-    icon: Truck,
-    title: "UK-wide delivery",
-    description:
-      "We deliver across the UK using Royal Mail and trusted couriers. Chilled products are packaged to maintain the cold chain.",
-  },
-  {
-    icon: Heart,
-    title: "Authentic recipes",
-    description:
-      "From traditional sausages to aged dairy and time-honoured pastries — every product honours Eastern European culinary heritage.",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile-friendly ordering",
-    description:
-      "Browse and order from any device. Our shop is fully optimised for mobile, tablet, and desktop.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Friendly customer service",
-    description:
-      "Have a question about an order or product? Our team is here to help by email or phone during business hours.",
-  },
-  {
-    icon: Star,
-    title: "Simple and clear process",
-    description:
-      "Browse, select, and submit your order in minutes. No hidden steps, no complicated checkout — just straightforward ordering.",
-  },
-];
+const BENEFITS = [
+  { icon: Leaf, key: "fresh" },
+  { icon: Truck, key: "delivery" },
+  { icon: Heart, key: "recipes" },
+  { icon: Smartphone, key: "mobile" },
+  { icon: MessageCircle, key: "service" },
+  { icon: Star, key: "simple" },
+] as const;
 
 export default function TrustBenefitsSection() {
+  const t = useTranslations("home.benefits");
+  const benefits = BENEFITS.map(({ icon, key }) => ({
+    icon,
+    title: t(`${key}.title`),
+    description: t(`${key}.description`),
+  }));
   return (
     <section
       className="py-16 md:py-20"
@@ -63,20 +40,19 @@ export default function TrustBenefitsSection() {
             className="text-xs font-semibold uppercase tracking-widest mb-2"
             style={{ color: "var(--accent)" }}
           >
-            Why choose us
+            {t("eyebrow")}
           </p>
           <h2
             className="text-3xl sm:text-4xl font-bold"
             style={{ color: "var(--foreground)" }}
           >
-            What makes LandarsFood different
+            {t("title")}
           </h2>
           <p
             className="mt-3 text-base max-w-md mx-auto"
             style={{ color: "var(--muted-foreground)" }}
           >
-            We are a UK family business dedicated to bringing the finest
-            Eastern European foods straight to your door.
+            {t("intro")}
           </p>
         </div>
 

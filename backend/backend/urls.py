@@ -46,6 +46,7 @@ urlpatterns = [
     path("api/development-files/upload-image/", development_files.upload_image, name="development-image-upload"),
     path("api/development-files/images/<path:key>", development_files.image, name="development-image"),
     path("admin/", admin.site.urls),
+    path("api/contact/", include("contact.urls")),
     path("api/", include("api.urls")),
     path("api/auth/", include("account.urls")),
     path("api/payments/", include("api.payment_urls")),

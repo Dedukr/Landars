@@ -5,6 +5,7 @@
  * Rejects Cyrillic and other non-Latin letters; accented Latin (José) is allowed.
  */
 
+/** English default; pages pass the visitor's language (`validation.latinOnly`). */
 export const LATIN_SCRIPT_ERROR = "Use Latin characters only";
 
 export function isLatinScriptText(value: string | null | undefined): boolean {
@@ -27,23 +28,25 @@ export function isLatinScriptText(value: string | null | undefined): boolean {
 }
 
 export function latinScriptError(
-  value: string | null | undefined
+  value: string | null | undefined,
+  message: string = LATIN_SCRIPT_ERROR
 ): string | null {
-  return isLatinScriptText(value) ? null : LATIN_SCRIPT_ERROR;
+  return isLatinScriptText(value) ? null : message;
 }
 
 /** Add Latin-script errors for non-empty fields that are not already in `errors`. */
 export function applyLatinScriptErrors(
   fields: Record<string, string | null | undefined>,
-  errors: Record<string, string>
+  errors: Record<string, string>,
+  message: string = LATIN_SCRIPT_ERROR
 ): void {
   for (const [key, value] of Object.entries(fields)) {
     if (errors[key]) {
       continue;
     }
-    const message = latinScriptError(value);
-    if (message) {
-      errors[key] = message;
+    const error = latinScriptError(value, message);
+    if (error) {
+      errors[key] = error;
     }
   }
 }

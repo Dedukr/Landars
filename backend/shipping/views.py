@@ -14,6 +14,7 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from django.utils.translation import gettext
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -21,6 +22,7 @@ from rest_framework.response import Response
 
 from api.models import Cart
 
+from .carrier_status import carrier_status_code
 from .models import Shipment
 from .sendcloud_client import SendcloudAPIError
 from .sendcloud_shipping import ShippingService
@@ -46,7 +48,8 @@ def get_shipping_options(request):
             return Response(
                 {
                     "success": False,
-                    "error": f"Missing required address fields: {', '.join(missing_fields)}",
+                    "error": gettext("Missing required address fields: %(fields)s")
+                    % {"fields": ", ".join(missing_fields)},
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -72,7 +75,7 @@ def get_shipping_options(request):
         return Response(
             {
                 "success": False,
-                "error": "Failed to retrieve shipping options. Please try again later.",
+                "error": gettext("Failed to retrieve shipping options. Please try again later."),
             },
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
@@ -80,7 +83,7 @@ def get_shipping_options(request):
     except Exception as e:
         logger.error(f"Unexpected error in get_shipping_options: {e}", exc_info=True)
         return Response(
-            {"success": False, "error": "An unexpected error occurred."},
+            {"success": False, "error": gettext("An unexpected error occurred.")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -104,7 +107,7 @@ def create_shipment(request):
             return Response(
                 {
                     "success": False,
-                    "error": "Both order_id and shipping_method_id are required.",
+                    "error": gettext("Both order_id and shipping_method_id are required."),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -113,7 +116,7 @@ def create_shipment(request):
             order = Order.objects.get(id=order_id)
         except Order.DoesNotExist:
             return Response(
-                {"success": False, "error": f"Order with id {order_id} not found."},
+                {"success": False, "error": gettext("Order not found")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -121,7 +124,7 @@ def create_shipment(request):
             return Response(
                 {
                     "success": False,
-                    "error": "You don't have permission to create shipment for this order.",
+                    "error": gettext("You don't have permission to create shipment for this order."),
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
@@ -130,7 +133,7 @@ def create_shipment(request):
             return Response(
                 {
                     "success": False,
-                    "error": "Order must be paid before creating shipment.",
+                    "error": gettext("Order must be paid before creating shipment."),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -167,7 +170,7 @@ def create_shipment(request):
         return Response(
             {
                 "success": False,
-                "error": "Failed to create shipment. Please try again later.",
+                "error": gettext("Failed to create shipment. Please try again later."),
             },
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
@@ -175,7 +178,7 @@ def create_shipment(request):
     except Exception as e:
         logger.error(f"Unexpected error in create_shipment: {e}", exc_info=True)
         return Response(
-            {"success": False, "error": "An unexpected error occurred."},
+            {"success": False, "error": gettext("An unexpected error occurred.")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -191,12 +194,12 @@ def get_shipment_status(request, parcel_id):
             order = Order.objects.get(shipping_details__sendcloud_parcel_id=parcel_id)
             if order.customer != request.user and not request.user.is_staff:
                 return Response(
-                    {"success": False, "error": "Permission denied."},
+                    {"success": False, "error": gettext("Permission denied.")},
                     status=status.HTTP_403_FORBIDDEN,
                 )
         except Order.DoesNotExist:
             return Response(
-                {"success": False, "error": "Shipment not found."},
+                {"success": False, "error": gettext("Shipment not found.")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -208,14 +211,14 @@ def get_shipment_status(request, parcel_id):
     except SendcloudAPIError as e:
         logger.error(f"Sendcloud API error: {e}")
         return Response(
-            {"success": False, "error": "Failed to retrieve shipment status."},
+            {"success": False, "error": gettext("Failed to retrieve shipment status.")},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
     except Exception as e:
         logger.error(f"Unexpected error in get_shipment_status: {e}", exc_info=True)
         return Response(
-            {"success": False, "error": "An unexpected error occurred."},
+            {"success": False, "error": gettext("An unexpected error occurred.")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -225,50 +228,12 @@ def _map_sendcloud_status_to_shipping_status(
 ):
     if not sendcloud_status_message:
         return None
-
-    status_lower = sendcloud_status_message.lower()
-
-    status_mapping = {
-        "no label": "pending_shipment",
-        "ready to send": "label_created",
-        "ready to process": "pending_shipment",
-        "being announced": "label_created",
-        "announcing": "label_created",
-        "in transit": "in_transit",
-        "on the way": "in_transit",
-        "in transportation": "in_transit",
-        "picked up": "in_transit",
-        "collected": "in_transit",
-        "departed": "in_transit",
-        "arrived": "in_transit",
-        "out for delivery": "out_for_delivery",
-        "on route": "out_for_delivery",
-        "out for delivery today": "out_for_delivery",
-        "delivered": "delivered",
-        "successfully delivered": "delivered",
-        "failed": "shipment_failed",
-        "returned": "shipment_failed",
-        "address invalid": "shipment_failed",
-        "undeliverable": "shipment_failed",
-    }
-
-    if status_lower in status_mapping:
-        return status_mapping[status_lower]
-
-    for key, value in status_mapping.items():
-        if key in status_lower:
-            return value
-
-    if sendcloud_status_id:
-        if sendcloud_status_id == 999:
-            return "pending_shipment"
-        elif sendcloud_status_id == 1000:
-            return "label_created"
-
-    logger.warning(
-        f"Unmapped SendCloud status: {sendcloud_status_message} (ID: {sendcloud_status_id})"
-    )
-    return None
+    code = carrier_status_code(sendcloud_status_message, sendcloud_status_id)
+    if code is None:
+        logger.warning(
+            f"Unmapped SendCloud status: {sendcloud_status_message} (ID: {sendcloud_status_id})"
+        )
+    return code
 
 
 def _verify_webhook_signature(request_body, signature_header):

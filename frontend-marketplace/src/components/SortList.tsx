@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 export interface SortOption {
   value: string;
@@ -20,10 +21,11 @@ const SortList: React.FC<SortListProps> = ({
   options,
   value,
   onChange,
-  placeholder = "Sort by...",
+  placeholder,
   className = "",
   disabled = false,
 }) => {
+  const t = useTranslations("sortList");
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -140,7 +142,7 @@ const SortList: React.FC<SortListProps> = ({
             </span>
           )}
           <span className="font-medium text-sm truncate">
-            {selectedOption?.label || placeholder}
+            {selectedOption?.label || placeholder || t("placeholder")}
           </span>
         </div>
         <svg
@@ -171,7 +173,7 @@ const SortList: React.FC<SortListProps> = ({
             boxShadow: "var(--card-shadow)",
           }}
           role="listbox"
-          aria-label="Sort options"
+          aria-label={t("options")}
         >
           <div className="py-1 max-h-60 overflow-y-auto">
             {options.map((option) => (

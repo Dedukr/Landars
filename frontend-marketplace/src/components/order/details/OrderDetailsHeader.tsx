@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import {
   ArrowLeft,
   CalendarDays,
@@ -45,18 +47,19 @@ export function OrderDetailsHeader({
   order: MarketplaceOrderDetail;
   className?: string;
 }) {
-  const status = getOrderStatusPresentation(order.status);
+  const t = useTranslations("orderDetails.header");
+  const tStatus = useTranslations("orders.status");
+  const localeTag = useLocaleTag();
+  const status = getOrderStatusPresentation(order.status, tStatus);
   const { Icon } = status;
   const tone = toneSurfaceClass(status.tone);
 
-  const placed = formatOrderDateLong(order.created_at);
-  const placedShort = formatOrderDateShort(order.created_at);
+  const placed = formatOrderDateLong(order.created_at, localeTag);
+  const placedShort = formatOrderDateShort(order.created_at, localeTag);
   const deliveryPref = order.delivery_date
-    ? formatOrderDateLong(order.delivery_date)
+    ? formatOrderDateLong(order.delivery_date, localeTag)
     : null;
-  const deliveryOption = order.is_home_delivery
-    ? "Home delivery"
-    : "Post";
+  const deliveryOption = order.is_home_delivery ? t("homeDelivery") : t("post");
 
   const itemCount = formatItemCount(order.total_items);
   const weightSnippet = formatWeightSnippet(order.total_weight);
@@ -92,7 +95,7 @@ export function OrderDetailsHeader({
               "linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--card-bg)) 0%, var(--card-bg) 100%)",
           }}
         >
-          <nav aria-label="Breadcrumb">
+          <nav aria-label={t("breadcrumb")}>
             <ol
               className="flex flex-wrap items-center gap-x-0.5 gap-y-1 text-xs font-medium sm:gap-x-1 sm:text-sm"
               style={{ color: "var(--muted-foreground)" }}
@@ -107,7 +110,7 @@ export function OrderDetailsHeader({
                     className="h-3.5 w-3.5 shrink-0 opacity-80"
                     aria-hidden
                   />
-                  <span>Home</span>
+                  <span>{t("home")}</span>
                 </Link>
               </li>
               <ChevronRight
@@ -119,7 +122,7 @@ export function OrderDetailsHeader({
                   href="/orders"
                   className="inline-flex min-h-[40px] items-center rounded-lg px-1.5 py-1 transition-colors hover:text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2 focus:ring-offset-[var(--card-bg)]"
                 >
-                  Orders
+                  {t("orders")}
                 </Link>
               </li>
               <ChevronRight
@@ -135,9 +138,9 @@ export function OrderDetailsHeader({
                       "color-mix(in srgb, var(--sidebar-bg) 65%, var(--card-bg))",
                     color: "var(--foreground)",
                   }}
-                  title={`Order #${order.id}`}
+                  title={t("orderNumber", { id: String(order.id) })}
                 >
-                  Order #{order.id}
+                  {t("orderNumber", { id: String(order.id) })}
                 </span>
               </li>
             </ol>
@@ -162,8 +165,8 @@ export function OrderDetailsHeader({
                 style={{ color: "var(--primary)" }}
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="sm:hidden">Back</span>
-                <span className="hidden sm:inline">Back to orders</span>
+                <span className="sm:hidden">{t("back")}</span>
+                <span className="hidden sm:inline">{t("backToOrders")}</span>
               </Link>
               <Link
                 href="/shop"
@@ -181,7 +184,7 @@ export function OrderDetailsHeader({
                   className="h-4 w-4 shrink-0 opacity-95"
                   aria-hidden
                 />
-                <span className="whitespace-nowrap">Continue shopping</span>
+                <span className="whitespace-nowrap">{t("continueShopping")}</span>
               </Link>
             </div>
 
@@ -192,8 +195,8 @@ export function OrderDetailsHeader({
                 style={{ color: "var(--foreground)" }}
               >
                 {order.holiday_event
-                  ? `Your ${order.holiday_event.name} order`
-                  : "Your order"}
+                  ? t("holidayTitle", { event: order.holiday_event.name })
+                  : t("title")}
               </h1>
               <OccasionBadge
                 event={order.holiday_event}
@@ -201,7 +204,7 @@ export function OrderDetailsHeader({
                 className="mt-2"
               />
               <p className="sr-only">
-                Order reference {order.id}. Current status: {status.label}.
+                {t("srSummary", { id: String(order.id), status: status.label })}
               </p>
             </div>
 
@@ -218,7 +221,7 @@ export function OrderDetailsHeader({
                     }}
                   >
                     <Layers className="h-3.5 w-3.5 opacity-70" aria-hidden />
-                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                    {t("itemCount", { count: itemCount })}
                   </span>
                 ) : null}
                 {weightSnippet ? (
@@ -236,7 +239,7 @@ export function OrderDetailsHeader({
                       className="max-w-[10rem] truncate sm:max-w-none"
                       title={weightSnippet}
                     >
-                      {weightSnippet} total weight
+                      {t("totalWeight", { weight: weightSnippet })}
                     </span>
                   </span>
                 ) : null}
@@ -269,7 +272,7 @@ export function OrderDetailsHeader({
                     className="text-[11px] font-semibold uppercase tracking-[0.14em] sm:text-xs"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Order status
+                    {t("statusHeading")}
                   </h2>
                   <p
                     className="mt-1.5 text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
@@ -300,7 +303,7 @@ export function OrderDetailsHeader({
                   className="text-[11px] font-semibold uppercase tracking-wide"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  At a glance
+                  {t("atAGlance")}
                 </p>
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-3 text-sm">
@@ -314,7 +317,7 @@ export function OrderDetailsHeader({
                         className="font-semibold"
                         style={{ color: "var(--foreground)" }}
                       >
-                        Placed
+                        {t("placed")}
                       </p>
                       <p style={{ color: "var(--muted-foreground)" }}>
                         <span className="sm:hidden">{placedShort || "—"}</span>
@@ -341,7 +344,7 @@ export function OrderDetailsHeader({
                         className="font-semibold"
                         style={{ color: "var(--foreground)" }}
                       >
-                        Delivery option
+                        {t("deliveryOption")}
                       </p>
                       <p style={{ color: "var(--muted-foreground)" }}>
                         {deliveryOption}
@@ -353,8 +356,7 @@ export function OrderDetailsHeader({
                       className="text-sm leading-snug"
                       style={{ color: "var(--muted-foreground)" }}
                     >
-                      {order.holiday_event.delivery_window_label} — we&apos;ll
-                      confirm your day.
+                      {t("holidayWindow", { window: order.holiday_event.delivery_window_label })}
                     </p>
                   ) : null}
                   {deliveryPref ? (
@@ -371,7 +373,7 @@ export function OrderDetailsHeader({
                         className="text-sm leading-snug"
                         style={{ color: "var(--muted-foreground)" }}
                       >
-                        Preferred date:{" "}
+                        {t("preferredDate")}{" "}
                         <span
                           className="font-semibold"
                           style={{ color: "var(--foreground)" }}
@@ -402,7 +404,7 @@ export function OrderDetailsHeader({
                             className="text-sm font-semibold"
                             style={{ color: "var(--foreground)" }}
                           >
-                            Order total
+                            {t("orderTotal")}
                           </p>
                           <p
                             className="mt-0.5 text-xl font-bold tabular-nums tracking-tight sm:text-2xl"

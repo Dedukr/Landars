@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { ShopHeroSidePanel } from "@/components/shop/ShopHeroSidePanel";
 
 interface ShopPageHeaderProps {
@@ -14,6 +15,7 @@ export function ShopPageHeader({
   categoryCount,
   statsLoading = false,
 }: ShopPageHeaderProps) {
+  const t = useTranslations("shop.header");
   const showCounts =
     !statsLoading && productCount !== null && productCount !== undefined;
 
@@ -45,20 +47,19 @@ export function ShopPageHeader({
             className="hidden lg:block text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] mb-2"
             style={{ color: "var(--accent)" }}
           >
-            Browse the range
+            {t("eyebrow")}
           </p>
           <h1
             className="text-2xl sm:text-3xl lg:text-[2.15rem] xl:text-4xl font-extrabold tracking-tight leading-[1.12] mb-0 lg:mb-3"
             style={{ color: "var(--foreground)" }}
           >
-            Shop fresh food
+            {t("title")}
           </h1>
           <p
             className="hidden lg:block text-sm sm:text-base leading-relaxed"
             style={{ color: "var(--muted-foreground)" }}
           >
-            Explore Landar&apos;s Food products, filter by category, sort by price or name, and add items to your
-            basket. Adjust your search anytime — your cart stays with you as you browse.
+            {t("intro")}
           </p>
           {showCounts && (
             <div className="hidden lg:flex mt-6 flex-wrap gap-3 sm:gap-4">
@@ -70,10 +71,10 @@ export function ShopPageHeader({
                 }}
               >
                 <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                  In this storefront
+                  {t("inStore")}
                 </span>
                 <span className="text-lg font-bold tabular-nums" style={{ color: "var(--foreground)" }}>
-                  {productCount} product{productCount === 1 ? "" : "s"}
+                  {t("productCount", { count: productCount })}
                 </span>
               </div>
               {categoryCount !== undefined && categoryCount !== null ? (
@@ -85,7 +86,7 @@ export function ShopPageHeader({
                   }}
                 >
                   <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                    Categories
+                    {t("categories")}
                   </span>
                   <span className="text-lg font-bold tabular-nums" style={{ color: "var(--foreground)" }}>
                     {categoryCount}
@@ -98,7 +99,7 @@ export function ShopPageHeader({
             <div
               className="hidden lg:flex mt-6 gap-3 animate-pulse"
               aria-busy
-              aria-label="Loading shop stats"
+              aria-label={t("statsLoading")}
             >
               <div className="h-[4.75rem] w-36 rounded-xl" style={{ background: "var(--sidebar-bg)" }} />
               <div className="h-[4.75rem] w-36 rounded-xl" style={{ background: "var(--sidebar-bg)" }} />

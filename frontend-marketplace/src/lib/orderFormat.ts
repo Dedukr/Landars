@@ -1,13 +1,17 @@
-/** UK-style dates for order detail UI. */
+/**
+ * Dates for the order pages, in the visitor's language: pass the page's BCP 47 tag
+ * (`useLocaleTag()`); the default is British English.
+ */
 
 export function formatOrderDateLong(
-  dateString: string | null | undefined
+  dateString: string | null | undefined,
+  locale: string = "en-GB"
 ): string | null {
   if (!dateString?.trim()) return null;
   try {
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString("en-GB", {
+    return date.toLocaleDateString(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -19,13 +23,14 @@ export function formatOrderDateLong(
 }
 
 export function formatOrderDateShort(
-  dateString: string | null | undefined
+  dateString: string | null | undefined,
+  locale: string = "en-GB"
 ): string | null {
   if (!dateString?.trim()) return null;
   try {
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString("en-GB", {
+    return date.toLocaleDateString(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -36,13 +41,14 @@ export function formatOrderDateShort(
 }
 
 export function formatOrderDateTime(
-  dateString: string | null | undefined
+  dateString: string | null | undefined,
+  locale: string = "en-GB"
 ): string | null {
   if (!dateString?.trim()) return null;
   try {
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleString("en-GB", {
+    return date.toLocaleString(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { AlertCircle, SearchX } from "lucide-react";
 
@@ -9,6 +10,7 @@ interface ShopEmptyStateProps {
 }
 
 export function ShopEmptyState({ onResetFilters }: ShopEmptyStateProps) {
+  const t = useTranslations("shop");
   return (
     <div
       className="rounded-2xl border px-8 py-12 text-center max-w-lg mx-auto"
@@ -27,13 +29,13 @@ export function ShopEmptyState({ onResetFilters }: ShopEmptyStateProps) {
         <SearchX className="w-8 h-8" aria-hidden style={{ color: "var(--muted-foreground)" }} strokeWidth={1.75} />
       </div>
       <h3 className="text-lg font-bold mb-2" style={{ color: "var(--foreground)" }}>
-        No products match your filters
+        {t("empty.title")}
       </h3>
       <p className="text-sm leading-relaxed mb-6" style={{ color: "var(--muted-foreground)" }}>
-        Try clearing search, widening your price range, or choosing different categories.
+        {t("empty.text")}
       </p>
       <Button type="button" variant="primary" size="lg" onClick={onResetFilters}>
-        Reset filters
+        {t("resetFilters")}
       </Button>
     </div>
   );
@@ -44,6 +46,7 @@ interface ShopErrorStateProps {
 }
 
 export function ShopErrorState({ onRetry }: ShopErrorStateProps) {
+  const t = useTranslations("shop.error");
   return (
     <div
       className="rounded-2xl border px-8 py-10 text-center max-w-lg mx-auto"
@@ -57,13 +60,13 @@ export function ShopErrorState({ onRetry }: ShopErrorStateProps) {
         <AlertCircle className="w-10 h-10" style={{ color: "var(--destructive)" }} aria-hidden strokeWidth={1.75} />
       </div>
       <h3 className="text-lg font-bold mb-2" style={{ color: "var(--foreground)" }}>
-        We couldn&apos;t load products
+        {t("title")}
       </h3>
       <p className="text-sm leading-relaxed mb-6" style={{ color: "var(--muted-foreground)" }}>
-        Please check your connection and try again. If the issue continues, visit us again shortly.
+        {t("text")}
       </p>
       <Button type="button" variant="primary" size="lg" onClick={onRetry}>
-        Try again
+        {t("retry")}
       </Button>
     </div>
   );

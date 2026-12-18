@@ -3,6 +3,8 @@
 from rest_framework import status
 from rest_framework.response import Response
 
+from django.utils.translation import gettext
+
 from .latin_validation import LATIN_SCRIPT_ERROR, is_latin_script_text
 
 
@@ -19,12 +21,18 @@ def require_customer_names(
         first_name = str(first_name_from_request).strip()
         if not first_name:
             return Response(
-                {"error": "First name is required to place an order"},
+                {
+                    "error": gettext("First name is required to place an order"),
+                    "field": "first_name",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if not is_latin_script_text(first_name):
             return Response(
-                {"error": f"First name: {LATIN_SCRIPT_ERROR}"},
+                {
+                    "error": gettext("First name: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
+                    "field": "first_name",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         user.first_name = first_name
@@ -34,12 +42,18 @@ def require_customer_names(
         surname = str(surname_from_request).strip()
         if not surname:
             return Response(
-                {"error": "Surname is required to place an order"},
+                {
+                    "error": gettext("Surname is required to place an order"),
+                    "field": "surname",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if not is_latin_script_text(surname):
             return Response(
-                {"error": f"Surname: {LATIN_SCRIPT_ERROR}"},
+                {
+                    "error": gettext("Surname: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
+                    "field": "surname",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         user.surname = surname
@@ -52,22 +66,34 @@ def require_customer_names(
 
     if not (user.first_name or "").strip():
         return Response(
-            {"error": "First name is required to place an order"},
+            {
+                    "error": gettext("First name is required to place an order"),
+                    "field": "first_name",
+                },
             status=status.HTTP_400_BAD_REQUEST,
         )
     if not (user.surname or "").strip():
         return Response(
-            {"error": "Surname is required to place an order"},
+            {
+                    "error": gettext("Surname is required to place an order"),
+                    "field": "surname",
+                },
             status=status.HTTP_400_BAD_REQUEST,
         )
     if not is_latin_script_text(user.first_name):
         return Response(
-            {"error": f"First name: {LATIN_SCRIPT_ERROR}"},
+            {
+                    "error": gettext("First name: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
+                    "field": "first_name",
+                },
             status=status.HTTP_400_BAD_REQUEST,
         )
     if not is_latin_script_text(user.surname):
         return Response(
-            {"error": f"Surname: {LATIN_SCRIPT_ERROR}"},
+            {
+                    "error": gettext("Surname: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
+                    "field": "surname",
+                },
             status=status.HTTP_400_BAD_REQUEST,
         )
 

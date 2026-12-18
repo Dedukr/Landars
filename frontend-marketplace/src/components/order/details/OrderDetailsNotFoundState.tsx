@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { PackageX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ const linkOutline =
   "inline-flex min-h-[48px] w-full items-center justify-center rounded-lg border-2 border-[var(--btn-primary)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary)] transition-all hover:bg-[var(--btn-primary)] hover:text-[var(--btn-primary-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary)] focus:ring-offset-2 focus:ring-offset-[var(--card-bg)] sm:w-auto";
 
 export function OrderDetailsNotFoundState() {
+  const t = useTranslations("orderDetails");
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center px-4 pb-28 pt-12"
@@ -35,21 +37,20 @@ export function OrderDetailsNotFoundState() {
           />
         </div>
         <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-          We couldn&apos;t find this order
+          {t("notFound.title")}
         </h1>
         <p
           className="mt-2 text-sm leading-relaxed"
           style={{ color: "var(--muted-foreground)" }}
         >
-          This order may no longer be available, or you may not have permission to
-          view it.
+          {t("notFound.text")}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link href="/shop" className={cn(linkPrimary)}>
-            Back to shop
+            {t("common.backToShop")}
           </Link>
           <Link href="/orders" className={cn(linkOutline)}>
-            My orders
+            {t("common.myOrders")}
           </Link>
         </div>
       </div>

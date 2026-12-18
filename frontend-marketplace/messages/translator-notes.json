@@ -1,0 +1,28 @@
+{
+  "$comment": "Extra context for `python manage.py translate_messages` (backend/localization/frontend_messages.py). `notes` apply to a key or to a whole namespace and everything under it; `keepEnglish` keys are copied as they are. Shop-wide style and the glossary live in backend/localization/glossary.json.",
+  "notes": {
+    "metadata": "Browser tab title or search-engine description: concise, no brand name unless the English has it.",
+    "pageTitles": "Browser tab title of a private page; the site adds \" | Landar's Food\" after it.",
+    "auth": "Sign-in and sign-up page. Customers must type their name, email and address in Latin letters (the courier and payment systems need it), whatever the site language.",
+    "profile.placeholders": "Hint inside an empty form field. The customer must type in Latin letters: describe what to enter, never give a Cyrillic sample value.",
+    "checkout": "Checkout page. Customers must type their name, phone, address and delivery note in Latin letters, whatever the site language: field hints describe what to enter and never give a Cyrillic sample value.",
+    "validation.latinOnly": "Shown under a form field that contains Cyrillic or other non-Latin letters: ask for Latin letters (латиница / латиниця), politely and briefly.",
+    "validation.postcodeInvalid": "UK postcodes only (for example DA10 0AA); keep \"UK\".",
+    "cart.summary.homeText": "Two sentences on two lines: keep the line break exactly where it is.",
+    "contact.location.value": "Postal location of the shop: keep the place names in Latin letters exactly as written (Kent, England, DA10).",
+    "hygiene": "The UK Food Standards Agency (FSA) food hygiene rating: 5 is the top mark, \"very good\". Keep \"FSA\".",
+    "language.change": "Screen-reader label of the language switcher; {language} is the current language's own name (English, Русский, Українська).",
+    "footer.copyright": "{year} is the current year.",
+    "shipping": "Delivery by Royal Mail (parcels by post) or by our own courier van (home delivery).",
+    "product.details.gramsSuffix": "Unit symbol for grams after a number: Russian «г», Ukrainian «г».",
+    "shop.filters": "Short labels in a narrow filter panel: keep them as short as the English.",
+    "orders.chips": "Filter chips above the order list: one or two words.",
+    "occasion": "Holiday ordering: a customer chooses whether this order is a regular delivery or for a holiday (Christmas, New Year); {event} is the holiday's name.",
+    "holiday": "Holiday ordering: {event} / {events} are holiday names (Christmas, New Year), already translated.",
+    "reviews.stars": "Star rating out of 5.",
+    "apiErrors": "Error shown in a small pop-up message when a request to the server fails.",
+    "promo": "Short promotional text on product cards and banners: keep it punchy and as short as the English.",
+    "thankYou": "Order confirmation page after a successful payment."
+  },
+  "keepEnglish": []
+}

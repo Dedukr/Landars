@@ -1,4 +1,5 @@
 import { getClientApiBaseUrl } from "@/config/api";
+import { withLang } from "@/i18n/siteLanguage";
 import { fetchWithTimeout } from "@/utils/fetchWithTimeout";
 
 export type HolidayTheme = "christmas" | "new_year";
@@ -82,17 +83,20 @@ export function eventsForProduct(
   return events.filter((e) => productAvailableForOccasion(availableFor, e));
 }
 
-/** "Christmas", "New Year", "Christmas & New Year"; null when available for every order. */
-export function festiveAvailabilityLabel(
+export type FestiveAvailability = "christmas" | "new_year" | "christmas_new_year";
+
+/**
+ * Which festive orders a product is limited to, or null when it is available for every
+ * order. The UI shows it through `holiday.availability.<key>` / `holiday.availableOnly.<key>`.
+ */
+export function festiveAvailabilityKey(
   availableFor: ProductAvailability | string | null | undefined
-): string | null {
+): FestiveAvailability | null {
   switch (availableFor) {
     case "christmas":
-      return "Christmas";
     case "new_year":
-      return "New Year";
     case "christmas_new_year":
-      return "Christmas & New Year";
+      return availableFor;
     default:
       return null;
   }
@@ -113,7 +117,7 @@ const EVENTS_FETCH_TIMEOUT_MS = 8_000;
 export async function fetchHolidayEvents(): Promise<HolidayEvent[]> {
   try {
     const response = await fetchWithTimeout(
-      `${getClientApiBaseUrl()}/api/holiday-events/`,
+      withLang(`${getClientApiBaseUrl()}/api/holiday-events/`),
       {
         method: "GET",
         credentials: "omit",
@@ -165,8 +169,4 @@ function roundPenceHalfEven(pence: number): number {
 export function holidayFeeAmount(subtotal: number, percent: number): number {
   if (!(subtotal > 0) || !(percent > 0)) return 0;
   return roundPenceHalfEven(subtotal * percent) / 100;
-}
-
-export function seasonGreeting(theme: HolidayTheme): string {
-  return theme === "christmas" ? "Merry Christmas" : "Happy New Year";
 }

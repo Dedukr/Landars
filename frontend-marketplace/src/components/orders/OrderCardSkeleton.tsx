@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 function Shimmer({ className }: { className?: string }) {
   return (
     <div
@@ -39,8 +41,9 @@ export function OrderCardSkeleton() {
 }
 
 export default function OrdersLoadingState() {
+  const t = useTranslations("orders.list");
   return (
-    <div aria-busy="true" aria-label="Loading your orders" className="space-y-4">
+    <div aria-busy="true" aria-label={t("loading")} className="space-y-4">
       <OrderCardSkeleton />
       <OrderCardSkeleton />
       <OrderCardSkeleton />

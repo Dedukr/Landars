@@ -104,6 +104,9 @@ export const API_ENDPOINTS = {
     PRODUCT_REVIEWS: (productId: number) => `/products/${productId}/reviews/`,
   },
 
+  // Contact page form (public)
+  CONTACT: "/contact/",
+
   // Image uploads (auth required)
   IMAGES: {
     UPLOAD: "/images/upload/",

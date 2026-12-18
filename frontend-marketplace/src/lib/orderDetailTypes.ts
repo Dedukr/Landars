@@ -98,6 +98,8 @@ export interface MarketplaceOrderDetail {
   sendcloud_parcel_id?: number | string;
   /** Human-readable Sendcloud carrier status (e.g. "In transit", "Delivered") */
   shipment_status?: string;
+  /** Stable code for `shipment_status` ("in_transit", "delivered", …); null when unknown */
+  shipment_status_code?: string | null;
   /** Legacy/alternate key used in some clients */
   shipping_status?: string;
   shipping_error_message?: string;

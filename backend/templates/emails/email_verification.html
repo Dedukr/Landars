@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email - Landars Food</title>
+    <title>{% translate "Verify Your Email" %} - Landars Food</title>
     <style>
         body {
             margin: 0;
@@ -173,8 +173,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎉 Welcome to Landars Food!</h1>
-            <p style="margin: 10px 0 0 0; font-size: 16px;">Please verify your email address</p>
+            <h1>🎉 {% translate "Welcome to Landars Food!" %}</h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px;">{% translate "Please verify your email address" %}</p>
         </div>
 
         <div class="content">
@@ -188,46 +188,44 @@
                 </div>
             </div>
 
-            <div class="greeting">Hello {{ user_name }},</div>
+            <div class="greeting">{% if greeting_name %}{% blocktranslate trimmed with name=greeting_name %}Hello {{ name }},{% endblocktranslate %}{% else %}{% translate "Hello there," %}{% endif %}</div>
 
             <div class="message">
-                Welcome to Landars Food! We're excited to have you join our platform.
-                To complete your registration and start using your account, please verify your email address.
+                {% translate "Welcome to Landars Food! We're excited to have you join our platform." %}
+                {% translate "To complete your registration and start using your account, please verify your email address." %}
             </div>
 
             <div style="text-align: center;">
-                <a href="{{ verification_url }}" class="cta-button">Verify My Email Address</a>
+                <a href="{{ verification_url }}" class="cta-button">{% translate "Verify My Email Address" %}</a>
             </div>
 
             <div class="expiry-warning">
-                <strong>⏰ Important:</strong> This verification link will expire in 24 hours for security reasons.
+                <strong>⏰ {% translate "Important:" %}</strong> {% translate "This verification link will expire in 24 hours for security reasons." %}
             </div>
 
             <div class="security-info">
-                <h3>🛡️ Security Information</h3>
+                <h3>🛡️ {% translate "Security Information" %}</h3>
                 <p>
-                    If you didn't create an account with Landars Food, please ignore this email.
-                    Your account will not be activated without email verification.
+                    {% translate "If you didn't create an account with Landars Food, please ignore this email." %}
+                    {% translate "Your account will not be activated without email verification." %}
                 </p>
             </div>
 
             <div class="message">
-                <strong>Alternative method:</strong> If the button doesn't work, copy and paste this link into your
-                browser:
+                <strong>{% translate "Alternative method:" %}</strong> {% translate "If the button doesn't work, copy and paste this link into your browser:" %}
                 <br><br>
                 <a href="{{ verification_url }}" style="color: #667eea; word-break: break-all;">{{ verification_url }}</a>
             </div>
         </div>
 
         <div class="footer">
-            <p><strong>Landars Food Team</strong></p>
+            <p><strong>{% translate "Landars Food Team" %}</strong></p>
             <p>
-                Need help? Contact us at
-                <a href="mailto:support@landarsfood.com">support@landarsfood.com</a>
+                {% blocktranslate trimmed with support=support_link %}Need help? Contact us at {{ support }}{% endblocktranslate %}
             </p>
             <p style="font-size: 12px; color: #999999;">
-                This email was sent to {{ user_email }}.
-                <br>© {{ current_year }} Landars Food. All rights reserved.
+                {% blocktranslate trimmed %}This email was sent to {{ user_email }}.{% endblocktranslate %}
+                <br>{% blocktranslate trimmed %}© {{ current_year }} Landars Food. All rights reserved.{% endblocktranslate %}
             </p>
         </div>
     </div>

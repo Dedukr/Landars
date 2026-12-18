@@ -80,7 +80,7 @@ def send_verification_email_task(self, token_id: int) -> None:
     fresh one) is mailed instead. Verified users are skipped.
     """
     from account.email_utils import send_email_verification_email
-    from account.frontend_urls import get_public_frontend_base_url
+    from account.frontend_urls import customer_page_url
     from account.models import EmailVerificationToken
 
     try:
@@ -94,6 +94,8 @@ def send_verification_email_task(self, token_id: int) -> None:
     user = verification_token.user
     if user.is_email_verified:
         return
+    # Language of the page the customer asked from (kept across a reissue below).
+    language = verification_token.language or user.preferred_language
 
     if not verification_token.is_valid():
         verification_token = _newest_valid_verification_token(user)
@@ -107,13 +109,15 @@ def send_verification_email_task(self, token_id: int) -> None:
             verification_id=verification_token.pk,
         )
 
-    frontend_url = get_public_frontend_base_url()
-    verification_url = f"{frontend_url}/verify-email?token={verification_token.token}"
+    verification_url = (
+        f"{customer_page_url('/verify-email', language)}?token={verification_token.token}"
+    )
     try:
         email_sent = send_email_verification_email(
             to_email=user.email,
             user_name=user.get_display_name(),
             verification_url=verification_url,
+            language=language,
         )
         failure: BaseException = RuntimeError("SMTP rejected verification email")
     except Exception as exc:  # template/connection problems must be retried too
@@ -152,10 +156,12 @@ def send_verification_email_task(self, token_id: int) -> None:
     acks_late=True,
     reject_on_worker_lost=True,
 )
-def send_verification_confirmation_email_task(self, user_id: int) -> None:
-    """Send post-verification welcome email."""
+def send_verification_confirmation_email_task(
+    self, user_id: int, language: str | None = None
+) -> None:
+    """Send post-verification welcome email (``language``: the verifying page's)."""
     from account.email_utils import send_email_verification_confirmation_email
-    from account.frontend_urls import get_public_frontend_base_url
+    from account.frontend_urls import customer_page_url
     from account.models import CustomUser
 
     try:
@@ -164,12 +170,14 @@ def send_verification_confirmation_email_task(self, user_id: int) -> None:
         logger.error("User %s not found for confirmation email task", user_id)
         return
 
-    home_url = get_public_frontend_base_url()
+    language = language or user.preferred_language
+    home_url = customer_page_url("/", language)
     try:
         email_sent = send_email_verification_confirmation_email(
             to_email=user.email,
             user_name=user.get_display_name(),
             home_url=home_url,
+            language=language,
         )
         failure: BaseException = RuntimeError("SMTP rejected confirmation email")
     except Exception as exc:
@@ -193,7 +201,7 @@ def send_verification_confirmation_email_task(self, user_id: int) -> None:
 def send_password_reset_email_task(self, token_id: int) -> None:
     """Send the password-reset link (queued by the request, never sent inline)."""
     from account.email_utils import send_password_reset_email
-    from account.frontend_urls import get_public_frontend_base_url
+    from account.frontend_urls import customer_page_url
     from account.models import PasswordResetToken
 
     try:
@@ -214,12 +222,14 @@ def send_password_reset_email_task(self, token_id: int) -> None:
         )
         return
 
-    reset_url = f"{get_public_frontend_base_url()}/reset-password?token={reset_token.token}"
+    language = reset_token.language or user.preferred_language
+    reset_url = f"{customer_page_url('/reset-password', language)}?token={reset_token.token}"
     try:
         email_sent = send_password_reset_email(
             to_email=user.email,
             user_name=user.get_display_name(),
             reset_url=reset_url,
+            language=language,
         )
         failure: BaseException = RuntimeError("SMTP rejected password reset email")
     except Exception as exc:
@@ -254,10 +264,12 @@ def send_password_reset_email_task(self, token_id: int) -> None:
     acks_late=True,
     reject_on_worker_lost=True,
 )
-def send_password_reset_confirmation_email_task(self, user_id: int) -> None:
-    """Tell the customer their password was changed."""
+def send_password_reset_confirmation_email_task(
+    self, user_id: int, language: str | None = None
+) -> None:
+    """Tell the customer their password was changed (``language``: the reset page's)."""
     from account.email_utils import send_password_reset_confirmation_email
-    from account.frontend_urls import get_public_frontend_base_url
+    from account.frontend_urls import customer_page_url
     from account.models import CustomUser
 
     try:
@@ -266,12 +278,14 @@ def send_password_reset_confirmation_email_task(self, user_id: int) -> None:
         logger.error("User %s not found for password reset confirmation task", user_id)
         return
 
-    login_url = f"{get_public_frontend_base_url()}/auth"
+    language = language or user.preferred_language
+    login_url = customer_page_url("/auth", language)
     try:
         email_sent = send_password_reset_confirmation_email(
             to_email=user.email,
             user_name=user.get_display_name(),
             login_url=login_url,
+            language=language,
         )
         failure: BaseException = RuntimeError("SMTP rejected password reset confirmation")
     except Exception as exc:

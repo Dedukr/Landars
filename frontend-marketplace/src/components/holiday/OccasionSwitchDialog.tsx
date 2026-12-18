@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { getVisibleFocusables } from "@/lib/focusTrap";
 import type { UnavailableItem } from "@/lib/holidayApi";
 
 interface OccasionSwitchDialogProps {
   open: boolean;
-  /** Order type being switched to: "Regular", "Christmas", "New Year". */
-  orderTypeName: string;
+  /** Holiday being switched to ("Christmas", "New Year"), or ``null`` for a regular order. */
+  eventName: string | null;
   /** Basket lines that can't be ordered for it. */
   items: UnavailableItem[];
   onConfirm: () => void;
@@ -21,11 +22,12 @@ interface OccasionSwitchDialogProps {
  */
 export default function OccasionSwitchDialog({
   open,
-  orderTypeName,
+  eventName,
   items,
   onConfirm,
   onCancel,
 }: OccasionSwitchDialogProps) {
+  const t = useTranslations("occasion.switchDialog");
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -95,17 +97,16 @@ export default function OccasionSwitchDialog({
           />
           <div className="min-w-0">
             <h2 id="occasion-switch-title" className="text-lg font-bold">
-              Switch to {orderTypeName} orders?
+              {eventName ? t("title", { event: eventName }) : t("titleRegular")}
             </h2>
             <p
               id="occasion-switch-desc"
               className="mt-1 text-sm"
               style={{ color: "var(--muted-foreground)" }}
             >
-              {items.length === 1
-                ? "This item isn't available for"
-                : "These items aren't available for"}{" "}
-              {orderTypeName} orders and will be removed from your basket:
+              {eventName
+                ? t("text", { count: items.length, event: eventName })
+                : t("textRegular", { count: items.length })}
             </p>
           </div>
         </div>
@@ -147,7 +148,7 @@ export default function OccasionSwitchDialog({
               color: "var(--foreground)",
             }}
           >
-            Keep my current order
+            {t("keep")}
           </button>
           <button
             type="button"
@@ -158,7 +159,7 @@ export default function OccasionSwitchDialog({
               color: "var(--btn-primary-fg)",
             }}
           >
-            Remove and switch
+            {t("confirm")}
           </button>
         </div>
       </div>

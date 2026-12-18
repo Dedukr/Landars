@@ -1,5 +1,6 @@
 "use client";
 import React, { memo } from "react";
+import { useTranslations } from "next-intl";
 
 interface DeliveryFeeDisplayProps {
   deliveryFee: number;
@@ -26,6 +27,7 @@ const DeliveryFeeDisplay = memo<DeliveryFeeDisplayProps>(({
   addressPending = false,
   highlightFree = false,
 }) => {
+  const t = useTranslations("cart.lines");
   const feeColor = highlightFree && isFree ? "var(--success-text)" : "var(--foreground)";
 
   return (
@@ -34,18 +36,18 @@ const DeliveryFeeDisplay = memo<DeliveryFeeDisplayProps>(({
         <span
           style={{ color: "var(--foreground)", opacity: 0.7 }}
         >
-          Delivery
+          {t("delivery")}
         </span>
         <span
           className="font-medium"
           style={{ color: feeColor }}
         >
           {addressPending ? (
-            <span style={{ opacity: 0.7 }}>Enter address</span>
+            <span style={{ opacity: 0.7 }}>{t("enterAddress")}</span>
           ) : dependsOnCourier ? (
-            <span style={{ opacity: 0.7 }}>At checkout</span>
+            <span style={{ opacity: 0.7 }}>{t("atCheckout")}</span>
           ) : isFree ? (
-            "Free"
+            t("free")
           ) : (
             `£${deliveryFee.toFixed(2)}`
           )}
@@ -62,7 +64,7 @@ const DeliveryFeeDisplay = memo<DeliveryFeeDisplayProps>(({
           {hasSausages && (
             <span>
               {" "}
-              • Weight: {weight?.toFixed(1)}kg
+              • {t("weight", { weight: (weight ?? 0).toFixed(1) })}
             </span>
           )}
         </div>

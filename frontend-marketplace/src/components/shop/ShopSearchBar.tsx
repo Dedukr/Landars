@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useId, useCallback, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -28,6 +29,7 @@ export function ShopSearchBar({
   children,
   className,
 }: ShopSearchBarProps) {
+  const t = useTranslations("shop.search");
   const listboxId = useId();
   const { occasion } = useSeason();
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -182,7 +184,7 @@ export function ShopSearchBar({
         >
           <div className="relative" onBlur={handleComboboxBlur}>
             <label htmlFor="shop-search-input-mobile" className="sr-only">
-              Search products by name
+              {t("label")}
             </label>
             <Search
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4"
@@ -204,7 +206,7 @@ export function ShopSearchBar({
               autoComplete="off"
               value={search}
               onChange={handleSearchChange}
-              placeholder="Search products..."
+              placeholder={t("placeholderShort")}
               className="w-full rounded-full py-3 pr-12 pl-11 text-[16px] outline-none transition-[box-shadow] focus:ring-2 focus:ring-[var(--ring)]"
               style={{
                 border: "1px solid color-mix(in srgb, var(--accent) 18%, var(--sidebar-border))",
@@ -218,7 +220,7 @@ export function ShopSearchBar({
             {search.length > 0 && (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={t("clear")}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full transition-opacity hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                 style={{ color: "var(--muted-foreground)" }}
                 onMouseDown={(e) => e.preventDefault()}
@@ -235,7 +237,7 @@ export function ShopSearchBar({
               <ul
                 id={listboxId}
                 role="listbox"
-                aria-label="Search suggestions"
+                aria-label={t("suggestions")}
                 className="absolute z-[70] bottom-[calc(100%+0.45rem)] max-h-60 w-full overflow-y-auto rounded-2xl border py-1 shadow-xl"
                 style={{
                   background: "var(--card-bg)",
@@ -288,7 +290,7 @@ export function ShopSearchBar({
           onBlur={handleComboboxBlur}
         >
           <label htmlFor="shop-search-input-desktop" className="sr-only">
-            Search products by name
+            {t("label")}
           </label>
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4"
@@ -310,7 +312,7 @@ export function ShopSearchBar({
             autoComplete="off"
             value={search}
             onChange={handleSearchChange}
-            placeholder="Search sausages, cuts, packs…"
+            placeholder={t("placeholder")}
             className="w-full rounded-xl py-3 pr-12 pl-11 text-sm outline-none transition-[box-shadow] focus:ring-2 focus:ring-[var(--ring)]"
             style={{
               border: "1px solid var(--sidebar-border)",
@@ -323,7 +325,7 @@ export function ShopSearchBar({
           {search.length > 0 && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("clear")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition-opacity hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               style={{ color: "var(--muted-foreground)" }}
               onMouseDown={(e) => e.preventDefault()}
@@ -340,7 +342,7 @@ export function ShopSearchBar({
             <ul
               id={listboxId}
               role="listbox"
-              aria-label="Search suggestions"
+              aria-label={t("suggestions")}
               className="absolute z-[60] mt-1 max-h-60 w-full overflow-y-auto rounded-xl border py-1 shadow-lg"
               style={{
                 background: "var(--card-bg)",

@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Ornament } from "@/components/holiday/SeasonArt";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -41,8 +42,9 @@ export default function CartHero({
   isEmpty = false,
   className,
 }: CartHeroProps) {
+  const t = useTranslations("cart.hero");
   const showCountBadge = !isLoading && !isEmpty && itemCount > 0;
-  const countLabel = itemCount === 1 ? "1 item" : `${itemCount} items`;
+  const countLabel = t("itemCount", { count: itemCount });
 
   const pending = pendingQuantityTotal ?? itemCount;
 
@@ -76,8 +78,8 @@ export default function CartHero({
                 style={{ color: "var(--primary)" }}
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="sm:hidden">Shop</span>
-                <span className="hidden sm:inline">Back to shop</span>
+                <span className="sm:hidden">{t("shop")}</span>
+                <span className="hidden sm:inline">{t("backToShop")}</span>
               </Link>
 
               <div className="flex flex-wrap items-start gap-3 gap-y-2">
@@ -86,7 +88,7 @@ export default function CartHero({
                   className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[1.75rem] lg:leading-snug"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Your basket
+                  {t("title")}
                 </h1>
                 {showCountBadge && (
                   <span
@@ -108,17 +110,17 @@ export default function CartHero({
                 style={{ color: "var(--muted-foreground)" }}
               >
                 {isEmpty
-                  ? "When you add products from the shop, they will appear here so you can review quantities before you continue."
+                  ? t("introEmpty")
                   : isInitialLoading
-                    ? "We are preparing your basket—this only takes a moment."
-                    : "Review what you have added and change quantities before you continue. Add more from the shop whenever you like—no rush."}
+                    ? t("introLoading")
+                    : t("intro")}
               </p>
 
               <div className="mt-5">
                 <Button variant="primary" size="md" className="w-full min-h-[48px] sm:w-auto sm:min-w-[11rem]" asChild>
                   <Link href="/shop" className="inline-flex items-center justify-center gap-2">
                     <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-                    Browse the shop
+                    {t("browse")}
                   </Link>
                 </Button>
               </div>
@@ -142,20 +144,18 @@ export default function CartHero({
                 <ShoppingBag className="h-7 w-7" strokeWidth={2} aria-hidden />
               </div>
               <p className="text-center text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Your order basket
+                {t("panelTitle")}
               </p>
               <p className="mt-1 text-center text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
                 {isEmpty && !isInitialLoading
-                  ? "Nothing here yet—browse the shop to add sausages, dairy, pastries, and more."
+                  ? t("panelEmpty")
                   : isLoading && pending > 0 && lineCount === 0
-                    ? "Loading your basket lines…"
+                    ? t("panelLoadingLines")
                     : itemCount > 0
-                      ? lineCount === 1
-                        ? "One product in your basket—adjust the quantity if you need more."
-                        : `${lineCount} products in your basket—tap a line to update or remove.`
+                      ? t("panelLines", { count: lineCount })
                       : isLoading
-                        ? "Preparing your basket…"
-                        : "Save time by reviewing everything here before the next step."}
+                        ? t("panelPreparing")
+                        : t("panelIdle")}
               </p>
             </div>
           </div>

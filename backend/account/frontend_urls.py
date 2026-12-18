@@ -47,3 +47,14 @@ def get_public_frontend_base_url() -> str:
         )
 
     return resolved
+
+
+def customer_page_url(path: str, language: str | None) -> str:
+    """Absolute storefront URL of ``path`` in ``language`` ("/verify-email" -> ".../ru/verify-email").
+
+    Links in customer emails carry the language prefix, so the page opens in the language
+    the email was written in rather than whatever the browser prefers.
+    """
+    from localization.languages import normalize_language, url_prefix
+
+    return f"{get_public_frontend_base_url()}{url_prefix(normalize_language(language) or 'en')}{path}"

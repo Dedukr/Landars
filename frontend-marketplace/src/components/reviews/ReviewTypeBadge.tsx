@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Package, Store } from "lucide-react";
 
 interface ReviewTypeBadgeProps {
@@ -23,7 +24,8 @@ export default function ReviewTypeBadge({ type, size = "sm" }: ReviewTypeBadgePr
   const s = STYLES[type];
   const isShop = type === "shop";
   const Icon = isShop ? Store : Package;
-  const label = isShop ? "Shop review" : "Product review";
+  const t = useTranslations("reviews.type");
+  const label = t(isShop ? "shop" : "product");
 
   return (
     <span

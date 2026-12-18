@@ -1,11 +1,13 @@
 "use client";
 
 import { User } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { MarketplaceOrderDetail } from "@/lib/orderDetailTypes";
 import { ContactLink } from "@/components/ContactLink";
 import { OrderSectionCard } from "./OrderSectionCard";
 
 export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }) {
+  const t = useTranslations("orderDetails.customer");
   const firstName =
     order.customer_first_name?.trim() ||
     order.customer?.first_name?.trim() ||
@@ -36,14 +38,14 @@ export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }
           className="text-lg font-bold"
           style={{ color: "var(--foreground)" }}
         >
-          Your details
+          {t("title")}
         </h2>
       </div>
       <dl className="space-y-3 text-sm">
         {firstName ? (
           <div>
             <dt className="font-medium" style={{ color: "var(--muted-foreground)" }}>
-              First name
+              {t("firstName")}
             </dt>
             <dd style={{ color: "var(--foreground)" }}>{firstName}</dd>
           </div>
@@ -51,7 +53,7 @@ export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }
         {surname ? (
           <div>
             <dt className="font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Surname
+              {t("surname")}
             </dt>
             <dd style={{ color: "var(--foreground)" }}>{surname}</dd>
           </div>
@@ -59,7 +61,7 @@ export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }
         {!firstName && !surname && legacyName ? (
           <div>
             <dt className="font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Name
+              {t("name")}
             </dt>
             <dd style={{ color: "var(--foreground)" }}>{legacyName}</dd>
           </div>
@@ -67,7 +69,7 @@ export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }
         {email ? (
           <div>
             <dt className="font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Email
+              {t("email")}
             </dt>
             <dd>
               <ContactLink
@@ -83,7 +85,7 @@ export function CustomerDetailsCard({ order }: { order: MarketplaceOrderDetail }
         {phone ? (
           <div>
             <dt className="font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Phone
+              {t("phone")}
             </dt>
             <dd>
               <ContactLink href={`tel:${phone.replace(/\s/g, "")}`} variant="inline">

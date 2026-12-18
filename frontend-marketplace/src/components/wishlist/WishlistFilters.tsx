@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import SortList, { SortOption } from "@/components/SortList";
@@ -27,6 +28,7 @@ const WishlistFilters = memo(function WishlistFilters({
   onSortChange,
   onFilterChange,
 }: WishlistFiltersProps) {
+  const t = useTranslations("wishlist.filters");
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onSearchChange(e.target.value);
@@ -45,8 +47,8 @@ const WishlistFilters = memo(function WishlistFilters({
     >
       <Input
         type="search"
-        label="Search saved items"
-        placeholder="Search your wishlist…"
+        label={t("search")}
+        placeholder={t("searchPlaceholder")}
         value={searchQuery}
         onChange={handleSearchChange}
         fullWidth
@@ -57,22 +59,22 @@ const WishlistFilters = memo(function WishlistFilters({
 
       <div className="mt-4 flex flex-col sm:flex-row gap-3">
         <div className="flex-1 min-w-0">
-          <span className="sr-only">Filter by category</span>
+          <span className="sr-only">{t("categoryLabel")}</span>
           <SortList
             options={categoryFilterOptions}
             value={filterCategory}
             onChange={onFilterChange}
-            placeholder="All categories…"
+            placeholder={t("categoryPlaceholder")}
             className="w-full min-h-[44px]"
           />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="sr-only">Sort wishlist</span>
+          <span className="sr-only">{t("sortLabel")}</span>
           <SortList
             options={wishlistSortOptions}
             value={sortBy}
             onChange={onSortChange}
-            placeholder="Sort…"
+            placeholder={t("sortPlaceholder")}
             className="w-full min-h-[44px]"
           />
         </div>

@@ -2,15 +2,30 @@
  * Tests for Email Validation Utility
  */
 import {
-  validateEmail,
+  validateEmail as validateEmailWith,
   normalizeEmail,
   sanitizeEmail,
   formatEmailForDisplay,
   extractDomain,
   isMajorEmailProvider,
-  createEmailValidator,
-  createDebouncedEmailValidator,
+  createEmailValidator as createEmailValidatorWith,
+  createDebouncedEmailValidator as createDebouncedEmailValidatorWith,
+  type EmailValidationOptions,
+  type EmailValidationResult,
 } from "../emailValidation";
+import { enTranslator } from "@/test-utils/intl";
+
+// Messages come from the real English catalogue (messages/en.json).
+const tEmail = enTranslator("emailValidation");
+const validateEmail = (email: string, options?: EmailValidationOptions) =>
+  validateEmailWith(email, tEmail, options);
+const createEmailValidator = (options?: EmailValidationOptions) =>
+  createEmailValidatorWith(tEmail, options);
+const createDebouncedEmailValidator = (
+  callback: (result: EmailValidationResult) => void,
+  delay?: number,
+  options?: EmailValidationOptions
+) => createDebouncedEmailValidatorWith(callback, tEmail, delay, options);
 
 describe("Email Validation", () => {
   describe("validateEmail", () => {

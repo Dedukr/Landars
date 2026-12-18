@@ -1,4 +1,5 @@
-import { festiveAvailabilityLabel } from "@/lib/holidayApi";
+import { useTranslations } from "next-intl";
+import { festiveAvailabilityKey } from "@/lib/holidayApi";
 
 interface FestiveBadgeProps {
   availableFor: string | null | undefined;
@@ -24,14 +25,16 @@ export function festiveSymbols(availableFor: string | null | undefined): string[
  * for products sold for either. Ordinary products (available for every order) get nothing.
  */
 export default function FestiveBadge({ availableFor, className = "" }: FestiveBadgeProps) {
+  const t = useTranslations("holiday.availableOnly");
   const symbols = festiveSymbols(availableFor);
-  const label = festiveAvailabilityLabel(availableFor);
-  if (symbols.length === 0 || !label) return null;
+  const key = festiveAvailabilityKey(availableFor);
+  if (symbols.length === 0 || !key) return null;
+  const label = t(key);
   return (
     <span
       role="img"
-      aria-label={`Available for ${label} orders only`}
-      title={`Available for ${label} orders only`}
+      aria-label={label}
+      title={label}
       data-testid="festive-badge"
       className={`inline-flex items-center justify-center gap-0.5 rounded-full border px-1.5 py-1 text-sm leading-none shadow-sm backdrop-blur-sm sm:px-2 sm:py-1.5 sm:text-base ${className}`.trim()}
       style={{

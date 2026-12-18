@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import type { HolidayEvent } from "@/lib/holidayApi";
 import { FirBranch, Sparkles } from "@/components/holiday/SeasonArt";
@@ -15,6 +16,7 @@ type Props = {
 const FLAKES = 28;
 
 export default function OrderThankYouModal({ open, onClose, holidayEvent = null }: Props) {
+  const t = useTranslations("thankYou");
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -49,14 +51,14 @@ export default function OrderThankYouModal({ open, onClose, holidayEvent = null 
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Order confirmation"
+      aria-label={t("label")}
     >
       {/* Backdrop */}
       <button
         type="button"
         className="absolute inset-0 bg-black/50"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={t("close")}
       />
 
       {/* Modal */}
@@ -119,17 +121,17 @@ export default function OrderThankYouModal({ open, onClose, holidayEvent = null 
                 >
                   {holidayEvent
                     ? holidayEvent.theme === "christmas"
-                      ? "Your Christmas feast is booked!"
-                      : "Your New Year feast is booked!"
-                    : "Thank you for your order!"}
+                      ? t("titleChristmas")
+                      : t("titleNewYear")
+                    : t("title")}
                 </h2>
                 <p
                   className="mt-1 text-sm"
                   style={{ color: "var(--foreground)", opacity: 0.7 }}
                 >
                   {holidayEvent
-                    ? `We have received your ${holidayEvent.name} order and will contact you shortly to confirm your delivery day.`
-                    : "We have received your order and will contact you shortly to confirm it."}
+                    ? t("textHoliday", { event: holidayEvent.name })
+                    : t("text")}
                 </p>
               </div>
             </div>
@@ -138,7 +140,7 @@ export default function OrderThankYouModal({ open, onClose, holidayEvent = null 
               type="button"
               onClick={onClose}
               className="rounded-lg p-2 hover:bg-black/5"
-              aria-label="Close"
+              aria-label={t("close")}
               style={{ color: "var(--foreground)" }}
             >
               <svg
@@ -161,9 +163,9 @@ export default function OrderThankYouModal({ open, onClose, holidayEvent = null 
           >
             {holidayEvent
               ? holidayEvent.theme === "christmas"
-                ? "Merry Christmas from all of us at Landar’s Food 🎄"
-                : "Happy New Year from all of us at Landar’s Food 🎆"
-              : "Have a great day!"}
+                ? t("wishChristmas")
+                : t("wishNewYear")
+              : t("wish")}
           </p>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
@@ -173,7 +175,7 @@ export default function OrderThankYouModal({ open, onClose, holidayEvent = null 
               variant="primary"
               fullWidth
             >
-              Continue
+              {t("continue")}
             </Button>
           </div>
         </div>

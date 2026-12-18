@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight } from "lucide-react";
 
 interface MobileCartActionBarProps {
@@ -16,6 +17,7 @@ export default function MobileCartActionBar({
   total,
   totalItems,
 }: MobileCartActionBarProps) {
+  const t = useTranslations("cart.mobileBar");
   return (
     <div
       className="sm:hidden fixed bottom-0 left-0 right-0 z-40 px-4 py-3"
@@ -24,13 +26,13 @@ export default function MobileCartActionBar({
         borderTop: "1px solid var(--sidebar-border)",
         boxShadow: "0 -4px 20px rgba(0,0,0,0.08)",
       }}
-      aria-label="Order total and checkout"
+      aria-label={t("label")}
     >
       <div className="flex items-center gap-3">
         {/* Total */}
         <div className="flex-1 min-w-0">
           <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-            Total ({totalItems} {totalItems === 1 ? "item" : "items"})
+            {t("total", { count: totalItems })}
           </p>
           <p
             className="text-lg font-bold leading-tight"
@@ -45,9 +47,9 @@ export default function MobileCartActionBar({
           href="/checkout"
           className="flex items-center gap-1.5 px-5 py-3 rounded-xl font-semibold text-sm whitespace-nowrap transition-all active:scale-[0.97]"
           style={{ background: "var(--btn-primary)", color: "white" }}
-          aria-label={`Review order — total £${total.toFixed(2)}`}
+          aria-label={t("reviewLabel", { total: `£${total.toFixed(2)}` })}
         >
-          Review order
+          {t("review")}
           <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </Link>
       </div>

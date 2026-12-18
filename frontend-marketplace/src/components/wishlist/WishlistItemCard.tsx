@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { memo, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { HeartOff, Package } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/contexts/CartContext";
@@ -28,6 +29,7 @@ function AvailabilityBadge({
   inStock?: boolean;
   stockQuantity?: number;
 }) {
+  const t = useTranslations("wishlist.item");
   const out =
     typeof stockQuantity === "number"
       ? stockQuantity <= 0
@@ -47,7 +49,7 @@ function AvailabilityBadge({
           border: "1px solid var(--success-border)",
         }}
       >
-        In stock
+        {t("inStock")}
       </span>
     );
   }
@@ -61,7 +63,7 @@ function AvailabilityBadge({
         border: "1px solid var(--sidebar-border)",
       }}
     >
-      Unavailable
+      {t("unavailable")}
     </span>
   );
 }
@@ -73,12 +75,13 @@ export const WishlistItemCard = memo(function WishlistItemCard({
   onAddedToBasket,
 }: WishlistItemCardProps) {
   const { addToCart } = useCart();
+  const t = useTranslations("wishlist.item");
   const { occasion, occasionReady } = useSeason();
   const imageUrl = getPrimaryProductImageUrl(product);
   const displayName =
     typeof product.name === "string" && product.name.trim()
       ? product.name.trim()
-      : "Product";
+      : t("productFallback");
 
   const priceLabel = formatGbpPrice(product.price);
   const originalFmt = formatGbpPrice(product.original_price);
@@ -130,7 +133,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
         <Link
           href={productHref(product)}
           className="absolute inset-0 z-0 block outline-none bg-[var(--sidebar-bg)]"
-          aria-label={`View ${displayName}`}
+          aria-label={t("view", { name: displayName })}
         >
         {imageUrl ? (
           <Image
@@ -145,7 +148,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
             <Package className="w-9 h-9 opacity-35" aria-hidden />
             <span className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Photo coming soon
+              {t("photoSoon")}
             </span>
           </div>
         )}
@@ -162,7 +165,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
               boxShadow: "var(--card-shadow)",
               color: "var(--destructive)",
             }}
-            aria-label={`Remove ${displayName} from wishlist`}
+            aria-label={t("remove", { name: displayName })}
           >
             <HeartOff className="w-5 h-5" aria-hidden strokeWidth={2} />
           </button>
@@ -217,7 +220,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
               </p>
             ) : (
               <p className="text-sm font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Price on detail page
+                {t("priceOnPage")}
               </p>
             )}
             <FestiveTag availableFor={product.available_for} />
@@ -247,10 +250,10 @@ export const WishlistItemCard = memo(function WishlistItemCard({
               className="rounded-xl min-h-[48px]"
             >
               {outOfStock
-                ? "Unavailable"
+                ? t("unavailable")
                 : orderTypeBlocked
-                  ? "Not for this order type"
-                  : "Add to basket"}
+                  ? t("notForOrderType")
+                  : t("addToBasket")}
             </Button>
             <Link
               href={productHref(product)}
@@ -258,7 +261,7 @@ export const WishlistItemCard = memo(function WishlistItemCard({
               className="text-center text-sm font-semibold underline-offset-4 hover:underline py-1 min-h-[44px] inline-flex items-center justify-center rounded-md transition-colors hover:opacity-90"
               style={{ color: "var(--accent)" }}
             >
-              View details
+              {t("details")}
             </Link>
           </div>
         </div>

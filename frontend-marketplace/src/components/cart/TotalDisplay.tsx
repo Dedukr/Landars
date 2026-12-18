@@ -1,11 +1,13 @@
 "use client";
 import React, { memo } from "react";
+import { useTranslations } from "next-intl";
 
 interface TotalDisplayProps {
   total: number;
 }
 
 const TotalDisplay = memo<TotalDisplayProps>(({ total }) => {
+  const t = useTranslations("cart.lines");
   return (
     <div
       className="pt-3"
@@ -13,7 +15,7 @@ const TotalDisplay = memo<TotalDisplayProps>(({ total }) => {
     >
       <div className="flex justify-between text-lg font-semibold">
         <span style={{ color: "var(--foreground)" }}>
-          Total
+          {t("total")}
         </span>
         <span style={{ color: "var(--foreground)" }}>
           £{total.toFixed(2)}
