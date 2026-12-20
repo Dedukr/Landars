@@ -119,7 +119,7 @@ def _batches(requests: list[TranslationRequest]) -> list[list[TranslationRequest
 class Translator:
     def __init__(self, client=None, *, model: str | None = None, effort: str | None = None):
         self._client = client
-        self.model = model or getattr(settings, "TRANSLATION_MODEL", "claude-opus-5-5")
+        self.model = model or getattr(settings, "TRANSLATION_MODEL", "claude-sonnet-5-5")
         self.effort = effort or getattr(settings, "TRANSLATION_EFFORT", "high")
         self._system_prompt = build_system_prompt()
         self._keep = keep_as_is()

@@ -16,19 +16,98 @@ made from is still the current English and nobody marked the field manual meanwh
 from __future__ import annotations
 
 import logging
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from django.db import transaction
 
 from .content import translated_field_name
 from .languages import TARGET_LANGUAGES
 from .models import TranslationRecord, source_hash
 from .registry import REGISTRY, TranslatableModel, registered
-from .translator import TranslationRequest, Translator
+from .translator import TranslationRequest, Translator, _batches
 
 logger = logging.getLogger("localization")
+
+# An item is not sent again for a day, unless its English changes (the keys carry the
+# source hash) or a run is forced, when it
+#   * still fails after the translator's retries, or
+#   * was in a batch that never finished (time limit, crash, refusal) this many times.
+FAILURE_COOLDOWN_SECONDS = 24 * 60 * 60
+MAX_UNFINISHED_ATTEMPTS = 2
+
+
+def _cooldown_key(request_id: str, source: str) -> str:
+    return f"localization:failed:{request_id}:{source_hash(source)}"
+
+
+def _inflight_key(request_id: str, source: str) -> str:
+    return f"localization:inflight:{request_id}:{source_hash(source)}"
+
+
+# The cache only saves money: if it is unreachable, translate anyway rather than lose
+# answers that were already paid for. Celery's time limit (an Exception subclass) still
+# propagates, so the task stops where it should.
+def _cache_get_many(keys: list[str]) -> dict:
+    try:
+        return cache.get_many(keys)
+    except SoftTimeLimitExceeded:
+        raise
+    except Exception:  # noqa: BLE001
+        logger.warning("translation: cache unavailable, cooldown not checked", exc_info=True)
+        return {}
+
+
+def _cache_set_many(values: dict, timeout: int) -> None:
+    if not values:
+        return
+    try:
+        cache.set_many(values, timeout)
+    except SoftTimeLimitExceeded:
+        raise
+    except Exception:  # noqa: BLE001
+        logger.warning("translation: cache unavailable, cooldown not recorded", exc_info=True)
+
+
+def _cache_delete_many(keys: list[str]) -> None:
+    if not keys:
+        return
+    try:
+        cache.delete_many(keys)
+    except SoftTimeLimitExceeded:
+        raise
+    except Exception:  # noqa: BLE001
+        logger.warning("translation: cache unavailable", exc_info=True)
+
+
+def _cost_nothing(exc: BaseException) -> bool:
+    """
+    The request was not answered and, as far as the API tells us, not billed: the
+    connection failed or the API was overloaded/down after the SDK's own retries. Such a
+    batch is retried next run instead of counting towards the cooldown. A timeout does
+    count: the model may have been generating (and billing) when it hit.
+    """
+    try:
+        import anthropic
+    except ImportError:  # pragma: no cover - the package ships with the image
+        return False
+    if isinstance(exc, anthropic.APITimeoutError):
+        return False
+    if isinstance(exc, anthropic.APIConnectionError):
+        return True
+    if isinstance(exc, anthropic.APIStatusError):
+        return exc.status_code == 429 or exc.status_code >= 500
+    return False
+
+
+def _cooling_down(request_id: str, source: str) -> bool:
+    failed, inflight = _cooldown_key(request_id, source), _inflight_key(request_id, source)
+    found = _cache_get_many([failed, inflight])
+    return bool(found.get(failed)) or (found.get(inflight) or 0) >= MAX_UNFINISHED_ATTEMPTS
 
 MISSING, STALE, MANUAL, MANUAL_OUTDATED, CURRENT, EMPTY = (
     "missing",
@@ -46,12 +125,16 @@ class TranslationReport:
     cleared: int = 0
     failed: list[str] = field(default_factory=list)
     planned: list[str] = field(default_factory=list)
+    deferred: int = 0  # items left for the next run: the time budget ran out
+    cooling_down: int = 0  # items skipped: they failed recently with the same English
 
     def merge(self, other: "TranslationReport") -> None:
         self.translated += other.translated
         self.cleared += other.cleared
         self.failed += other.failed
         self.planned += other.planned
+        self.deferred += other.deferred
+        self.cooling_down += other.cooling_down
 
 
 def _records_for(instances, entry: TranslatableModel) -> dict[tuple[int, str, str], TranslationRecord]:
@@ -135,8 +218,14 @@ def translate_instances(
     include_manual: bool = False,
     dry_run: bool = False,
     translator: Translator | None = None,
+    budget: "TimeBudget | None" = None,
 ) -> TranslationReport:
-    """Translate what is missing or stale on ``instances`` (all of one model or mixed)."""
+    """
+    Translate what is missing or stale on ``instances`` (all of one model or mixed).
+
+    Each batch is written as soon as it is answered, so a crash or time limit loses at
+    most the batch in flight. With a ``budget``, no new batch starts once it is spent.
+    """
     report = TranslationReport()
     by_entry: dict[str, list] = defaultdict(list)
     for obj in instances:
@@ -154,6 +243,7 @@ def translate_instances(
                 include_manual=include_manual,
                 dry_run=dry_run,
                 translator=translator,
+                budget=budget,
             )
         )
 
@@ -162,7 +252,20 @@ def translate_instances(
     return report
 
 
-def _translate_model_rows(entry, objs, *, force, include_manual, dry_run, translator):
+class TimeBudget:
+    """A sweep's time allowance. The first batch always runs, so every sweep makes progress."""
+
+    def __init__(self, seconds: float | None):
+        self.deadline = None if seconds is None else time.monotonic() + seconds
+        self.batches_started = 0
+
+    def allows_another_batch(self) -> bool:
+        if self.deadline is None or self.batches_started == 0:
+            return True
+        return time.monotonic() < self.deadline
+
+
+def _translate_model_rows(entry, objs, *, force, include_manual, dry_run, translator, budget=None):
     report = TranslationReport()
     records = _records_for(objs, entry)
     requests: list[TranslationRequest] = []
@@ -180,6 +283,9 @@ def _translate_model_rows(entry, objs, *, force, include_manual, dry_run, transl
             if not source:
                 for lang in langs:
                     clear.append((obj, field_name, lang))
+                continue
+            if not force and not dry_run and _cooling_down(key, source):
+                report.cooling_down += 1
                 continue
             spec = entry.field(field_name)
             sources[key] = source
@@ -207,18 +313,60 @@ def _translate_model_rows(entry, objs, *, force, include_manual, dry_run, transl
         return report
 
     translator = translator or Translator()
-    results = translator.translate(requests)
-    for req in requests:
+    budget = budget or TimeBudget(None)
+    batches = _batches(requests)
+    try:
+        for index, batch in enumerate(batches):
+            if not budget.allows_another_batch():
+                report.deferred += sum(len(b) for b in batches[index:])
+                break
+            budget.batches_started += 1
+            _translate_batch(entry, batch, sources, translator, report)
+    except BaseException:
+        # A later batch raised (time limit, refusal): what earlier ones wrote is live.
+        if report.translated:
+            try:
+                _invalidate_storefront_caches()
+            except Exception:  # noqa: BLE001 - keep the original error for the caller
+                logger.warning("translation: storefront caches not dropped", exc_info=True)
+        raise
+    return report
+
+
+def _translate_batch(entry, batch, sources, translator, report) -> None:
+    """One batch: mark it in flight, translate, write every answer, then record failures."""
+    translator.client  # noqa: B018 - "translation is off" raises here, before anything counts
+    inflight = {_inflight_key(req.id, sources[req.id]): req for req in batch}
+    attempts = _cache_get_many(list(inflight))
+    _cache_set_many(
+        {key: (attempts.get(key) or 0) + 1 for key in inflight}, FAILURE_COOLDOWN_SECONDS
+    )
+    started = time.monotonic()
+    try:
+        results = translator.translate(batch)
+    except Exception as exc:
+        if _cost_nothing(exc):  # outage: put the counters back, retry next run
+            _cache_set_many({k: v for k, v in attempts.items() if v}, FAILURE_COOLDOWN_SECONDS)
+            _cache_delete_many([k for k in inflight if not attempts.get(k)])
+        raise
+    logger.info(
+        "translation: batch of %d item(s) answered in %.0f s", len(batch), time.monotonic() - started
+    )
+
+    failed: dict[str, int] = {}
+    for req in batch:
         result = results.get(req.id)
         _, pk, field_name = req.id.rsplit(":", 2)
         for lang in req.languages:
             value = result.values.get(lang) if result else None
             if value is None:
                 report.failed.append(f"{req.id}_{lang}")
+                failed[_cooldown_key(req.id, sources[req.id])] = 1
                 continue
             if _write(entry, int(pk), field_name, lang, value, sources[req.id], translator.model):
                 report.translated += 1
-    return report
+    _cache_set_many(failed, FAILURE_COOLDOWN_SECONDS)
+    _cache_delete_many(list(inflight))
 
 
 def _write(entry, pk: int, field_name: str, lang: str, value: str, source: str | None, model: str) -> bool:
@@ -309,11 +457,18 @@ def objects_needing_work(entry: TranslatableModel, *, force: bool = False) -> li
 
 
 def sweep(*, force: bool = False, dry_run: bool = False, models: list[str] | None = None,
-          translator: Translator | None = None, limit: int | None = None) -> TranslationReport:
-    """Translate everything missing or stale across the registry."""
+          translator: Translator | None = None, limit: int | None = None,
+          time_budget: float | None = None) -> TranslationReport:
+    """
+    Translate everything missing or stale across the registry.
+
+    ``time_budget`` (seconds): stop starting batches once it is spent and leave the rest
+    for the next run - what is done so far is already saved.
+    """
     report = TranslationReport()
     wanted = {m.lower() for m in models} if models else None
     translator = translator if (translator or dry_run) else Translator()
+    budget = TimeBudget(time_budget)
     for entry in REGISTRY:
         if wanted and entry.label.lower() not in wanted and entry.label.split(".")[1].lower() not in wanted:
             continue
@@ -324,8 +479,14 @@ def sweep(*, force: bool = False, dry_run: bool = False, models: list[str] | Non
             continue
         logger.info("translation: %s rows of %s need work", len(objs), entry.label)
         report.merge(
-            translate_instances(objs, force=force, dry_run=dry_run, translator=translator)
+            translate_instances(
+                objs, force=force, dry_run=dry_run, translator=translator, budget=budget
+            )
         )
+    if report.deferred:
+        logger.info("translation: time budget spent, %d item(s) left for the next run", report.deferred)
+    if report.cooling_down:
+        logger.info("translation: %d item(s) skipped after failing recently", report.cooling_down)
     return report
 
 

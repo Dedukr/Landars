@@ -54,3 +54,11 @@ class Command(BaseCommand):
         )
         for line in report.failed:
             self.stdout.write(self.style.WARNING(f"  not translated (shows English): {line}"))
+        if report.cooling_down:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Skipped {report.cooling_down} field(s) that failed in the last 24 h. "
+                    "To retry them now, edit the English or use the admin's Retranslate "
+                    "action on those rows (--force would redo every field)."
+                )
+            )

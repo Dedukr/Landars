@@ -16,6 +16,14 @@ logger = logging.getLogger("localization")
 
 SWEEP_LOCK_KEY = "localization:sweep:lock"
 SWEEP_LOCK_SECONDS = 30 * 60
+SWEEP_SOFT_TIME_LIMIT = 10 * 60
+SWEEP_ROOM_FOR_LAST_BATCH = 5 * 60
+
+
+def sweep_budget() -> int:
+    """The configured budget, capped so the batch in flight still fits the time limit."""
+    configured = int(getattr(settings, "TRANSLATION_SWEEP_BUDGET_SECONDS", 180))
+    return max(0, min(configured, SWEEP_SOFT_TIME_LIMIT - SWEEP_ROOM_FOR_LAST_BATCH))
 
 
 @shared_task(
@@ -51,18 +59,24 @@ def translate_object_task(
     return {"translated": report.translated, "cleared": report.cleared, "failed": report.failed}
 
 
-@shared_task
+@shared_task(
+    # The sweep stops starting batches after TRANSLATION_SWEEP_BUDGET_SECONDS; the
+    # limits leave room for the batch already in flight (up to ~3 model calls).
+    soft_time_limit=SWEEP_SOFT_TIME_LIMIT,
+    time_limit=SWEEP_SOFT_TIME_LIMIT + 60,
+)
 def translate_stale_content_task() -> dict:
     """
     Catch-up: anything missing or stale (bulk edits, imports, an API outage when the
-    edit happened). Cheap when everything is current - no request is made.
+    edit happened). Cheap when everything is current - no request is made. Work is saved
+    batch by batch; what does not fit the time budget is left for the next run.
     """
     if not getattr(settings, "TRANSLATION_ENABLED", False):
         return {"skipped": "translation disabled"}
     if not cache.add(SWEEP_LOCK_KEY, "1", SWEEP_LOCK_SECONDS):
         return {"skipped": "another sweep is running"}
     try:
-        report = sweep()
+        report = sweep(time_budget=sweep_budget())
     except TranslationUnavailable as exc:
         logger.warning("translation sweep stopped: %s", exc)
         return {"skipped": str(exc)}
@@ -70,4 +84,10 @@ def translate_stale_content_task() -> dict:
         cache.delete(SWEEP_LOCK_KEY)
     if report.failed:
         logger.warning("translation sweep: %d field(s) failed: %s", len(report.failed), report.failed[:20])
-    return {"translated": report.translated, "cleared": report.cleared, "failed": len(report.failed)}
+    return {
+        "translated": report.translated,
+        "cleared": report.cleared,
+        "failed": len(report.failed),
+        "deferred": report.deferred,
+        "cooling_down": report.cooling_down,
+    }

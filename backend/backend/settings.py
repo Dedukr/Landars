@@ -415,8 +415,11 @@ LOCALE_PATHS = [os.path.join(BASE_DIR, "locale")]
 TRANSLATION_ENABLED = os.getenv(
     "TRANSLATION_ENABLED", "true" if os.getenv("ANTHROPIC_API_KEY") else "false"
 ).strip().lower() in ("1", "true", "yes")
-TRANSLATION_MODEL = os.getenv("TRANSLATION_MODEL", "claude-opus-5-5")
+TRANSLATION_MODEL = os.getenv("TRANSLATION_MODEL", "claude-sonnet-5-5")
 TRANSLATION_EFFORT = os.getenv("TRANSLATION_EFFORT", "high")
+# The periodic sweep stops starting new batches after this many seconds (the rest waits
+# for the next run); its Celery limits in localization/tasks.py leave room for one more batch.
+TRANSLATION_SWEEP_BUDGET_SECONDS = int(os.getenv("TRANSLATION_SWEEP_BUDGET_SECONDS", "180"))
 
 USE_TZ = True
 
