@@ -31,7 +31,7 @@ from django.db import transaction
 
 from .content import translated_field_name
 from .languages import TARGET_LANGUAGES
-from .models import TranslationRecord, source_hash
+from .models import TranslationRecord, made_from, source_hash
 from .registry import REGISTRY, TranslatableModel, registered
 from .translator import TranslationRequest, Translator, _batches
 
@@ -152,7 +152,7 @@ def field_state(obj, field_name: str, language: str, record: TranslationRecord |
     source = (getattr(obj, field_name, None) or "").strip()
     current = (getattr(obj, translated_field_name(field_name, language), None) or "").strip()
     if record is not None and record.is_manual:
-        if source and record.source_hash != source_hash(source):
+        if source and not made_from(record.source_hash, source):
             return MANUAL_OUTDATED
         return MANUAL
     if not source:
@@ -163,7 +163,7 @@ def field_state(obj, field_name: str, language: str, record: TranslationRecord |
         return MANUAL if current else MISSING
     if not current:
         return MISSING
-    if record.source_hash != source_hash(source):
+    if not made_from(record.source_hash, source):
         return STALE
     return CURRENT
 
@@ -489,12 +489,15 @@ def record_manual_edit(obj, field_name: str, lang: str) -> None:
 
 
 def release_manual(obj) -> int:
-    """Hand every field of ``obj`` back to automatic translation (records deleted)."""
+    """
+    Hand every field of ``obj`` back to automatic translation. The text counts as outdated
+    from now on, so even if no new translation comes, the sweep hides it. (Deleting the
+    record would do the opposite: text without a record is taken for a person's work.)
+    """
     ct = ContentType.objects.get_for_model(type(obj))
-    deleted, _ = TranslationRecord.objects.filter(
+    return TranslationRecord.objects.filter(
         content_type=ct, object_id=obj.pk, is_manual=True
-    ).delete()
-    return deleted
+    ).update(is_manual=False, source_hash="")
 
 
 def objects_needing_work(entry: TranslatableModel, *, force: bool = False) -> list:

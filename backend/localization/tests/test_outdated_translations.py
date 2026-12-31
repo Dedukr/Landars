@@ -16,7 +16,14 @@ from api.models import Product, ProductCategory
 from localization import tasks
 from localization.content import tr
 from localization.models import TranslationRecord
-from localization.services import CURRENT, MANUAL, record_manual_edit, translate_instances, translation_states
+from localization.services import (
+    CURRENT,
+    MANUAL,
+    record_manual_edit,
+    release_manual,
+    translate_instances,
+    translation_states,
+)
 from localization.tests.fakes import FakeTranslator
 
 LOCMEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "l10n-old"}}
@@ -74,6 +81,29 @@ class OutdatedTranslationsTests(TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.description_ru, "Говядина, мука.")
         self.assertEqual(self.product.description_uk, "")
+
+    def test_a_released_hand_edit_is_hidden_even_if_no_translation_follows(self):
+        self.product.description_ru = "Говядина, мука."
+        self.product.save()
+        record_manual_edit(self.product, "description", "ru")
+        Product.objects.filter(pk=self.product.pk).update(description="Contains nuts.")
+
+        self.assertEqual(release_manual(self.product), 1)
+        tasks.translate_stale_content_task()  # translation is off
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.description_ru, "")
+
+    def test_another_line_break_style_is_not_an_edit(self):
+        Product.objects.filter(pk=self.product.pk).update(description="Beef.\nFlour.")
+        self.product.refresh_from_db()
+        translate_instances([self.product], translator=FakeTranslator())
+        self.product.refresh_from_db()
+        translated = self.product.description_ru
+        self.product.description = "Beef.\r\nFlour."  # what a browser posts
+        self.product.save()
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.description_ru, translated)
+        self.assertTrue(translated)
 
     def test_blanked_text_is_translated_again(self):
         self.product.description = "Contains nuts."

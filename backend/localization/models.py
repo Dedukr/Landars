@@ -13,6 +13,16 @@ def source_hash(text: str | None) -> str:
     return hashlib.sha256((text or "").strip().encode("utf-8")).hexdigest()
 
 
+def made_from(recorded_hash: str, text: str | None) -> bool:
+    """
+    Was a translation with ``recorded_hash`` made from this English? Line-break style does
+    not count: a browser posts CRLF for text stored with LF, which is not an edit.
+    """
+    unix = (text or "").replace("\r\n", "\n")
+    variants = (text, unix, unix.replace("\n", "\r\n"))
+    return recorded_hash in {source_hash(variant) for variant in variants}
+
+
 class TranslationRecord(models.Model):
     """
     Bookkeeping for one translated field in one language: which English text it was made
