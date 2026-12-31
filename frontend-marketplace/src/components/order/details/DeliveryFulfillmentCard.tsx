@@ -1,6 +1,8 @@
 "use client";
 
 import { MapPin, Calendar, Package, MessageSquareText } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import type { MarketplaceOrderDetail } from "@/lib/orderDetailTypes";
 import { formatOrderDateLong } from "@/lib/orderFormat";
 import { OrderSectionCard } from "./OrderSectionCard";
@@ -34,12 +36,16 @@ function formatBillingAddress(order: MarketplaceOrderDetail): string | null {
 }
 
 export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDetail }) {
+  const t = useTranslations("orderDetails");
+  const localeTag = useLocaleTag();
   const address = formatStructuredAddress(order);
   const billingAddress = formatBillingAddress(order);
   const deliveryDate = order.delivery_date
-    ? formatOrderDateLong(order.delivery_date)
+    ? formatOrderDateLong(order.delivery_date, localeTag)
     : null;
-  const deliveryOption = order.is_home_delivery ? "Home delivery" : "Post";
+  const deliveryOption = order.is_home_delivery
+    ? t("header.homeDelivery")
+    : t("header.post");
   const notes = order.notes?.trim();
 
   const holidayWindow =
@@ -58,7 +64,7 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
         className="mb-4 text-lg font-bold sm:text-xl"
         style={{ color: "var(--foreground)" }}
       >
-        Delivery &amp; notes
+        {t("fulfillment.title")}
       </h2>
       <div className="space-y-5">
         {address ? (
@@ -70,7 +76,9 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
             />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                {order.is_home_delivery ? "Delivery address" : "Address on order"}
+                {order.is_home_delivery
+                  ? t("fulfillment.deliveryAddress")
+                  : t("fulfillment.addressOnOrder")}
               </p>
               <p
                 className="mt-1 text-sm leading-relaxed"
@@ -91,8 +99,9 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
             />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Billing address
-                {order.bill_use_delivery_address ? " (same as delivery)" : ""}
+                {order.bill_use_delivery_address
+                  ? t("fulfillment.billingSameAsDelivery")
+                  : t("fulfillment.billingAddress")}
               </p>
               <p
                 className="mt-1 text-sm leading-relaxed"
@@ -112,7 +121,7 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
           />
           <div>
             <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-              Delivery option
+              {t("header.deliveryOption")}
             </p>
             <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
               {deliveryOption}
@@ -129,10 +138,11 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
             />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                {order.holiday_event?.emoji} {order.holiday_event?.name} delivery
+                {order.holiday_event?.emoji}{" "}
+                {t("fulfillment.holidayDelivery", { event: order.holiday_event?.name ?? "" })}
               </p>
               <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
-                {holidayWindow} — we&apos;ll confirm your exact day.
+                {t("fulfillment.holidayWindow", { window: holidayWindow })}
               </p>
             </div>
           </div>
@@ -147,7 +157,7 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
             />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Preferred date
+                {t("fulfillment.preferredDate")}
               </p>
               <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
                 {deliveryDate}
@@ -165,7 +175,7 @@ export function DeliveryFulfillmentCard({ order }: { order: MarketplaceOrderDeta
             />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Your note
+                {t("fulfillment.yourNote")}
               </p>
               <p
                 className="mt-1 whitespace-pre-wrap text-sm leading-relaxed"

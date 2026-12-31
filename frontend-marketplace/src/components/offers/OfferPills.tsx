@@ -1,5 +1,5 @@
+import { useTranslations } from "next-intl";
 import { Gift, Truck } from "lucide-react";
-import { JERKY_PROMO_DESCRIPTION } from "@/lib/jerkyPromo";
 import { FREE_HOME_DELIVERY_THRESHOLD } from "@/utils/deliveryFeeCalculator";
 
 const pillStyle = {
@@ -23,11 +23,13 @@ export default function OfferPills({
   /** Keep both offers on one line. */
   nowrap?: boolean;
 }) {
+  const t = useTranslations("offers");
+  const tPromo = useTranslations("promo");
   return (
     <div
       className={`flex items-center ${nowrap ? "w-max flex-nowrap gap-1 min-[340px]:gap-1.5 min-[380px]:gap-2" : "flex-wrap gap-2"} ${className}`}
       role="list"
-      aria-label="Current offers"
+      aria-label={t("label")}
     >
       <span role="listitem" className={nowrap ? shopPillClass : pillClass} style={pillStyle}>
         <Truck
@@ -39,13 +41,13 @@ export default function OfferPills({
           strokeWidth={2.25}
           aria-hidden
         />
-        Free delivery above £{FREE_HOME_DELIVERY_THRESHOLD}
+        {t("freeDelivery", { threshold: `£${FREE_HOME_DELIVERY_THRESHOLD}` })}
       </span>
       <span
         role="listitem"
         className={nowrap ? shopPillClass : pillClass}
         style={pillStyle}
-        title={JERKY_PROMO_DESCRIPTION}
+        title={tPromo("description")}
       >
         <Gift
           className={
@@ -56,9 +58,9 @@ export default function OfferPills({
           strokeWidth={2.25}
           aria-hidden
         />
-        5+1 Jerky
+        {t("jerky")}
         <span className="font-medium" style={{ opacity: 0.85 }}>
-          Buy 5, get 1 free
+          {t("jerkyDetail")}
         </span>
       </span>
     </div>

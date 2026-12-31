@@ -8,7 +8,7 @@ describe("UnavailableItemsNotice", () => {
     const onRemove = jest.fn();
     render(
       <UnavailableItemsNotice
-        orderTypeName="regular"
+        holidayName={null}
         onRemove={onRemove}
         items={[
           { product_id: 5, name: "Christmas Cake" },
@@ -25,7 +25,7 @@ describe("UnavailableItemsNotice", () => {
 
   it("renders nothing when every line fits", () => {
     const { container } = render(
-      <UnavailableItemsNotice orderTypeName="Christmas" items={[]} onRemove={jest.fn()} />
+      <UnavailableItemsNotice holidayName="Christmas" items={[]} onRemove={jest.fn()} />
     );
     expect(container).toBeEmptyDOMElement();
   });

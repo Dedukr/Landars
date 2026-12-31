@@ -14,6 +14,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
+from django.utils.translation import gettext
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -43,7 +44,7 @@ def create_payment_intent(request):
             )
         except Cart.DoesNotExist:
             return Response(
-                {"error": "Cart not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Cart not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         # A switched-off product is never sold. Its line is dropped and the customer
@@ -55,7 +56,7 @@ def create_payment_intent(request):
 
         if not cart.items.exists():
             return Response(
-                {"error": "Cart is empty"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("Cart is empty")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         # Never take payment for a basket that checkout will refuse.
@@ -72,7 +73,7 @@ def create_payment_intent(request):
         amount_pence = money_to_pence(total)
         if amount_pence <= 0:
             return Response(
-                {"error": "Invalid cart total"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": gettext("Invalid cart total")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         currency = "gbp"
@@ -111,13 +112,13 @@ def create_payment_intent(request):
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error creating payment intent: {str(e)}")
         return Response(
-            {"error": f"Payment processing error: {str(e)}"},
+            {"error": gettext("We could not start the payment. Please try again.")},
             status=status.HTTP_400_BAD_REQUEST,
         )
     except Exception as e:
         logger.error(f"Error creating payment intent: {str(e)}")
         return Response(
-            {"error": "Internal server error"},
+            {"error": gettext("Internal server error")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -307,7 +308,7 @@ def get_payment_intent_status(request, payment_intent_id):
         metadata = getattr(payment_intent, "metadata", None) or {}
         if str(metadata.get("user_id") or "") != str(request.user.id):
             return Response(
-                {"error": "Payment not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": gettext("Payment not found")}, status=status.HTTP_404_NOT_FOUND
             )
 
         return Response(
@@ -323,13 +324,13 @@ def get_payment_intent_status(request, payment_intent_id):
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error retrieving payment intent: {str(e)}")
         return Response(
-            {"error": f"Error retrieving payment: {str(e)}"},
+            {"error": gettext("We could not check the payment. Please try again.")},
             status=status.HTTP_400_BAD_REQUEST,
         )
     except Exception as e:
         logger.error(f"Error retrieving payment intent: {str(e)}")
         return Response(
-            {"error": "Internal server error"},
+            {"error": gettext("Internal server error")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -362,12 +363,12 @@ def create_customer(request):
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error creating customer: {str(e)}")
         return Response(
-            {"error": f"Error creating customer: {str(e)}"},
+            {"error": gettext("We could not set up the payment. Please try again.")},
             status=status.HTTP_400_BAD_REQUEST,
         )
     except Exception as e:
         logger.error(f"Error creating customer: {str(e)}")
         return Response(
-            {"error": "Internal server error"},
+            {"error": gettext("Internal server error")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )

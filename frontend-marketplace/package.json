@@ -20,6 +20,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.14.0",
     "next": "^15.5.7",
+    "next-intl": "^4.17.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-intersection-observer": "^9.16.0",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "^1.52.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.4.6",

@@ -11,7 +11,13 @@
  *
  * Only for data that is identical for every visitor. Values are shared by reference:
  * callers must treat them as read-only.
+ *
+ * Every address is stored with the page's language (``?lang=ru``, see ``withLang``): the
+ * same product in Russian and in English are two entries, and the API is asked for the
+ * language the page is in.
  */
+
+import { withLang } from "@/i18n/siteLanguage";
 
 export const JSON_CACHE_FRESH_MS = 60_000;
 const MAX_ENTRIES = 160;
@@ -50,7 +56,7 @@ export function peekJson<T>(
   url: string,
   maxAgeMs: number = JSON_CACHE_FRESH_MS
 ): T | undefined {
-  const entry = store.get(url);
+  const entry = store.get(withLang(url));
   if (!entry) return undefined;
   if (Date.now() - entry.at > maxAgeMs) return undefined;
   return entry.data as T;
@@ -58,13 +64,13 @@ export function peekJson<T>(
 
 /** Age in ms of the cached value, or ``undefined`` when nothing is cached. */
 export function jsonAge(url: string): number | undefined {
-  const entry = store.get(url);
+  const entry = store.get(withLang(url));
   return entry ? Date.now() - entry.at : undefined;
 }
 
 /** Put a value the caller already has (e.g. server-rendered) into the cache. */
 export function seedJson(url: string, data: unknown): void {
-  remember(url, data);
+  remember(withLang(url), data);
 }
 
 function abortError(): DOMException {
@@ -104,9 +110,10 @@ export interface FetchJsonOptions {
  * waiting — so its result still lands in the cache.
  */
 export function fetchJsonCached<T>(
-  url: string,
+  requestedUrl: string,
   { signal, maxAgeMs = JSON_CACHE_FRESH_MS, force = false }: FetchJsonOptions = {}
 ): Promise<T> {
+  const url = withLang(requestedUrl);
   if (!force) {
     const hit = peekJson<T>(url, maxAgeMs);
     if (hit !== undefined) {
@@ -134,7 +141,7 @@ export function fetchJsonCached<T>(
 
 /** Warm the cache for ``url`` without caring about the result. */
 export function prefetchJson(url: string, maxAgeMs: number = JSON_CACHE_FRESH_MS): void {
-  if (peekJson(url, maxAgeMs) !== undefined || inflight.has(url)) return;
+  if (peekJson(url, maxAgeMs) !== undefined || inflight.has(withLang(url))) return;
   fetchJsonCached(url, { maxAgeMs }).catch(() => {
     /* a failed prefetch is simply a cache miss later */
   });

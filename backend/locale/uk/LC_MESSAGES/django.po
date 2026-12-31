@@ -1,0 +1,1078 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Landar's Food storefront\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 15:20+0000\n"
+"PO-Revision-Date: 2026-12-18 15:20+0000\n"
+"Last-Translator: localization app (backend/localization)\n"
+"Language-Team: Ukrainian <support@landarsfood.com>\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
+#: account/address_validation.py:54
+msgid "Address line 1 is required"
+msgstr "Вкажіть перший рядок адреси"
+
+#: account/address_validation.py:56
+msgid "Address line 2 is required"
+msgstr "Вкажіть другий рядок адреси"
+
+#: account/address_validation.py:58
+msgid "City is required"
+msgstr "Вкажіть місто"
+
+#: account/address_validation.py:60
+msgid "Postal code is required"
+msgstr "Вкажіть поштовий індекс"
+
+#: account/address_validation.py:62 account/address_validation.py:64
+msgid "Please enter a valid UK postal code"
+msgstr "Введіть коректний поштовий індекс UK"
+
+#: account/api_errors.py:55
+#, python-format
+msgid "Too many attempts. Please wait about %(minutes)d minute and try again."
+msgid_plural ""
+"Too many attempts. Please wait about %(minutes)d minutes and try again."
+msgstr[0] ""
+"Забагато спроб. Зачекайте близько %(minutes)d хвилини й спробуйте ще раз."
+msgstr[1] ""
+"Забагато спроб. Зачекайте близько %(minutes)d хвилин і спробуйте ще раз."
+msgstr[2] ""
+"Забагато спроб. Зачекайте близько %(minutes)d хвилин і спробуйте ще раз."
+msgstr[3] ""
+"Забагато спроб. Зачекайте близько %(minutes)d хвилини й спробуйте ще раз."
+
+#: account/api_errors.py:60
+#, python-format
+msgid "Too many attempts. Please wait %(seconds)d second and try again."
+msgid_plural ""
+"Too many attempts. Please wait %(seconds)d seconds and try again."
+msgstr[0] "Забагато спроб. Зачекайте %(seconds)d секунду й спробуйте ще раз."
+msgstr[1] "Забагато спроб. Зачекайте %(seconds)d секунди й спробуйте ще раз."
+msgstr[2] "Забагато спроб. Зачекайте %(seconds)d секунд і спробуйте ще раз."
+msgstr[3] "Забагато спроб. Зачекайте %(seconds)d секунди й спробуйте ще раз."
+
+#: account/email_utils.py:177
+msgid "Verify Your Email Address"
+msgstr "Підтвердьте адресу електронної пошти"
+
+#: account/email_utils.py:194
+msgid "Email Verified - Welcome to Landars Food!"
+msgstr "Пошту підтверджено — ласкаво просимо до Landars Food!"
+
+#: account/email_utils.py:211
+msgid "Password Reset Request"
+msgstr "Запит на скидання пароля"
+
+#: account/email_utils.py:229
+#: templates/emails/password_reset_confirmation.html:7
+#: templates/emails/password_reset_confirmation.txt:1
+msgid "Password Reset Confirmation"
+msgstr "Пароль змінено"
+
+#: account/latin_validation.py:11
+msgid "Use Latin characters only"
+msgstr "Використовуйте лише латиницю"
+
+#: account/order_names.py:25 account/order_names.py:70
+msgid "First name is required to place an order"
+msgstr "Щоб оформити замовлення, вкажіть ім'я"
+
+#: account/order_names.py:33 account/order_names.py:86 account/views.py:743
+#: account/views.py:1234
+#, python-format
+msgid "First name: %(error)s"
+msgstr "Ім'я: %(error)s"
+
+#: account/order_names.py:46 account/order_names.py:78
+msgid "Surname is required to place an order"
+msgstr "Щоб оформити замовлення, вкажіть прізвище"
+
+#: account/order_names.py:54 account/order_names.py:94 account/views.py:751
+#: account/views.py:1241
+#, python-format
+msgid "Surname: %(error)s"
+msgstr "Прізвище: %(error)s"
+
+#: account/order_phone.py:25
+msgid "Please provide a valid phone number"
+msgstr "Вкажіть коректний номер телефону"
+
+#: account/order_phone.py:36
+msgid "Phone number is required to place an order"
+msgstr "Щоб оформити замовлення, вкажіть номер телефону"
+
+#: account/serializers.py:129
+msgid "Card number must be at least 13 digits"
+msgstr "Номер картки має містити щонайменше 13 цифр"
+
+#: account/serializers.py:135
+msgid "Expiry month must be between 1 and 12"
+msgstr "Місяць закінчення терміну дії має бути від 1 до 12"
+
+#: account/serializers.py:141
+msgid "Expiry year must be 2024 or later"
+msgstr "Рік закінчення терміну дії має бути не раніше 2024"
+
+#: account/serializers.py:155
+msgid "Another payment method is already set as default"
+msgstr "Інший спосіб оплати вже вибрано основним"
+
+#: account/validators.py:30
+#, python-format
+msgid "This password must contain at least %(min_length)d characters."
+msgstr "Пароль має містити щонайменше %(min_length)d символів."
+
+#: account/validators.py:38
+msgid "This password must contain at least one letter."
+msgstr "Пароль має містити хоча б одну літеру."
+
+#: account/validators.py:45
+msgid "This password must contain at least one number."
+msgstr "Пароль має містити хоча б одну цифру."
+
+#: account/validators.py:51
+#, python-format
+msgid ""
+"Your password must be at least %(min_length)d characters long and contain at "
+"least one letter and one number."
+msgstr ""
+"Пароль має містити щонайменше %(min_length)d символів, хоча б одну літеру й "
+"одну цифру."
+
+#: account/views.py:309
+msgid "Please verify your email address before logging in."
+msgstr "Підтвердьте адресу електронної пошти, перш ніж входити."
+
+#: account/views.py:910
+msgid ""
+"No account found with this email address. Would you like to create an "
+"account?"
+msgstr ""
+"Акаунт із цією адресою електронної пошти не знайдено. Хочете створити акаунт?"
+
+#: account/views.py:950
+msgid ""
+"This account is inactive. Please contact support if you think this is a "
+"mistake."
+msgstr ""
+"Цей акаунт неактивний. Якщо ви вважаєте, що це помилка, зверніться до "
+"підтримки."
+
+#: account/views.py:964
+msgid "Invalid password for this email address"
+msgstr "Неправильний пароль для цієї адреси електронної пошти"
+
+#: account/views.py:982
+msgid "Please verify your email address before logging in"
+msgstr "Підтвердьте адресу електронної пошти, перш ніж входити"
+
+#: account/views.py:1012
+msgid "Login successful"
+msgstr "Вхід виконано"
+
+#: account/views.py:1092
+msgid "Logout successful"
+msgstr "Вихід виконано"
+
+#: account/views.py:1107
+msgid "Failed to retrieve user profile"
+msgstr "Не вдалося отримати профіль користувача"
+
+#: account/views.py:1126
+msgid "Both old and new passwords are required"
+msgstr "Вкажіть старий і новий паролі"
+
+#: account/views.py:1137
+msgid "Old password is incorrect"
+msgstr "Старий пароль указано неправильно"
+
+#: account/views.py:1173
+msgid "Password changed successfully"
+msgstr "Пароль змінено"
+
+#: account/views.py:1183
+msgid "An error occurred while changing password"
+msgstr "Під час зміни пароля сталася помилка"
+
+#: account/views.py:1218
+msgid "First name is required"
+msgstr "Вкажіть ім'я"
+
+#: account/views.py:1225
+msgid "Surname is required"
+msgstr "Вкажіть прізвище"
+
+#: account/views.py:1254
+msgid "Email is required"
+msgstr "Вкажіть адресу електронної пошти"
+
+#: account/views.py:1264
+msgid "Please provide a valid email address"
+msgstr "Вкажіть коректну адресу електронної пошти"
+
+#: account/views.py:1273 account/views.py:1294
+msgid "A user with this email already exists"
+msgstr "Користувач із такою адресою електронної пошти вже існує"
+
+#: account/views.py:1286
+msgid "Please check the details you entered"
+msgstr "Перевірте введені дані"
+
+#: account/views.py:1331
+msgid "Please fix address fields."
+msgstr "Виправте поля адреси."
+
+#: account/views.py:1381 api/views.py:1379
+msgid "Please fix billing address fields."
+msgstr "Виправте поля платіжної адреси."
+
+#: account/views.py:1395
+msgid "Profile updated successfully"
+msgstr "Профіль оновлено"
+
+#: account/views.py:1405
+msgid "An error occurred while updating profile"
+msgstr "Під час оновлення профілю сталася помилка"
+
+#: account/views.py:1543
+msgid "If the email exists, a password reset link has been sent"
+msgstr ""
+"Якщо така адреса існує, ми надіслали на неї посилання для скидання пароля"
+
+#: account/views.py:1583
+msgid "Token and new password are required"
+msgstr "Потрібні токен і новий пароль"
+
+#: account/views.py:1603 account/views.py:1615 account/views.py:1710
+#: account/views.py:1723
+msgid "Invalid or expired reset token"
+msgstr "Посилання для скидання недійсне або застаріле"
+
+#: account/views.py:1673
+msgid "Password has been reset successfully"
+msgstr "Пароль скинуто"
+
+#: account/views.py:1698 account/views.py:2182
+msgid "Token is required"
+msgstr "Потрібен токен"
+
+#: account/views.py:1799
+msgid "An error occurred while processing payment methods"
+msgstr "Під час обробки способів оплати сталася помилка"
+
+#: account/views.py:1815 account/views.py:1878
+msgid "Payment method not found"
+msgstr "Спосіб оплати не знайдено"
+
+#: account/views.py:1855
+msgid "Payment method deleted successfully"
+msgstr "Спосіб оплати видалено"
+
+#: account/views.py:1862
+msgid "An error occurred while processing the payment method"
+msgstr "Під час обробки способу оплати сталася помилка"
+
+#: account/views.py:1896
+msgid "Default payment method updated successfully"
+msgstr "Основний спосіб оплати оновлено"
+
+#: account/views.py:1903
+msgid "An error occurred while setting default payment method"
+msgstr "Під час вибору основного способу оплати сталася помилка"
+
+#: account/views.py:1922
+msgid "Verification token is required"
+msgstr "Потрібен токен підтвердження"
+
+#: account/views.py:1940
+msgid "Invalid or expired verification token"
+msgstr "Посилання для підтвердження недійсне або застаріле"
+
+#: account/views.py:1961 account/views.py:2204
+msgid "Verification token has expired or has already been used"
+msgstr "Термін дії посилання для підтвердження минув, або воно вже використане"
+
+#: account/views.py:2008
+msgid "Email verified successfully"
+msgstr "Адресу електронної пошти підтверджено"
+
+#: account/views.py:2049
+msgid ""
+"If the email exists and is unverified, a verification email has been sent"
+msgstr ""
+"Якщо така адреса існує й вона не підтверджена, ми надіслали лист для "
+"підтвердження"
+
+#: account/views.py:2074
+msgid "Email is already verified"
+msgstr "Адресу електронної пошти вже підтверджено"
+
+#: account/views.py:2195
+msgid "Invalid verification token"
+msgstr "Недійсне посилання для підтвердження"
+
+#: account/views.py:2224
+msgid "An error occurred while checking verification status"
+msgstr "Під час перевірки статусу підтвердження сталася помилка"
+
+#: api/cache_utils.py:221 api/views.py:449 api/views.py:462 api/views.py:473
+#: api/views.py:508 api/views.py:533 api/views.py:1608 api/views.py:1678
+#: api/views.py:1793 api/views.py:2359
+msgid "Product not found"
+msgstr "Товар не знайдено"
+
+#: api/checkout_security.py:98
+msgid "Selected shipping method is not available for this cart/address"
+msgstr "Вибраний спосіб доставки недоступний для цього кошика або адреси"
+
+#: api/checkout_security.py:119
+msgid "Invalid payment intent"
+msgstr "Недійсний платіж"
+
+#: api/checkout_security.py:126
+msgid "Unable to verify payment"
+msgstr "Не вдалося перевірити платіж"
+
+#: api/checkout_security.py:131
+msgid "Payment does not belong to this user"
+msgstr "Цей платіж не належить цьому користувачеві"
+
+#: api/checkout_security.py:135
+msgid "Payment not completed"
+msgstr "Оплату не завершено"
+
+#: api/checkout_security.py:146
+msgid "Payment amount does not match order total"
+msgstr "Сума платежу не збігається із сумою замовлення"
+
+#: api/checkout_security.py:150
+msgid "Unsupported payment currency"
+msgstr "Валюта платежу не підтримується"
+
+#: api/payments.py:47 api/views.py:1128 api/views.py:1918 api/views.py:2004
+#: api/views.py:2155
+msgid "Cart not found"
+msgstr "Кошик не знайдено"
+
+#: api/payments.py:59 api/views.py:1163 localization/tests/test_po.py:106
+msgid "Cart is empty"
+msgstr "Кошик порожній"
+
+#: api/payments.py:76
+msgid "Invalid cart total"
+msgstr "Неправильна сума кошика"
+
+#: api/payments.py:115
+msgid "We could not start the payment. Please try again."
+msgstr "Не вдалося розпочати оплату. Спробуйте ще раз."
+
+#: api/payments.py:121 api/payments.py:333 api/payments.py:372
+msgid "Internal server error"
+msgstr "Внутрішня помилка сервера"
+
+#: api/payments.py:311
+msgid "Payment not found"
+msgstr "Платіж не знайдено"
+
+#: api/payments.py:327
+msgid "We could not check the payment. Please try again."
+msgstr "Не вдалося перевірити платіж. Спробуйте ще раз."
+
+#: api/payments.py:366
+msgid "We could not set up the payment. Please try again."
+msgstr "Не вдалося підготувати оплату. Спробуйте ще раз."
+
+#: api/serializers.py:122
+msgid "Sort order must be non-negative"
+msgstr "Порядок сортування не може бути від'ємним"
+
+#: api/serializers.py:144
+msgid "Images must be a list of URLs or objects."
+msgstr "Зображення мають бути списком URL або об'єктів."
+
+#: api/serializers.py:168
+msgid "Sort order must be non-negative."
+msgstr "Порядок сортування не може бути від'ємним."
+
+#: api/serializers.py:181
+msgid "Each image must be a URL string or an object with image_url."
+msgstr "Кожне зображення має бути рядком з URL або об'єктом з image_url."
+
+#: api/serializers.py:450
+msgid "Please select a rating."
+msgstr "Оберіть оцінку."
+
+#: api/serializers.py:455
+msgid "Please write a short review."
+msgstr "Напишіть короткий відгук."
+
+#: api/serializers.py:726
+msgid "Price must be non-negative"
+msgstr "Ціна не може бути від'ємною"
+
+#: api/serializers.py:891 api/serializers.py:1409
+msgid "Deleted product"
+msgstr "Видалений товар"
+
+#: api/serializers.py:915 api/views.py:1614 api/views.py:1781
+msgid "Quantity must be greater than 0"
+msgstr "Кількість має бути більшою за 0"
+
+#: api/services/holidays.py:25
+msgid "Holiday delivery isn't available for parcel (post) orders."
+msgstr "Святкова доставка недоступна для замовлень поштою."
+
+#: api/services/holidays.py:79
+msgid "Holiday orders are closed. Please choose regular delivery."
+msgstr "Приймання святкових замовлень закрито. Оберіть звичайну доставку."
+
+#: api/services/holidays.py:80
+#, python-format
+msgid "%(holiday)s orders are closed. Please choose regular delivery."
+msgstr "Приймання замовлень на %(holiday)s закрито. Оберіть звичайну доставку."
+
+#: api/services/holidays.py:168
+#, python-format
+msgid "Not available for regular orders: %(products)s."
+msgstr "Недоступно для звичайних замовлень: %(products)s."
+
+#: api/services/holidays.py:169
+#, python-format
+msgid "Not available for %(holiday)s orders: %(products)s."
+msgstr "Недоступно для замовлень на %(holiday)s: %(products)s."
+
+#: api/services/holidays.py:193
+#, python-format
+msgid "%(product)s isn't available for regular orders."
+msgstr "«%(product)s» недоступний для звичайних замовлень."
+
+#: api/services/holidays.py:197
+#, python-format
+msgid "%(product)s isn't available for %(holiday)s orders."
+msgstr "«%(product)s» недоступний для замовлень на %(holiday)s."
+
+#: api/services/promotions.py:76
+msgctxt "promotion name"
+msgid "Jerky 5+1"
+msgstr "В'ялене м'ясо 5+1"
+
+#: api/services/promotions.py:77
+msgctxt "promotion description"
+msgid "Buy any 5 Jerky, get 1 free"
+msgstr "Купіть будь-які 5 упаковок в'яленого м'яса — 6-та в подарунок"
+
+#: api/services/promotions.py:197
+#, python-format
+msgid "%(paid)s + %(free)s FREE"
+msgstr "%(paid)s + %(free)s БЕЗКОШТОВНО"
+
+#: api/views.py:573 api/views.py:741
+msgid "You need to place at least one order before leaving a shop review."
+msgstr ""
+"Щоб залишити відгук про магазин, спочатку оформіть хоча б одне замовлення."
+
+#: api/views.py:579 api/views.py:747
+msgid "You have already left a shop review."
+msgstr "Ви вже залишили відгук про магазин."
+
+#: api/views.py:1037 api/views.py:1119 api/views.py:1563 api/views.py:1650
+#: api/views.py:1663 api/views.py:1701 api/views.py:1738 api/views.py:1762
+#: api/views.py:1846 api/views.py:1930 api/views.py:2121
+msgid "Authentication required"
+msgstr "Потрібно увійти в акаунт"
+
+#: api/views.py:1140
+msgid "We could not create your order. Please try again or contact us."
+msgstr ""
+"Не вдалося створити ваше замовлення. Спробуйте ще раз або зв'яжіться з нами."
+
+#: api/views.py:1235
+msgid "Please fix delivery address fields."
+msgstr "Виправте поля адреси доставки."
+
+#: api/views.py:1267
+msgid "Unable to verify shipping price. Please try again."
+msgstr "Не вдалося перевірити вартість доставки. Спробуйте ще раз."
+
+#: api/views.py:1420
+msgid "Payment verification failed"
+msgstr "Не вдалося підтвердити платіж"
+
+#: api/views.py:1544 api/views.py:1556 api/views.py:1573 api/views.py:1581
+#: api/views.py:1597 shipping/views.py:119
+msgid "Order not found"
+msgstr "Замовлення не знайдено"
+
+#: api/views.py:1639
+msgid "Order or item not found"
+msgstr "Замовлення або товар не знайдено"
+
+#: api/views.py:1671 api/views.py:1709 api/views.py:1772
+msgid "product_id is required"
+msgstr "Потрібно вказати product_id"
+
+#: api/views.py:1694
+msgid "Product already in wishlist"
+msgstr "Товар уже в обраному"
+
+#: api/views.py:1719
+msgid "Product removed from wishlist"
+msgstr "Товар видалено з обраного"
+
+#: api/views.py:1723
+msgid "Wishlist not found"
+msgstr "Обране не знайдено"
+
+#: api/views.py:1727
+msgid "Product not in wishlist"
+msgstr "Товару немає в обраному"
+
+#: api/views.py:1786 api/views.py:1871
+msgid "Invalid quantity"
+msgstr "Неправильна кількість"
+
+#: api/views.py:1856
+msgid "product_id and quantity are required"
+msgstr "Потрібно вказати product_id і quantity"
+
+#: api/views.py:1866
+msgid "Quantity cannot be negative"
+msgstr "Кількість не може бути від'ємною"
+
+#: api/views.py:1887
+msgid "Item removed from cart"
+msgstr "Товар видалено з кошика"
+
+#: api/views.py:1922
+msgid "Item not in cart"
+msgstr "Цього товару немає в кошику"
+
+#: api/views.py:2141
+msgid "Product removed from cart"
+msgstr "Товар видалено з кошика"
+
+#: api/views.py:2151
+msgid "Cart cleared"
+msgstr "Кошик очищено"
+
+#: api/views.py:2159
+msgid "Product not in cart"
+msgstr "Цього товару немає в кошику"
+
+#: api/views.py:2173
+msgid "Permission denied. Admin access required."
+msgstr "Доступ заборонено. Потрібні права адміністратора."
+
+#: api/views.py:2273
+msgid "User not found"
+msgstr "Користувача не знайдено"
+
+#: api/views.py:2317
+msgid "filename is required"
+msgstr "Потрібно вказати filename"
+
+#: api/views.py:2323
+msgid "content_type is required"
+msgstr "Потрібно вказати content_type"
+
+#: api/views.py:2415
+msgid "No image file provided. Use 'image' field in multipart/form-data."
+msgstr ""
+"Файл зображення не передано. Використовуйте поле 'image' у multipart/form-"
+"data."
+
+#: api/views.py:2465
+msgid "Invalid folder. Use a reviews/ or products/ prefix."
+msgstr "Неприпустима папка. Використовуйте префікс reviews/ або products/."
+
+#: api/views.py:2476
+msgid "Invalid product_id"
+msgstr "Неправильний product_id"
+
+#: api/views.py:2486
+msgid "Quality must be between 1 and 100"
+msgstr "Якість має бути від 1 до 100"
+
+#: api/views.py:2493
+msgid ""
+"Invalid compression parameters. max_width, max_height, and quality must be "
+"integers."
+msgstr ""
+"Неправильні параметри стиснення. max_width, max_height і quality мають бути "
+"цілими числами."
+
+#: contact/serializers.py:18 contact/serializers.py:19
+#: contact/serializers.py:56
+msgid "Please enter your name."
+msgstr "Вкажіть ваше ім'я."
+
+#: contact/serializers.py:20
+#, python-brace-format
+msgid "Please keep your name under {max_length} characters."
+msgstr "Ім'я має бути коротшим за {max_length} символів."
+
+#: contact/serializers.py:26 contact/serializers.py:27
+msgid "Please enter your email address."
+msgstr "Вкажіть адресу електронної пошти."
+
+#: contact/serializers.py:28
+msgid "Please enter a valid email address."
+msgstr "Введіть коректну адресу електронної пошти."
+
+#: contact/serializers.py:34 contact/serializers.py:35
+#: contact/serializers.py:36
+msgid "Please choose a topic."
+msgstr "Оберіть тему."
+
+#: contact/serializers.py:42 contact/serializers.py:43
+msgid "Please write your message."
+msgstr "Напишіть ваше повідомлення."
+
+#: contact/serializers.py:44
+#, python-brace-format
+msgid "Please keep your message under {max_length} characters."
+msgstr "Повідомлення має бути коротшим за {max_length} символів."
+
+#: contact/serializers.py:72
+#, python-format
+msgid "Please tell us a little more (at least %(count)d characters)."
+msgstr "Розкажіть трохи докладніше (щонайменше %(count)d символів)."
+
+#: localization/content.py:21
+msgctxt "product storage badge"
+msgid "Frozen"
+msgstr "Заморожено"
+
+#: localization/content.py:22
+msgctxt "product storage badge"
+msgid "Fresh"
+msgstr "Свіже"
+
+#: localization/content.py:27
+msgctxt ""
+"storage note appended to a product name on an order line, e.g. 'Pelmeni "
+"(Frozen)'"
+msgid "Frozen"
+msgstr "заморожено"
+
+#: localization/content.py:31
+msgctxt ""
+"storage note appended to a product name on an order line, e.g. 'Cutlets "
+"(Fresh)'"
+msgid "Fresh"
+msgstr "свіже"
+
+#: shipping/views.py:51
+#, python-format
+msgid "Missing required address fields: %(fields)s"
+msgstr "Не заповнено обов'язкові поля адреси: %(fields)s"
+
+#: shipping/views.py:78
+msgid "Failed to retrieve shipping options. Please try again later."
+msgstr "Не вдалося отримати варіанти доставки. Спробуйте пізніше."
+
+#: shipping/views.py:86 shipping/views.py:181 shipping/views.py:221
+msgid "An unexpected error occurred."
+msgstr "Сталася непередбачена помилка."
+
+#: shipping/views.py:110
+msgid "Both order_id and shipping_method_id are required."
+msgstr "Потрібно вказати order_id і shipping_method_id."
+
+#: shipping/views.py:127
+msgid "You don't have permission to create shipment for this order."
+msgstr "У вас немає прав створювати відправлення для цього замовлення."
+
+#: shipping/views.py:136
+msgid "Order must be paid before creating shipment."
+msgstr "Перш ніж створювати відправлення, замовлення має бути оплачене."
+
+#: shipping/views.py:173
+msgid "Failed to create shipment. Please try again later."
+msgstr "Не вдалося створити відправлення. Спробуйте пізніше."
+
+#: shipping/views.py:197
+msgid "Permission denied."
+msgstr "Доступ заборонено."
+
+#: shipping/views.py:202
+msgid "Shipment not found."
+msgstr "Відправлення не знайдено."
+
+#: shipping/views.py:214
+msgid "Failed to retrieve shipment status."
+msgstr "Не вдалося отримати статус відправлення."
+
+#: templates/emails/email_verification.html:7
+msgid "Verify Your Email"
+msgstr "Підтвердьте пошту"
+
+#: templates/emails/email_verification.html:176
+msgid "Welcome to Landars Food!"
+msgstr "Ласкаво просимо до Landars Food!"
+
+#: templates/emails/email_verification.html:177
+msgid "Please verify your email address"
+msgstr "Підтвердьте адресу електронної пошти"
+
+#: templates/emails/email_verification.html:191
+#: templates/emails/email_verification.txt:1
+#: templates/emails/email_verification_confirmation.html:184
+#: templates/emails/email_verification_confirmation.txt:1
+#: templates/emails/password_reset.html:165
+#: templates/emails/password_reset.txt:4
+#: templates/emails/password_reset_confirmation.html:184
+#: templates/emails/password_reset_confirmation.txt:4
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Вітаємо, %(name)s!"
+
+#: templates/emails/email_verification.html:191
+#: templates/emails/email_verification.txt:1
+#: templates/emails/email_verification_confirmation.html:184
+#: templates/emails/email_verification_confirmation.txt:1
+#: templates/emails/password_reset.html:165
+#: templates/emails/password_reset.txt:4
+#: templates/emails/password_reset_confirmation.html:184
+#: templates/emails/password_reset_confirmation.txt:4
+msgid "Hello there,"
+msgstr "Вітаємо!"
+
+#: templates/emails/email_verification.html:194
+#: templates/emails/email_verification.txt:3
+msgid "Welcome to Landars Food! We're excited to have you join our platform."
+msgstr "Ласкаво просимо до Landars Food! Ми раді, що ви з нами."
+
+#: templates/emails/email_verification.html:195
+msgid ""
+"To complete your registration and start using your account, please verify "
+"your email address."
+msgstr ""
+"Щоб завершити реєстрацію й почати користуватися акаунтом, підтвердьте адресу "
+"електронної пошти."
+
+#: templates/emails/email_verification.html:199
+msgid "Verify My Email Address"
+msgstr "Підтвердити адресу пошти"
+
+#: templates/emails/email_verification.html:203
+#: templates/emails/password_reset.html:177
+#: templates/emails/password_reset_confirmation.html:206
+msgid "Important:"
+msgstr "Важливо:"
+
+#: templates/emails/email_verification.html:203
+#: templates/emails/email_verification.txt:9
+msgid "This verification link will expire in 24 hours for security reasons."
+msgstr "З міркувань безпеки це посилання для підтвердження дійсне 24 години."
+
+#: templates/emails/email_verification.html:207
+#: templates/emails/password_reset.html:181
+msgid "Security Information"
+msgstr "Інформація про безпеку"
+
+#: templates/emails/email_verification.html:209
+#: templates/emails/email_verification.txt:11
+msgid ""
+"If you didn't create an account with Landars Food, please ignore this email."
+msgstr ""
+"Якщо ви не створювали акаунт у Landars Food, просто проігноруйте цей лист."
+
+#: templates/emails/email_verification.html:210
+msgid "Your account will not be activated without email verification."
+msgstr "Без підтвердження пошти акаунт не буде активовано."
+
+#: templates/emails/email_verification.html:215
+#: templates/emails/password_reset.html:190
+msgid "Alternative method:"
+msgstr "Інший спосіб:"
+
+#: templates/emails/email_verification.html:215
+#: templates/emails/password_reset.html:190
+msgid "If the button doesn't work, copy and paste this link into your browser:"
+msgstr ""
+"Якщо кнопка не працює, скопіюйте це посилання й вставте його в браузер:"
+
+#: templates/emails/email_verification.html:222
+#: templates/emails/email_verification_confirmation.html:212
+#: templates/emails/password_reset.html:197
+#: templates/emails/password_reset.txt:24
+#: templates/emails/password_reset_confirmation.html:211
+#: templates/emails/password_reset_confirmation.txt:21
+msgid "Landars Food Team"
+msgstr "Команда Landars Food"
+
+#: templates/emails/email_verification.html:224
+#: templates/emails/email_verification.txt:13
+#: templates/emails/email_verification_confirmation.html:214
+#: templates/emails/password_reset.html:199
+#: templates/emails/password_reset.txt:21
+#: templates/emails/password_reset_confirmation.html:213
+#: templates/emails/password_reset_confirmation.txt:18
+#, python-format
+msgid "Need help? Contact us at %(support)s"
+msgstr "Потрібна допомога? Напишіть нам: %(support)s"
+
+#: templates/emails/email_verification.html:227
+#: templates/emails/email_verification.txt:19
+#: templates/emails/email_verification_confirmation.html:217
+#: templates/emails/email_verification_confirmation.txt:19
+#: templates/emails/password_reset.html:202
+#: templates/emails/password_reset.txt:27
+#: templates/emails/password_reset_confirmation.html:216
+#: templates/emails/password_reset_confirmation.txt:24
+#, python-format
+msgid "This email was sent to %(user_email)s."
+msgstr "Цей лист надіслано на %(user_email)s."
+
+#: templates/emails/email_verification.html:228
+#: templates/emails/email_verification.txt:20
+#: templates/emails/email_verification_confirmation.html:218
+#: templates/emails/email_verification_confirmation.txt:20
+#: templates/emails/password_reset.html:203
+#: templates/emails/password_reset.txt:25
+#: templates/emails/password_reset_confirmation.html:217
+#: templates/emails/password_reset_confirmation.txt:22
+#, python-format
+msgid "© %(current_year)s Landars Food. All rights reserved."
+msgstr "© %(current_year)s Landars Food. Усі права захищено."
+
+#: templates/emails/email_verification.txt:5
+msgid ""
+"To complete your registration and start using your account, please verify "
+"your email address by clicking the link below:"
+msgstr ""
+"Щоб завершити реєстрацію й почати користуватися акаунтом, підтвердьте адресу "
+"електронної пошти за посиланням нижче:"
+
+#: templates/emails/email_verification.txt:15
+#: templates/emails/email_verification_confirmation.txt:15
+msgid "Best regards,"
+msgstr "З найкращими побажаннями,"
+
+#: templates/emails/email_verification.txt:16
+#: templates/emails/email_verification_confirmation.txt:16
+msgid "The Landars Food Team"
+msgstr "Команда Landars Food"
+
+#: templates/emails/email_verification_confirmation.html:7
+msgid "Email Verified"
+msgstr "Пошту підтверджено"
+
+#: templates/emails/email_verification_confirmation.html:171
+msgid "Email Verified Successfully!"
+msgstr "Пошту успішно підтверджено!"
+
+#: templates/emails/email_verification_confirmation.html:172
+msgid "Welcome to Landars Food"
+msgstr "Ласкаво просимо до Landars Food"
+
+#: templates/emails/email_verification_confirmation.html:187
+#: templates/emails/email_verification_confirmation.txt:3
+msgid "Great news! Your email address has been successfully verified."
+msgstr "Чудові новини! Вашу адресу електронної пошти підтверджено."
+
+#: templates/emails/email_verification_confirmation.html:188
+#: templates/emails/email_verification_confirmation.txt:5
+msgid ""
+"Your Landars Food account is now fully activated and you can start using all "
+"our features."
+msgstr ""
+"Ваш акаунт Landars Food повністю активовано — тепер вам доступні всі "
+"можливості."
+
+#: templates/emails/email_verification_confirmation.html:192
+msgid "Go to Home"
+msgstr "На головну"
+
+#: templates/emails/email_verification_confirmation.html:196
+msgid "What you can do now:"
+msgstr "Що тепер можна зробити:"
+
+#: templates/emails/email_verification_confirmation.html:198
+#: templates/emails/email_verification_confirmation.txt:8
+msgid "Browse our food marketplace"
+msgstr "Обирати товари в нашому магазині"
+
+#: templates/emails/email_verification_confirmation.html:199
+msgid "Place orders and track deliveries"
+msgstr "Оформлювати замовлення й стежити за доставкою"
+
+#: templates/emails/email_verification_confirmation.html:200
+msgid "Manage your profile and preferences"
+msgstr "Керувати профілем і налаштуваннями"
+
+#: templates/emails/email_verification_confirmation.html:201
+msgid "Leave reviews and ratings"
+msgstr "Залишати відгуки й оцінки"
+
+#: templates/emails/email_verification_confirmation.html:202
+msgid "Access exclusive deals and promotions"
+msgstr "Отримувати доступ до спеціальних пропозицій і акцій"
+
+#: templates/emails/email_verification_confirmation.html:207
+#: templates/emails/email_verification_confirmation.txt:13
+msgid "Welcome to the Landars Food community!"
+msgstr "Ласкаво просимо до спільноти Landars Food!"
+
+#: templates/emails/email_verification_confirmation.html:207
+msgid "We're excited to serve you the best food experience."
+msgstr "Ми раді потішити вас найсмачнішою їжею."
+
+#: templates/emails/email_verification_confirmation.txt:7
+msgid "You can now:"
+msgstr "Тепер ви можете:"
+
+#: templates/emails/email_verification_confirmation.txt:9
+msgid "Place orders"
+msgstr "Оформлювати замовлення"
+
+#: templates/emails/email_verification_confirmation.txt:10
+msgid "Manage your profile"
+msgstr "Керувати профілем"
+
+#: templates/emails/email_verification_confirmation.txt:11
+msgid "And much more!"
+msgstr "І багато іншого!"
+
+#: templates/emails/password_reset.html:7
+#: templates/emails/password_reset.html:160
+#: templates/emails/password_reset.txt:1
+msgid "Password Reset"
+msgstr "Скидання пароля"
+
+#: templates/emails/password_reset.html:161
+#: templates/emails/password_reset_confirmation.html:172
+msgid "Landars Food Platform"
+msgstr "Платформа Landars Food"
+
+#: templates/emails/password_reset.html:168
+#: templates/emails/password_reset.txt:6
+msgid ""
+"We received a request to reset your password for your Landars Food account."
+msgstr "Ми отримали запит на скидання пароля для вашого акаунта Landars Food."
+
+#: templates/emails/password_reset.html:169
+msgid ""
+"If you made this request, click the button below to reset your password."
+msgstr "Якщо це були ви, натисніть кнопку нижче, щоб скинути пароль."
+
+#: templates/emails/password_reset.html:173
+msgid "Reset My Password"
+msgstr "Скинути пароль"
+
+#: templates/emails/password_reset.html:177
+#: templates/emails/password_reset.txt:11
+msgid "This link will expire in 1 hour for security reasons."
+msgstr "З міркувань безпеки це посилання дійсне 1 годину."
+
+#: templates/emails/password_reset.html:183
+#: templates/emails/password_reset.txt:13
+msgid "If you didn't request this password reset, please ignore this email."
+msgstr "Якщо ви не запитували скидання пароля, просто проігноруйте цей лист."
+
+#: templates/emails/password_reset.html:184
+#: templates/emails/password_reset.txt:14
+msgid "Your password will remain unchanged."
+msgstr "Ваш пароль залишиться незмінним."
+
+#: templates/emails/password_reset.html:185
+msgid "For security, this link can only be used once."
+msgstr "З міркувань безпеки посиланням можна скористатися лише один раз."
+
+#: templates/emails/password_reset.txt:8
+msgid "To reset your password, please click the link below:"
+msgstr "Щоб скинути пароль, перейдіть за посиланням нижче:"
+
+#: templates/emails/password_reset.txt:11
+#: templates/emails/password_reset_confirmation.txt:16
+msgid "IMPORTANT:"
+msgstr "ВАЖЛИВО:"
+
+#: templates/emails/password_reset.txt:16
+msgid "Security Information:"
+msgstr "Інформація про безпеку:"
+
+#: templates/emails/password_reset.txt:17
+msgid "This link can only be used once"
+msgstr "Посиланням можна скористатися лише один раз"
+
+#: templates/emails/password_reset.txt:18
+msgid "The link expires in 1 hour"
+msgstr "Посилання дійсне 1 годину"
+
+#: templates/emails/password_reset.txt:19
+msgid "If you didn't request this, your account is secure"
+msgstr "Якщо ви цього не запитували, ваш акаунт у безпеці"
+
+#: templates/emails/password_reset_confirmation.html:171
+msgid "Password Reset Successful"
+msgstr "Пароль успішно скинуто"
+
+#: templates/emails/password_reset_confirmation.html:187
+#: templates/emails/password_reset_confirmation.txt:6
+msgid ""
+"Your password has been successfully reset for your Landars Food account."
+msgstr "Пароль для вашого акаунта Landars Food успішно скинуто."
+
+#: templates/emails/password_reset_confirmation.html:188
+msgid "You can now log in with your new password."
+msgstr "Тепер можна увійти з новим паролем."
+
+#: templates/emails/password_reset_confirmation.html:192
+msgid "Log In to Your Account"
+msgstr "Увійти в акаунт"
+
+#: templates/emails/password_reset_confirmation.html:196
+msgid "Security Tips"
+msgstr "Поради з безпеки"
+
+#: templates/emails/password_reset_confirmation.html:198
+#: templates/emails/password_reset_confirmation.txt:11
+msgid "Use a strong, unique password that you don't use elsewhere"
+msgstr ""
+"Використовуйте надійний унікальний пароль, який не використовуєте на інших "
+"сайтах"
+
+#: templates/emails/password_reset_confirmation.html:199
+#: templates/emails/password_reset_confirmation.txt:12
+msgid "Log out from shared or public computers"
+msgstr "Виходьте з акаунта на спільних і публічних комп'ютерах"
+
+#: templates/emails/password_reset_confirmation.html:200
+#: templates/emails/password_reset_confirmation.txt:13
+msgid "Never share your password with anyone"
+msgstr "Ніколи нікому не повідомляйте свій пароль"
+
+#: templates/emails/password_reset_confirmation.html:201
+#: templates/emails/password_reset_confirmation.txt:14
+msgid "If you notice any suspicious activity, contact us immediately"
+msgstr "Якщо помітите підозрілу активність, одразу зв'яжіться з нами"
+
+#: templates/emails/password_reset_confirmation.html:206
+#: templates/emails/password_reset_confirmation.txt:16
+#, python-format
+msgid ""
+"If you didn't make this change, please contact our support team immediately "
+"at %(support)s"
+msgstr ""
+"Якщо це були не ви, негайно зв'яжіться з нашою службою підтримки: %(support)s"
+
+#: templates/emails/password_reset_confirmation.txt:8
+#, python-format
+msgid "You can now log in with your new password at: %(login_url)s"
+msgstr "Тепер можна увійти з новим паролем тут: %(login_url)s"
+
+#: templates/emails/password_reset_confirmation.txt:10
+msgid "Security Tips:"
+msgstr "Поради з безпеки:"

@@ -1,17 +1,30 @@
 import {
-  AUTH_LOGIN_NETWORK_ERROR_MESSAGE,
-  AUTH_NETWORK_ERROR_MESSAGE,
-  describeAuthError,
-  formatCountdown,
-  formatWaitTime,
+  describeAuthError as describeAuthErrorWith,
+  formatCountdown as formatCountdownWith,
+  formatWaitTime as formatWaitTimeWith,
   getAuthErrorPayload,
   getAuthUrl,
   getSafeNextRedirect,
   isAuthNetworkError,
   isTransientAuthError,
-  describeResendQueuedNotice,
+  describeResendQueuedNotice as describeResendQueuedNoticeWith,
   type AuthErrorContext,
 } from "../authHelpers";
+import { enTranslator } from "@/test-utils/intl";
+
+// The helpers build text through the page's translator; these tests read the real
+// English messages, so the wording they check is what the site shows on /en.
+const tAuth = enTranslator("authErrors");
+const describeAuthError = (error: unknown, context: AuthErrorContext) =>
+  describeAuthErrorWith(error, context, tAuth);
+const formatWaitTime = (seconds: number) => formatWaitTimeWith(seconds, tAuth);
+const formatCountdown = (seconds: number) => formatCountdownWith(seconds, tAuth);
+const describeResendQueuedNotice = (
+  data: Parameters<typeof describeResendQueuedNoticeWith>[0],
+  email: string
+) => describeResendQueuedNoticeWith(data, email, tAuth);
+const AUTH_NETWORK_ERROR_MESSAGE = tAuth("networkRegister");
+const AUTH_LOGIN_NETWORK_ERROR_MESSAGE = tAuth("network");
 
 /** Error shaped like the ones `httpClient` throws for a non-2xx response. */
 function httpError(
@@ -31,6 +44,21 @@ describe("getSafeNextRedirect", () => {
     expect(getSafeNextRedirect("/shop")).toBe("/shop");
     expect(getSafeNextRedirect("/orders/12")).toBe("/orders/12");
     expect(getSafeNextRedirect("%2Fcart%2F")).toBe("/cart/");
+  });
+
+  it("refuses another host hidden behind a language prefix", () => {
+    expect(getSafeNextRedirect("/ru//evil.example")).toBeNull();
+    expect(getSafeNextRedirect("/ua//evil.example/cart")).toBeNull();
+  });
+
+  it("drops a language prefix the locale-aware router would add again", () => {
+    expect(getSafeNextRedirect("/ru/orders/12")).toBe("/orders/12");
+    expect(getSafeNextRedirect("%2Fua%2Fwishlist%3Fx%3D1")).toBe("/wishlist?x=1");
+    expect(getSafeNextRedirect("/en")).toBe("/");
+    expect(getSafeNextRedirect("/ru/auth")).toBeNull();
+    expect(getSafeNextRedirect("/ua/reset-password?token=t")).toBeNull();
+    // Not a language prefix: left alone.
+    expect(getSafeNextRedirect("/russia-specials")).toBe("/russia-specials");
   });
 
   it("rejects auth and recovery loops", () => {

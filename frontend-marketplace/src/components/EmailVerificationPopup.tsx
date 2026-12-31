@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { httpClient } from "@/utils/httpClient";
 import {
   describeAuthError,
@@ -43,6 +44,8 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
   next,
   emailQueued = true,
 }) => {
+  const t = useTranslations("verificationPopup");
+  const tErrors = useTranslations("authErrors");
   const router = useRouter();
   const [isResending, setIsResending] = useState(false);
   const [resendError, setResendError] = useState("");
@@ -121,7 +124,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
         { skipAuth: true, skipCSRF: true, timeoutMs: AUTH_FETCH_TIMEOUT_MS }
       );
 
-      const notice = describeResendQueuedNotice(data, email);
+      const notice = describeResendQueuedNotice(data, email, tErrors);
       if (notice.kind === "error") {
         setResendError(notice.message);
       } else {
@@ -138,7 +141,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
       }
     } catch (error: unknown) {
       console.error("Resend verification error:", error);
-      const described = describeAuthError(error, "resend");
+      const described = describeAuthError(error, "resend", tErrors);
       if (
         (described.code === "cooldown" || described.code === "rate_limited") &&
         described.retryAfter
@@ -206,7 +209,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
             className="text-2xl font-bold mb-3"
             style={{ color: "var(--foreground)" }}
           >
-            {showNotQueued ? "Account Created" : "Check Your Email"}
+            {showNotQueued ? t("titleNotQueued") : t("title")}
           </h2>
 
           <p
@@ -216,31 +219,14 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
               opacity: 0.8,
             }}
           >
-            {showNotQueued ? (
-              <>
-                Your account has been created, but we couldn&apos;t send the
-                verification email to{" "}
-                <span
-                  className="font-semibold"
-                  style={{ color: "var(--primary)" }}
-                >
-                  {userEmail}
-                </span>{" "}
-                automatically. Use the button below to send it now.
-              </>
-            ) : (
-              <>
-                We&apos;ve sent a verification link to{" "}
-                <span
-                  className="font-semibold"
-                  style={{ color: "var(--primary)" }}
-                >
-                  {userEmail}
+            {t.rich(showNotQueued ? "textNotQueued" : "text", {
+              email: userEmail,
+              strong: (chunks) => (
+                <span className="font-semibold" style={{ color: "var(--primary)" }}>
+                  {chunks}
                 </span>
-                . Please check your inbox and click the link to activate your
-                account.
-              </>
-            )}
+              ),
+            })}
           </p>
 
           {showNotQueued ? (
@@ -256,7 +242,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                 className="text-sm font-medium mb-3"
                 style={{ color: "var(--foreground)" }}
               >
-                Your verification email has not been sent yet.
+                {t("notSentYet")}
               </p>
               <button
                 type="button"
@@ -270,7 +256,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                   boxShadow: "0 0 0 3px rgba(251, 191, 36, 0.35)",
                 }}
               >
-                {isResending ? "Sending..." : "Resend verification email"}
+                {isResending ? t("sending") : t("resend")}
               </button>
             </div>
           ) : (
@@ -302,22 +288,25 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                     className="text-sm font-medium"
                     style={{ color: "var(--foreground)" }}
                   >
-                    Didn&apos;t receive the email?
+                    {t("didntReceive")}
                   </p>
                   <p
                     className="text-sm mt-1"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Check your spam folder or{" "}
-                    <button
-                      type="button"
-                      onClick={handleResendVerification}
-                      disabled={isResending || cooldownRemaining > 0}
-                      className="underline hover:no-underline transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      {isResending ? "sending..." : "resend verification email"}
-                    </button>
+                    {t.rich("spamOrResend", {
+                      resend: (chunks) => (
+                        <button
+                          type="button"
+                          onClick={handleResendVerification}
+                          disabled={isResending || cooldownRemaining > 0}
+                          className="underline hover:no-underline transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ color: "var(--primary)" }}
+                        >
+                          {isResending ? t("sendingInline") : chunks}
+                        </button>
+                      ),
+                    })}
                   </p>
                 </div>
               </div>
@@ -365,7 +354,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                   />
                 </svg>
                 <span className="font-medium">
-                  Resend available in {formatWaitTime(cooldownRemaining)}
+                  {t("resendAvailableIn", { wait: formatWaitTime(cooldownRemaining, tErrors) })}
                 </span>
               </div>
             </div>
@@ -404,7 +393,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                 e.currentTarget.style.borderColor = "var(--btn-primary)";
               }}
             >
-              Go to Sign In
+              {t("goToSignIn")}
             </button>
 
             <button
@@ -424,7 +413,7 @@ const EmailVerificationPopup: React.FC<EmailVerificationPopupProps> = ({
                 e.currentTarget.style.borderColor = "var(--sidebar-border)";
               }}
             >
-              Continue Later
+              {t("continueLater")}
             </button>
           </div>
         </div>

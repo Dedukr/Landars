@@ -3,9 +3,16 @@
  */
 
 export type ShipmentMethodDisplay = {
-  /** e.g. "Tracked · 48h", "Not tracked", or a cleaned fallback */
+  /** Whether the service is tracked; ``null`` when the name does not say. */
+  tracking: "tracked" | "untracked" | null;
+  /** Delivery promise of a tracked service ("24" / "48" hours), when named. */
+  speedHours: "24" | "48" | null;
+  /**
+   * The courier's own wording, cleaned, for names that say nothing about tracking.
+   * The UI words tracked / untracked services itself (``useShipmentMethodText``).
+   */
   headline: string;
-  /** Parcel tier / remainder (e.g. "Medium Parcel 0-5kg") */
+  /** Parcel tier / remainder, in the courier's words (e.g. "Medium Parcel 0-5kg"). */
   subtitle: string;
 };
 
@@ -22,7 +29,7 @@ function tidyDetail(s: string): string {
 export function parseShipmentMethodName(serviceName: string): ShipmentMethodDisplay {
   const raw = (serviceName || "").trim();
   if (!raw) {
-    return { headline: "", subtitle: "" };
+    return { tracking: null, speedHours: null, headline: "", subtitle: "" };
   }
 
   if (/\b(untracked|non[-\s]?tracked)\b/i.test(raw)) {
@@ -31,7 +38,7 @@ export function parseShipmentMethodName(serviceName: string): ShipmentMethodDisp
       .replace(/\b(untracked|non[-\s]?tracked)\b/gi, "")
       .replace(/\s+/g, " ");
     sub = tidyDetail(sub);
-    return { headline: "Not tracked", subtitle: sub };
+    return { tracking: "untracked", speedHours: null, headline: "", subtitle: sub };
   }
 
   let speed: "48" | "24" | null = null;
@@ -41,15 +48,10 @@ export function parseShipmentMethodName(serviceName: string): ShipmentMethodDisp
     speed = "24";
   }
 
-  const hasTrackedWord = /\btracked\b/i.test(raw);
-  let headline: string;
-  if (speed) {
-    headline = `Tracked · ${speed}h`;
-  } else if (hasTrackedWord) {
-    headline = "Tracked";
-  } else {
-    headline = tidyDetail(raw.replace(/^Royal Mail\s+/i, "")) || raw;
-  }
+  const tracked = Boolean(speed) || /\btracked\b/i.test(raw);
+  const headline = tracked
+    ? ""
+    : tidyDetail(raw.replace(/^Royal Mail\s+/i, "")) || raw;
 
   let subtitle = raw
     .replace(/Royal Mail/gi, "")
@@ -58,5 +60,10 @@ export function parseShipmentMethodName(serviceName: string): ShipmentMethodDisp
     .replace(/\btracked\b/gi, "");
   subtitle = tidyDetail(subtitle);
 
-  return { headline, subtitle };
+  return {
+    tracking: tracked ? "tracked" : null,
+    speedHours: speed,
+    headline,
+    subtitle,
+  };
 }

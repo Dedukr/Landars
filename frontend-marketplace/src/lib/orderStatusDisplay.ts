@@ -22,57 +22,42 @@ export interface OrderStatusPresentation {
   tone: "pending" | "success" | "accent" | "destructive";
 }
 
-const STATUS_MAP: Record<OrderStatusKey, OrderStatusPresentation> = {
-  pending: {
-    label: "Pending",
-    description: "We’ve received your order and will update you soon.",
-    Icon: Clock,
-    tone: "pending",
-  },
-  paid: {
-    label: "Confirmed",
-    description: "Your order is confirmed and being prepared.",
-    Icon: CheckCircle2,
-    tone: "success",
-  },
-  ready_to_ship: {
-    label: "Ready to ship",
-    description: "Your order is packed and ready to go out.",
-    Icon: Package,
-    tone: "accent",
-  },
-  issued: {
-    label: "Issued",
-    description: "Your order has been issued and is being processed.",
-    Icon: Package,
-    tone: "accent",
-  },
-  cancelled: {
-    label: "Cancelled",
-    description: "This order was cancelled.",
-    Icon: XCircle,
-    tone: "destructive",
-  },
+/** Translator scoped to the ``orders.status`` messages (``useTranslations("orders.status")``). */
+export type OrderStatusTranslator = (key: string) => string;
+
+const STATUS_STYLE: Record<OrderStatusKey, Pick<OrderStatusPresentation, "Icon" | "tone">> = {
+  pending: { Icon: Clock, tone: "pending" },
+  paid: { Icon: CheckCircle2, tone: "success" },
+  ready_to_ship: { Icon: Package, tone: "accent" },
+  issued: { Icon: Package, tone: "accent" },
+  cancelled: { Icon: XCircle, tone: "destructive" },
 };
 
+/** The courier-style code ("out_for_delivery") as words, for statuses this page does not know. */
 function humanizeRawStatus(status: string): string {
-  const s = status.trim();
-  if (!s) return "Order received";
-  return s
+  return status
+    .trim()
     .replace(/_/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Label, description, icon and tone of an order status, worded in the visitor's language. */
 export function getOrderStatusPresentation(
-  status: string | null | undefined
+  status: string | null | undefined,
+  t: OrderStatusTranslator
 ): OrderStatusPresentation {
   const key = (status || "").toLowerCase() as OrderStatusKey;
-  if (key && key in STATUS_MAP) {
-    return STATUS_MAP[key];
+  if (key && key in STATUS_STYLE) {
+    return {
+      label: t(`${key}.label`),
+      description: t(`${key}.description`),
+      ...STATUS_STYLE[key],
+    };
   }
+  const raw = humanizeRawStatus(status || "");
   return {
-    label: humanizeRawStatus(status || ""),
-    description: "We’ll keep this page updated as your order progresses.",
+    label: raw || t("received"),
+    description: t("unknownDescription"),
     Icon: Info,
     tone: "pending",
   };

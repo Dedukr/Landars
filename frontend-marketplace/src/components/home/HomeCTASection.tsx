@@ -1,8 +1,10 @@
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight, ShoppingBag } from "lucide-react";
 
 export default function HomeCTASection() {
+  const t = useTranslations("home.cta");
   return (
     <section
       className="py-16 md:py-20"
@@ -26,11 +28,10 @@ export default function HomeCTASection() {
             </div>
 
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-4 leading-tight">
-              Ready to see what&apos;s available today?
+              {t("title")}
             </h2>
             <p className="text-white/80 text-base mb-8 max-w-lg mx-auto">
-              Explore our full range of authentic Eastern European foods and
-              place your order. It only takes a few minutes.
+              {t("text")}
             </p>
 
             <div className="flex flex-wrap justify-center gap-4">
@@ -39,14 +40,14 @@ export default function HomeCTASection() {
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm bg-white transition-all duration-200 hover:bg-white/90 hover:shadow-lg active:scale-[0.98] shadow-md"
                 style={{ color: "var(--primary)" }}
               >
-                Browse the Shop
+                {t("shop")}
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/about"
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm bg-white/15 text-white border border-white/25 transition-all duration-200 hover:bg-white/25"
               >
-                Learn about us
+                {t("about")}
               </Link>
             </div>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 import React, { memo } from "react";
+import { useTranslations } from "next-intl";
 import CartItemCard from "./CartItemCard";
 import { Package } from "lucide-react";
 
@@ -37,6 +38,7 @@ const CartItemList = memo<CartItemListProps>(
     onIncreaseQuantity,
     onSaveForLater,
   }) => {
+    const t = useTranslations("cart.list");
     return (
       <div
         className="rounded-2xl overflow-hidden"
@@ -60,7 +62,7 @@ const CartItemList = memo<CartItemListProps>(
             className="text-sm font-semibold"
             style={{ color: "var(--foreground)" }}
           >
-            Order items
+            {t("title")}
           </h2>
         </div>
 

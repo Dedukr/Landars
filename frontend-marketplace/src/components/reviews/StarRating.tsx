@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 
 const STAR_FILLED = "#f59e0b";
 const STAR_EMPTY = "var(--sidebar-border)";
@@ -27,11 +28,15 @@ interface StarDisplayProps {
 }
 
 export function StarDisplay({ value, size = "md", className }: StarDisplayProps) {
+  const t = useTranslations("reviews.stars");
+  const format = useFormatter();
   const filled = Math.round(Math.min(5, Math.max(0, value)));
   return (
     <span
       className={`inline-flex items-center gap-0.5 ${SIZE_MAP[size]} ${className ?? ""}`}
-      aria-label={`${value.toFixed(1)} out of 5 stars`}
+      aria-label={t("display", {
+        value: format.number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      })}
       role="img"
     >
       {Array.from({ length: 5 }, (_, i) => (
@@ -72,6 +77,7 @@ export function StarPicker({
   disabled = false,
   id,
 }: StarPickerProps) {
+  const t = useTranslations("reviews.stars");
   const [hovered, setHovered] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +123,7 @@ export function StarPicker({
     <div
       ref={containerRef}
       role="radiogroup"
-      aria-label="Star rating"
+      aria-label={t("picker")}
       aria-required="true"
       id={id}
       className="inline-flex gap-1"
@@ -128,7 +134,7 @@ export function StarPicker({
           type="button"
           role="radio"
           aria-checked={value === star}
-          aria-label={`${star} star${star > 1 ? "s" : ""}`}
+          aria-label={t("option", { count: star })}
           // Roving tabindex — only the active star is in the tab sequence
           tabIndex={star === focusedIndex ? 0 : -1}
           disabled={disabled}

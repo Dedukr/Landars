@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 interface ProductGalleryProps {
@@ -12,6 +13,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
   selectedImage,
   onImageSelect,
 }) => {
+  const t = useTranslations("productCard");
   if (images.length === 0) {
     return (
       <div
@@ -38,7 +40,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
         <div className="relative w-full h-full">
           <Image
             src={images[selectedImage]}
-            alt={`Product image ${selectedImage + 1}`}
+            alt={t("galleryImage", { number: String(selectedImage + 1) })}
             fill
             className="object-cover"
             priority
@@ -75,7 +77,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
             >
               <Image
                 src={image}
-                alt={`Product thumbnail ${index + 1}`}
+                alt={t("galleryThumbnail", { number: String(index + 1) })}
                 width={100}
                 height={100}
                 className="w-full h-full object-cover"

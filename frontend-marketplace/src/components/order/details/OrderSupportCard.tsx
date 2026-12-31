@@ -1,10 +1,12 @@
 "use client";
 
 import { LifeBuoy } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ContactLink } from "@/components/ContactLink";
 import { OrderSectionCard } from "./OrderSectionCard";
 
 export function OrderSupportCard() {
+  const t = useTranslations("orderDetails.support");
   const phone = process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "";
   const digits = phone.replace(/\D/g, "");
   const whatsAppUrl = digits ? `https://api.whatsapp.com/send?phone=${digits}` : null;
@@ -19,20 +21,21 @@ export function OrderSupportCard() {
         />
         <div>
           <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-            Need help?
+            {t("title")}
           </p>
           <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-            Questions about this order? Reach us on{" "}
-            {whatsAppUrl ? (
-              <ContactLink href={whatsAppUrl} variant="inline">
-                WhatsApp
-              </ContactLink>
-            ) : (
-              <span className="font-semibold" style={{ color: "var(--foreground)" }}>
-                WhatsApp
-              </span>
-            )}
-            .
+            {t.rich("text", {
+              whatsapp: (chunks) =>
+                whatsAppUrl ? (
+                  <ContactLink href={whatsAppUrl} variant="inline">
+                    {chunks}
+                  </ContactLink>
+                ) : (
+                  <span className="font-semibold" style={{ color: "var(--foreground)" }}>
+                    {chunks}
+                  </span>
+                ),
+            })}
           </p>
         </div>
       </div>

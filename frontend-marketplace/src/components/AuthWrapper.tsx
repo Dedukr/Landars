@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { isPublicUnauthenticatedRoute } from "@/lib/publicCatalogRoutes";
@@ -10,6 +11,7 @@ interface AuthWrapperProps {
 }
 
 const AuthWrapper: React.FC<AuthWrapperProps> = ({ children }) => {
+  const t = useTranslations("session");
   const { loading } = useAuth();
   const pathname = usePathname() ?? "/";
 
@@ -17,7 +19,7 @@ const AuthWrapper: React.FC<AuthWrapperProps> = ({ children }) => {
   if (loading && !isPublicUnauthenticatedRoute(pathname)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner size="lg" text="Restoring your session..." />
+        <LoadingSpinner size="lg" text={t("restoring")} />
       </div>
     );
   }

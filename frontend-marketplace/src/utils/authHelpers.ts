@@ -1,3 +1,5 @@
+import { stripLocalePrefix } from "@/i18n/locales";
+
 /**
  * Only allow relative paths on our site (no protocol, no //, no external hosts).
  * Rejects auth/recovery pages so login never loops back onto itself.
@@ -32,6 +34,13 @@ export function getSafeNextRedirect(next: string | null): string | null {
     } catch {
       return null;
     }
+
+    // The router adds the language prefix itself; a value that already has one (an old
+    // link, an email) would otherwise become "/ru/ru/...". Strip it before the checks
+    // below so "/ru/auth" is refused like "/auth".
+    decoded = stripLocalePrefix(decoded);
+    // "/ru//evil.com" passes the checks above and becomes "//evil.com" only now.
+    if (decoded.startsWith("//")) return null;
 
     const pathOnly =
       decoded.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
@@ -124,11 +133,15 @@ export function isAuthNetworkError(error: unknown): boolean {
   return NETWORK_ERROR_PATTERNS.some((p) => msg.includes(p));
 }
 
-export const AUTH_NETWORK_ERROR_MESSAGE =
-  "Network error. Your account may have been created — it is safe to submit the same details again to continue, or try signing in.";
-
-export const AUTH_LOGIN_NETWORK_ERROR_MESSAGE =
-  "Network error. Please check your connection and try again.";
+/**
+ * `useTranslations("authErrors")` (or `createTranslator` with that namespace). The
+ * helpers below build customer-facing text through it, so every message follows the
+ * page's language; logic never looks at the wording.
+ */
+export type AuthTranslator = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
 
 export type AuthErrorContext =
   | "login"
@@ -154,7 +167,7 @@ export type AuthErrorCode =
   | "unknown";
 
 export interface DescribedAuthError {
-  /** Customer-safe text (never a raw HTTP status line). */
+  /** Customer-safe text in the page's language (never a raw HTTP status line). */
   message: string;
   code: AuthErrorCode;
   status?: number;
@@ -216,27 +229,23 @@ const MAX_SERVER_MESSAGE_LENGTH = 400;
 const MAX_RETRY_AFTER_SECONDS = 24 * 60 * 60;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 
-const SERVER_ERROR_MESSAGE =
-  "Something went wrong on our side. Please try again in a moment.";
-const UNKNOWN_ERROR_MESSAGE = "Something went wrong. Please try again.";
-
 /** Whether retrying the same request later can succeed (network, 5xx, waits). */
 export function isTransientAuthError(code: AuthErrorCode): boolean {
   return TRANSIENT_CODES.has(code);
 }
 
 /** "45 seconds", "3 minutes" (from 2 minutes up), "2 hours" (from 2 hours up). */
-export function formatWaitTime(seconds: number): string {
+export function formatWaitTime(seconds: number, t: AuthTranslator): string {
   const s = Math.max(1, Math.ceil(seconds));
-  if (s < 120) return `${s} second${s === 1 ? "" : "s"}`;
-  if (s < 7200) return `${Math.ceil(s / 60)} minutes`;
-  return `${Math.ceil(s / 3600)} hours`;
+  if (s < 120) return t("waitSeconds", { count: s });
+  if (s < 7200) return t("waitMinutes", { count: Math.ceil(s / 60) });
+  return t("waitHours", { count: Math.ceil(s / 3600) });
 }
 
 /** Compact live countdown for buttons: "45s", then "2:05". */
-export function formatCountdown(seconds: number): string {
+export function formatCountdown(seconds: number, t: AuthTranslator): string {
   const s = Math.max(0, Math.ceil(seconds));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return t("countdownSeconds", { seconds: String(s) });
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
@@ -292,78 +301,74 @@ function serverMessageFrom(payload: JsonRecord | null): string | null {
 
 function networkMessage(
   code: "network" | "timeout",
-  context: AuthErrorContext
+  context: AuthErrorContext,
+  t: AuthTranslator
 ): string {
   if (context === "register") {
-    return code === "timeout"
-      ? "The request took too long. Your account may have been created — it is safe to submit the same details again to continue, or try signing in."
-      : AUTH_NETWORK_ERROR_MESSAGE;
+    return code === "timeout" ? t("timeoutRegister") : t("networkRegister");
   }
-  if (code === "timeout") {
-    return "The request timed out. Please check your connection and try again.";
-  }
+  if (code === "timeout") return t("timeout");
   switch (context) {
     case "verify":
-      return "We couldn't reach the server to verify your email. Please check your connection and try again.";
+      return t("networkVerify");
     case "resend":
-      return "We couldn't send the email. Please check your connection and try again.";
+      return t("networkResend");
     default:
-      return AUTH_LOGIN_NETWORK_ERROR_MESSAGE;
+      return t("network");
   }
+}
+
+function cooldownMessage(
+  context: AuthErrorContext,
+  wait: string | null,
+  t: AuthTranslator
+): string {
+  const key =
+    context === "resend"
+      ? "cooldownResend"
+      : context === "reset"
+        ? "cooldownReset"
+        : "cooldown";
+  return wait ? t(key, { wait }) : t(`${key}NoWait`);
 }
 
 function messageFor(
   code: AuthErrorCode,
   context: AuthErrorContext,
   retryAfter: number | undefined,
-  serverMessage: string | null
+  serverMessage: string | null,
+  t: AuthTranslator
 ): string {
-  const wait = retryAfter ? formatWaitTime(retryAfter) : null;
+  const wait = retryAfter ? formatWaitTime(retryAfter, t) : null;
   switch (code) {
     case "rate_limited":
-      return `Too many attempts. Please wait ${wait ?? "a minute"} and try again.`;
-    case "cooldown": {
-      const what =
-        context === "resend"
-          ? "A verification email was sent a moment ago. Please wait"
-          : context === "reset"
-            ? "A reset link was sent a moment ago. Please wait"
-            : "Please wait";
-      const suffix =
-        context === "resend" || context === "reset"
-          ? "before requesting another one."
-          : "before trying again.";
-      return `${what} ${wait ?? "a moment"} ${suffix}`;
-    }
+      return wait ? t("rateLimited", { wait }) : t("rateLimitedNoWait");
+    case "cooldown":
+      return cooldownMessage(context, wait, t);
     case "email_exists":
-      return "An account with this email address already exists.";
+      return t("emailExists");
     case "account_not_found":
-      return "No account found with this email address.";
+      return t("accountNotFound");
     case "invalid_password":
-      return "Incorrect password for this email address. Please try again.";
+      return t("invalidPassword");
     case "account_inactive":
-      return "This account is currently inactive. Please contact support for help.";
+      return t("accountInactive");
     case "email_not_verified":
-      return "Please verify your email address before signing in. Check your inbox for the verification link.";
+      return t("emailNotVerified");
     case "token_invalid":
-      return context === "reset"
-        ? "This password reset link is invalid or has already been used. Please request a new one."
-        : "This link is invalid or has already been used.";
+      return context === "reset" ? t("tokenInvalidReset") : t("tokenInvalid");
     case "token_expired":
-      return context === "reset"
-        ? "This password reset link has expired. Please request a new one."
-        : "This link has expired.";
+      return context === "reset" ? t("tokenExpiredReset") : t("tokenExpired");
     case "validation_error":
-      return (
-        serverMessage ?? "Please check the details you entered and try again."
-      );
+      // The backend writes this text in the page's language (X-Site-Language).
+      return serverMessage ?? t("validation");
     case "server_error":
-      return SERVER_ERROR_MESSAGE;
+      return t("serverError");
     case "network":
     case "timeout":
-      return networkMessage(code, context);
+      return networkMessage(code, context, t);
     default:
-      return serverMessage ?? UNKNOWN_ERROR_MESSAGE;
+      return serverMessage ?? t("unknown");
   }
 }
 
@@ -400,7 +405,8 @@ function classifyHttpError(
  */
 export function describeAuthError(
   error: unknown,
-  context: AuthErrorContext
+  context: AuthErrorContext,
+  t: AuthTranslator
 ): DescribedAuthError {
   const response = getErrorResponse(error);
   const status =
@@ -440,9 +446,9 @@ export function describeAuthError(
     code === "validation_error" || code === "unknown"
       ? serverMessageFrom(payload)
       : null;
-  let message = messageFor(code, context, retryAfter, serverMessage);
+  let message = messageFor(code, context, retryAfter, serverMessage, t);
   if (requestId && REFERENCE_CODES.has(code)) {
-    message = `${message} Reference: ${requestId}`;
+    message = t("withReference", { message, reference: requestId });
   }
 
   const described: DescribedAuthError = { message, code };
@@ -455,23 +461,14 @@ export function describeAuthError(
 /** Copy after POST /api/auth/resend-verification/ (explicit false = not queued). */
 export function describeResendQueuedNotice(
   data: { already_verified?: boolean; email_queued?: boolean } | undefined,
-  email: string
+  email: string,
+  t: AuthTranslator
 ): { kind: "success" | "error"; message: string } {
   if (data?.already_verified) {
-    return {
-      kind: "success",
-      message: "Your email address is already verified. You can sign in now.",
-    };
+    return { kind: "success", message: t("alreadyVerified") };
   }
   if (data?.email_queued === false) {
-    return {
-      kind: "error",
-      message:
-        "We could not send the verification email. Please try again in a moment.",
-    };
+    return { kind: "error", message: t("resendNotQueued") };
   }
-  return {
-    kind: "success",
-    message: `We've sent a new link to ${email}. Please check your inbox (and your spam folder).`,
-  };
+  return { kind: "success", message: t("resendSent", { email }) };
 }

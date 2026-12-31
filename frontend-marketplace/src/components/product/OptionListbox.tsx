@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ const GAP = 8;
  * rendered in a portal so a card's `overflow: hidden` never clips it.
  */
 export default function OptionListbox({ title, items, value, onChange, size }: OptionListboxProps) {
+  const t = useTranslations("product.options");
   const uid = useId();
   const listId = `${uid}-list`;
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -207,7 +209,7 @@ export default function OptionListbox({ title, items, value, onChange, size }: O
                   <div className={styles.sheetHead}>
                     <span>{title}</span>
                     <button type="button" className={styles.sheetDone} onClick={() => close(true)}>
-                      Done
+                      {t("done")}
                     </button>
                   </div>
                 ) : null}

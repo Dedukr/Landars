@@ -1,5 +1,6 @@
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { LockKeyhole, ShoppingBag } from "lucide-react";
 
 interface NotAuthenticatedStateProps {
@@ -10,11 +11,12 @@ interface NotAuthenticatedStateProps {
 }
 
 export default function NotAuthenticatedState({
-  title = "Sign in to continue",
-  description = "You need to be signed in to access this page.",
+  title,
+  description,
   signInHref,
   showShopLink = false,
 }: NotAuthenticatedStateProps) {
+  const t = useTranslations("notAuthenticated");
   return (
     <div
       className="min-h-[60vh] flex items-center justify-center px-4"
@@ -34,13 +36,13 @@ export default function NotAuthenticatedState({
           className="text-xl font-bold mb-2"
           style={{ color: "var(--foreground)" }}
         >
-          {title}
+          {title ?? t("title")}
         </h2>
         <p
           className="text-sm leading-relaxed mb-6"
           style={{ color: "var(--muted-foreground)" }}
         >
-          {description}
+          {description ?? t("description")}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
@@ -48,7 +50,7 @@ export default function NotAuthenticatedState({
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 hover:opacity-90 shadow-sm"
             style={{ background: "var(--btn-primary)", color: "white" }}
           >
-            Sign In
+            {t("signIn")}
           </Link>
           {showShopLink && (
             <Link
@@ -61,7 +63,7 @@ export default function NotAuthenticatedState({
               }}
             >
               <ShoppingBag className="w-4 h-4" />
-              Browse the shop
+              {t("browse")}
             </Link>
           )}
         </div>

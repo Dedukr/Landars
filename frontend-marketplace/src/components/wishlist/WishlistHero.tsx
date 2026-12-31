@@ -2,7 +2,8 @@
 
 import { Ornament } from "@/components/holiday/SeasonArt";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ArrowLeft, Heart, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -36,8 +37,9 @@ export default function WishlistHero({
   hasError = false,
   className,
 }: WishlistHeroProps) {
+  const t = useTranslations("wishlist.hero");
   const showCountBadge = !isLoading && itemCount > 0;
-  const countLabel = itemCount === 1 ? "1 item" : `${itemCount} items`;
+  const countLabel = t("count", { count: itemCount });
 
   const savedTotal = savedTotalCount ?? itemCount;
 
@@ -74,8 +76,8 @@ export default function WishlistHero({
                 style={{ color: "var(--primary)" }}
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="sm:hidden">Shop</span>
-                <span className="hidden sm:inline">Back to shop</span>
+                <span className="sm:hidden">{t("shop")}</span>
+                <span className="hidden sm:inline">{t("backToShop")}</span>
               </Link>
 
               <div className="flex flex-wrap items-start gap-3 gap-y-2">
@@ -84,7 +86,7 @@ export default function WishlistHero({
                   className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[1.75rem] lg:leading-snug"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Your saved favourites
+                  {t("title")}
                 </h1>
                 {showCountBadge && (
                   <span
@@ -105,8 +107,7 @@ export default function WishlistHero({
                 className="mt-2 max-w-2xl text-sm leading-relaxed sm:text-[0.9375rem]"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Review your saved items and add them to your basket when you are ready. Your favourite
-                LandarsFood products, saved in one place.
+                {t("intro")}
               </p>
 
               {hasError && (
@@ -115,7 +116,7 @@ export default function WishlistHero({
                   style={{ color: "var(--muted-foreground)" }}
                   role="status"
                 >
-                  Product details could not be loaded below—your list is still here.
+                  {t("loadError")}
                 </p>
               )}
 
@@ -123,7 +124,7 @@ export default function WishlistHero({
                 <Button variant="primary" size="md" className="w-full min-h-[48px] sm:w-auto sm:min-w-[11rem]" asChild>
                   <Link href="/shop" className="inline-flex items-center justify-center gap-2">
                     <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-                    Browse the shop
+                    {t("browse")}
                   </Link>
                 </Button>
               </div>
@@ -148,18 +149,20 @@ export default function WishlistHero({
                 <Heart className="h-7 w-7" strokeWidth={2} aria-hidden />
               </div>
               <p className="text-center text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Saved for later
+                {t("savedForLater")}
               </p>
               <p className="mt-1 text-center text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                {hasError && savedTotal > 0
-                  ? "We couldn't load product rows—your saves are still on your account."
-                  : itemCount > 0
-                    ? "Add anything here to your basket whenever you like."
-                    : isLoading && savedTotal > 0
-                      ? "Fetching your saved products…"
-                      : itemCount === 0 && savedTotal > 0 && !hasError && !isLoading
-                        ? "Nothing matches your filters right now. Clear search or category to see all saved items."
-                        : "Save products from the shop to see them here."}
+                {t(
+                  hasError && savedTotal > 0
+                    ? "notes.error"
+                    : itemCount > 0
+                      ? "notes.ready"
+                      : isLoading && savedTotal > 0
+                        ? "notes.loading"
+                        : itemCount === 0 && savedTotal > 0 && !hasError && !isLoading
+                          ? "notes.filtered"
+                          : "notes.empty"
+                )}
               </p>
             </div>
           </div>

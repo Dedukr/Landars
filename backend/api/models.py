@@ -26,6 +26,11 @@ class ProductCategory(models.Model):
 
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
+    # Customer translations of the English fields above (see the ``localization`` app).
+    name_ru = models.CharField("Name (Russian)", max_length=255, blank=True, default="", db_default="")
+    name_uk = models.CharField("Name (Ukrainian)", max_length=255, blank=True, default="", db_default="")
+    description_ru = models.TextField("Description (Russian)", blank=True, default="", db_default="")
+    description_uk = models.TextField("Description (Ukrainian)", blank=True, default="", db_default="")
     image_url = ImageReferenceField(
         max_length=500,
         blank=True,
@@ -75,6 +80,10 @@ class CategoryGroup(models.Model):
 
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
+    name_ru = models.CharField("Name (Russian)", max_length=255, blank=True, default="", db_default="")
+    name_uk = models.CharField("Name (Ukrainian)", max_length=255, blank=True, default="", db_default="")
+    description_ru = models.TextField("Description (Russian)", blank=True, default="", db_default="")
+    description_uk = models.TextField("Description (Ukrainian)", blank=True, default="", db_default="")
     image_url = ImageReferenceField(
         max_length=500,
         blank=True,
@@ -208,6 +217,14 @@ class ProductFamily(models.Model):
         default="Size",
         help_text="Name of the size choice (only shown when sizes differ).",
     )
+    name_ru = models.CharField("Name (Russian)", max_length=255, blank=True, default="", db_default="")
+    name_uk = models.CharField("Name (Ukrainian)", max_length=255, blank=True, default="", db_default="")
+    description_ru = models.TextField("Description (Russian)", blank=True, default="", db_default="")
+    description_uk = models.TextField("Description (Ukrainian)", blank=True, default="", db_default="")
+    filling_label_ru = models.CharField("Filling label (Russian)", max_length=80, blank=True, default="", db_default="")
+    filling_label_uk = models.CharField("Filling label (Ukrainian)", max_length=80, blank=True, default="", db_default="")
+    size_label_ru = models.CharField("Size label (Russian)", max_length=80, blank=True, default="", db_default="")
+    size_label_uk = models.CharField("Size label (Ukrainian)", max_length=80, blank=True, default="", db_default="")
     categories = models.ManyToManyField(
         ProductCategory,
         related_name="product_families",
@@ -368,6 +385,15 @@ class Product(models.Model):
         default="",
         help_text="Size / pack within the family, e.g. 'Mini', '500 g'. Leave empty if none.",
     )
+    # Customer translations of name / description / filling / size (``localization`` app).
+    name_ru = models.CharField("Name (Russian)", max_length=255, blank=True, default="", db_default="")
+    name_uk = models.CharField("Name (Ukrainian)", max_length=255, blank=True, default="", db_default="")
+    description_ru = models.TextField("Description (Russian)", blank=True, default="", db_default="")
+    description_uk = models.TextField("Description (Ukrainian)", blank=True, default="", db_default="")
+    filling_ru = models.CharField("Filling (Russian)", max_length=150, blank=True, default="", db_default="")
+    filling_uk = models.CharField("Filling (Ukrainian)", max_length=150, blank=True, default="", db_default="")
+    size_ru = models.CharField("Size (Russian)", max_length=100, blank=True, default="", db_default="")
+    size_uk = models.CharField("Size (Ukrainian)", max_length=100, blank=True, default="", db_default="")
     base_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -558,6 +584,21 @@ class Product(models.Model):
         if self._has_frozen_twin():
             return f"{self.name} ({self.Storage(self.storage).label})"
         return self.name
+
+    def localized_display_name(self, language: str | None = None) -> str:
+        """``display_name`` for customers: the translated name and storage note.
+
+        English output is exactly ``display_name`` (staff documents keep using that).
+        """
+        from localization.content import current_language, storage_suffix, tr
+
+        language = language or current_language()
+        if language == "en":
+            return self.display_name
+        name = tr(self, "name", language)
+        if self.storage == self.Storage.FROZEN or self._has_frozen_twin():
+            return f"{name} ({storage_suffix(self.storage, language)})"
+        return name
 
     @property
     def price(self):
@@ -793,6 +834,14 @@ class HolidayEvent(models.Model):
         blank=True,
         default="",
         help_text='Shown to customers, e.g. "Delivered 22–24 December".',
+    )
+    name_ru = models.CharField("Name (Russian)", max_length=150, blank=True, default="", db_default="")
+    name_uk = models.CharField("Name (Ukrainian)", max_length=150, blank=True, default="", db_default="")
+    delivery_window_label_ru = models.CharField(
+        "Delivery window (Russian)", max_length=200, blank=True, default="", db_default=""
+    )
+    delivery_window_label_uk = models.CharField(
+        "Delivery window (Ukrainian)", max_length=200, blank=True, default="", db_default=""
     )
     active = models.BooleanField(
         default=False,
@@ -1462,6 +1511,14 @@ class OrderItem(models.Model):
         null=True,
         help_text="Stored item name at time of purchase (preserved if product is deleted)",
     )
+    # The same snapshot in the customer languages, for the customer's order history.
+    # Empty when the product had no translation yet; readers then fall back to English.
+    item_name_ru = models.CharField(
+        "Item name (Russian)", max_length=300, blank=True, default="", db_default=""
+    )
+    item_name_uk = models.CharField(
+        "Item name (Ukrainian)", max_length=300, blank=True, default="", db_default=""
+    )
     item_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -1504,7 +1561,11 @@ class OrderItem(models.Model):
         # Only populate snapshots if they're empty (fallback for non-form saves)
         if self.product:
             if not self.item_name:
-                self.item_name = self.product.display_name
+                self.snapshot_names()
+            elif self._state.adding and not (self.item_name_ru or self.item_name_uk):
+                # Created with an explicit English name: still freeze the translations.
+                self.item_name_ru = self._translated_snapshot("ru")
+                self.item_name_uk = self._translated_snapshot("uk")
             if self.item_price is None:
                 self.item_price = self.product.price
 
@@ -1569,6 +1630,38 @@ class OrderItem(models.Model):
         if gross == "" or gross is None:
             return gross
         return round(Decimal(str(gross)) - self.get_promo_discount(), 2)
+
+    def snapshot_names(self) -> None:
+        """Freeze the product's name, in every site language, onto this line."""
+        if not self.product:
+            return
+        self.item_name = self.product.display_name
+        self.item_name_ru = self._translated_snapshot("ru")
+        self.item_name_uk = self._translated_snapshot("uk")
+
+    def _translated_snapshot(self, language: str) -> str:
+        # Only a real translation is frozen: an English fallback would stop the line
+        # from picking up the translation once it exists (see ``customer_item_name``).
+        if not (getattr(self.product, f"name_{language}", "") or "").strip():
+            return ""
+        return self.product.localized_display_name(language)[:300]
+
+    def customer_item_name(self, language: str | None = None) -> str:
+        """The line's name for the customer, in their language, as it was when bought."""
+        from localization.content import current_language
+
+        language = language or current_language()
+        if language != "en":
+            frozen = (getattr(self, f"item_name_{language}", "") or "").strip()
+            if frozen:
+                return frozen
+            # Bought before a translation existed: the product's translation today is the
+            # best customer-language name there is (the English snapshot otherwise).
+            if self.product and (getattr(self.product, f"name_{language}", "") or "").strip():
+                return self.product.localized_display_name(language)
+        if self.item_name:
+            return self.item_name
+        return self.product.name if self.product else "Deleted product"
 
     def get_item_details(self):
         """

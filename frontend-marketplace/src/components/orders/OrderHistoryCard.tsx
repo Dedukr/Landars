@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
+import { useShipmentStatusText } from "@/hooks/useShipmentStatusText";
 import {
   ArrowRight,
   FileText,
@@ -23,16 +26,11 @@ interface OrderHistoryCardProps {
   reordering?: boolean;
 }
 
-function formatItemCount(total: number | undefined): string | null {
+function itemCountOf(total: number | undefined): number | null {
   if (total === null || total === undefined) return null;
   const n = typeof total === "number" ? total : parseFloat(String(total));
   if (!Number.isFinite(n) || n < 0) return null;
-  const rounded = Math.round(n);
-  return `${rounded} ${rounded === 1 ? "item" : "items"}`;
-}
-
-function deliveryMethodLabel(order: OrderListEntry): string {
-  return order.is_home_delivery ? "Home delivery" : "Post / collection";
+  return Math.round(n);
 }
 
 export default function OrderHistoryCard({
@@ -40,11 +38,14 @@ export default function OrderHistoryCard({
   onReorder,
   reordering = false,
 }: OrderHistoryCardProps) {
-  const placed = formatOrderDateShort(order.created_at);
+  const t = useTranslations("orders.card");
+  const localeTag = useLocaleTag();
+  const shipmentStatusText = useShipmentStatusText();
+  const placed = formatOrderDateShort(order.created_at, localeTag);
   const total = formatGbpPrice(order.total_price);
-  const itemCount = formatItemCount(order.total_items);
+  const itemCount = itemCountOf(order.total_items);
   const deliveryDate = order.delivery_date
-    ? formatOrderDateShort(order.delivery_date)
+    ? formatOrderDateShort(order.delivery_date, localeTag)
     : null;
 
   const canReorder =
@@ -52,7 +53,7 @@ export default function OrderHistoryCard({
     order.status === "issued" ||
     order.status === "cancelled";
 
-  const shipmentLabel = order.shipment_status?.trim() || null;
+  const shipmentLabel = shipmentStatusText(order.shipment_status_code, order.shipment_status);
 
   const promoNum = parseFloat(String(order.promo_discount ?? "0"));
   const showPromoChip = Number.isFinite(promoNum) && promoNum > 0;
@@ -77,12 +78,12 @@ export default function OrderHistoryCard({
               className="text-base font-bold tracking-tight sm:text-lg"
               style={{ color: "var(--foreground)" }}
             >
-              Order #{order.id}
+              {t("orderNumber", { id: String(order.id) })}
             </p>
             <OccasionBadge event={order.holiday_event} className="mt-1.5" />
             {placed ? (
               <p className="mt-0.5 text-xs sm:text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Placed {placed}
+                {t("placed", { date: placed })}
               </p>
             ) : null}
           </div>
@@ -95,13 +96,13 @@ export default function OrderHistoryCard({
             {deliveryDate ? (
               <span style={{ color: "var(--muted-foreground)" }}>
                 <span className="font-medium" style={{ color: "var(--foreground)" }}>
-                  Delivery
+                  {t("delivery")}
                 </span>{" "}
                 {deliveryDate}
               </span>
             ) : null}
             <span style={{ color: "var(--muted-foreground)" }}>
-              {deliveryMethodLabel(order)}
+              {order.is_home_delivery ? t("homeDelivery") : t("postCollection")}
             </span>
           </div>
           {total ? (
@@ -135,10 +136,10 @@ export default function OrderHistoryCard({
           style={{ borderColor: "var(--sidebar-border)" }}
         >
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium sm:text-sm" style={{ color: "var(--muted-foreground)" }}>
-            {itemCount ? (
+            {itemCount != null ? (
               <span className="inline-flex items-center gap-1">
                 <Package className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {itemCount}
+                {t("itemCount", { count: itemCount })}
               </span>
             ) : null}
             {showPromoChip ? (
@@ -150,7 +151,7 @@ export default function OrderHistoryCard({
                   color: "var(--success-text)",
                 }}
               >
-                5+1 applied
+                {t("promoApplied")}
               </span>
             ) : null}
           </div>
@@ -166,7 +167,7 @@ export default function OrderHistoryCard({
                 loading={reordering}
                 icon={<RotateCcw className="h-4 w-4" aria-hidden />}
               >
-                Reorder
+                {t("reorder")}
               </Button>
             ) : null}
 
@@ -179,7 +180,7 @@ export default function OrderHistoryCard({
                   className="inline-flex items-center justify-center gap-2"
                 >
                   <FileText className="h-4 w-4" aria-hidden />
-                  Invoice
+                  {t("invoice")}
                 </a>
               </Button>
             ) : null}
@@ -189,7 +190,7 @@ export default function OrderHistoryCard({
                 href={`/orders/${order.id}`}
                 className="inline-flex items-center justify-center gap-2"
               >
-                View details
+                {t("viewDetails")}
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </Link>
             </Button>

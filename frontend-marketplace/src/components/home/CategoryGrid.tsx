@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { fetchCategoryGroups } from "@/lib/fetchCategoryGroups";
 import ShelfSection from "@/components/home/ShelfSection";
 import CategoryDisplayGrid from "@/components/categories/CategoryDisplayGrid";
@@ -11,6 +12,7 @@ import {
 import { fetchCategories } from "@/lib/fetchCategories";
 
 export default function CategoryGrid() {
+  const t = useTranslations("home.categories");
   const [categories, setCategories] = useState<HomeDisplayCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,18 +27,18 @@ export default function CategoryGrid() {
 
   return (
     <ShelfSection
-      title="Shop by category"
-      subtitle="Browse"
+      title={t("title")}
+      subtitle={t("subtitle")}
       background="transparent"
       seeAllHref="/shop"
-      seeAllLabel="See all products"
+      seeAllLabel={t("seeAll")}
     >
       <CategoryDisplayGrid
         categories={categories}
         loading={loading}
         size="default"
         mode="link"
-        ariaLabel="Shop by category"
+        ariaLabel={t("title")}
         mobileScrollbar
       />
     </ShelfSection>

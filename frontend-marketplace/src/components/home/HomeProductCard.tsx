@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { ArrowRight, Package } from "lucide-react";
 import { productHref } from "@/lib/productHref";
@@ -38,6 +39,7 @@ function getFirstImage(product: HomeProduct): string | null {
 }
 
 export default function HomeProductCard({ product, className = "" }: HomeProductCardProps) {
+  const t = useTranslations("home.card");
   const imageUrl = getFirstImage(product);
   // Always the regular price: a holiday rate is one separate line at checkout, not per product.
   const priceNum = product.price ? parseFloat(String(product.price)) : NaN;
@@ -103,9 +105,9 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
                 color: "var(--success-text)",
                 border: "1px solid var(--success-border)",
               }}
-              title="Units sold on completed orders"
+              title={t("soldHint")}
             >
-              {product.sold_quantity} sold
+              {t("sold", { count: product.sold_quantity })}
             </span>
           </div>
         )}
@@ -143,7 +145,7 @@ export default function HomeProductCard({ product, className = "" }: HomeProduct
             className="inline-flex items-center gap-1 text-xs font-medium transition-opacity group-hover:opacity-70"
             style={{ color: "var(--accent)" }}
           >
-            View
+            {t("view")}
             <ArrowRight className="w-3 h-3" />
           </span>
         </div>

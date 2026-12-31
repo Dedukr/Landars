@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 type FoodHygieneRatingProps = {
@@ -10,7 +11,6 @@ type FoodHygieneRatingProps = {
   fluid?: boolean;
 };
 
-const HYGIENE_TITLE = "Food hygiene rating 5 (FSA scale — very good)";
 const HYGIENE_ASPECT = "1079 / 601";
 
 export function FoodHygieneRating({
@@ -19,10 +19,11 @@ export function FoodHygieneRating({
   frameClassName,
   fluid = false,
 }: FoodHygieneRatingProps) {
+  const t = useTranslations("hygiene");
   const image = (
     <Image
       src="/FoodHygiene.png"
-      alt="Food hygiene rating 5 — very good (FSA scale)"
+      alt={t("alt")}
       width={1079}
       height={601}
       className={cn(
@@ -48,7 +49,7 @@ export function FoodHygieneRating({
         background: "var(--success-bg)",
         borderColor: "var(--success-border)",
       }}
-      title={HYGIENE_TITLE}
+      title={t("label")}
     >
       {image}
     </div>

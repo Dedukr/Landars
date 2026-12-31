@@ -26,6 +26,7 @@ from api.cache_utils import (
     CATEGORIES_LIST_CACHE_KEY,
     CATEGORY_GROUPS_LIST_CACHE_KEY,
     bump_products_cache_generation,
+    localized_keys,
 )
 from api.services.product_sales import (
     collect_product_ids_for_order,
@@ -50,8 +51,9 @@ def invalidate_product_list_caches() -> None:
 
 def invalidate_category_list_caches() -> None:
     """Drop storefront category/group list caches after admin edits."""
-    cache.delete(CATEGORIES_LIST_CACHE_KEY)
-    cache.delete(CATEGORY_GROUPS_LIST_CACHE_KEY)
+    cache.delete_many(
+        localized_keys(CATEGORIES_LIST_CACHE_KEY) + localized_keys(CATEGORY_GROUPS_LIST_CACHE_KEY)
+    )
     # Legacy keys from earlier API versions
     cache.delete("categories_list_v5")
     cache.delete("categories_list_v6")
@@ -59,6 +61,8 @@ def invalidate_category_list_caches() -> None:
     cache.delete("category_groups_list_v2")
     cache.delete("category_groups_list_v3")
     cache.delete("category_groups_list_v4")
+    cache.delete(CATEGORIES_LIST_CACHE_KEY)  # single-language keys before translations
+    cache.delete(CATEGORY_GROUPS_LIST_CACHE_KEY)
 
 
 @receiver(pre_save, sender=OrderItem, dispatch_uid="api.orderitem_stash_product_for_sales")

@@ -39,6 +39,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import datetime_from_epoch
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext
+from localization.content import explicit_language
 
 from .api_errors import error_response
 from .email_normalization import normalize_email
@@ -304,7 +306,7 @@ class VerifiedEmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         user = self.user
         if user is not None and not getattr(user, "is_email_verified", True):
             raise serializers.ValidationError(
-                "Please verify your email address before logging in."
+                gettext("Please verify your email address before logging in.")
             )
         return data
 
@@ -738,7 +740,7 @@ def register(request):
             return _validation_error(
                 request,
                 "register",
-                f"First name: {LATIN_SCRIPT_ERROR}",
+                gettext("First name: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
                 "first_name",
                 email=email,
             )
@@ -746,7 +748,7 @@ def register(request):
             return _validation_error(
                 request,
                 "register",
-                f"Surname: {LATIN_SCRIPT_ERROR}",
+                gettext("Surname: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
                 "surname",
                 email=email,
             )
@@ -905,7 +907,7 @@ def login_view(request):
             )
             return error_response(
                 request,
-                "No account found with this email address. Would you like to create an account?",
+                gettext("No account found with this email address. Would you like to create an account?"),
                 code="account_not_found",
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 suggestion="create_account",
@@ -945,7 +947,7 @@ def login_view(request):
                 )
                 return error_response(
                     request,
-                    "This account is inactive. Please contact support if you think this is a mistake.",
+                    gettext("This account is inactive. Please contact support if you think this is a mistake."),
                     code="account_inactive",
                     status_code=status.HTTP_403_FORBIDDEN,
                 )
@@ -959,7 +961,7 @@ def login_view(request):
             )
             return error_response(
                 request,
-                "Invalid password for this email address",
+                gettext("Invalid password for this email address"),
                 code="invalid_password",
                 status_code=status.HTTP_401_UNAUTHORIZED,
             )
@@ -977,7 +979,7 @@ def login_view(request):
             )
             return Response(
                 {
-                    "message": "Please verify your email address before logging in",
+                    "message": gettext("Please verify your email address before logging in"),
                     "code": "email_not_verified",
                     "email_verification_required": True,
                     "user": user_payload(user),
@@ -1007,7 +1009,7 @@ def login_view(request):
         access, refresh = _access_and_refresh(user)
         response = Response(
             {
-                "message": "Login successful",
+                "message": gettext("Login successful"),
                 "access": access,
                 "user": user_payload(user, include_staff=True),
             },
@@ -1087,7 +1089,7 @@ def logout_view(request):
         logger.exception("Unexpected error in logout")
         log_auth_event(request, "logout", "error", stage="unexpected", status=200, error=e)
 
-    response = Response({"message": "Logout successful"}, status=status.HTTP_200_OK)
+    response = Response({"message": gettext("Logout successful")}, status=status.HTTP_200_OK)
     clear_refresh_cookie(response)
     return response
 
@@ -1102,7 +1104,7 @@ def user_profile(request):
         logger.exception("User profile error")
         return error_response(
             request,
-            "Failed to retrieve user profile",
+            gettext("Failed to retrieve user profile"),
             code="server_error",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
@@ -1121,7 +1123,7 @@ def change_password(request):
         if not old_password or not new_password:
             return error_response(
                 request,
-                "Both old and new passwords are required",
+                gettext("Both old and new passwords are required"),
                 code="validation_error",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 field="old_password" if not old_password else "new_password",
@@ -1132,7 +1134,7 @@ def change_password(request):
             logger.warning("Failed password change attempt for user %s", user.pk)
             return error_response(
                 request,
-                "Old password is incorrect",
+                gettext("Old password is incorrect"),
                 code="invalid_password",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 field="old_password",
@@ -1168,7 +1170,7 @@ def change_password(request):
         logger.info("Password changed for user %s", user.pk)
 
         return Response(
-            {"message": "Password changed successfully"},
+            {"message": gettext("Password changed successfully")},
             status=status.HTTP_200_OK,
         )
 
@@ -1178,7 +1180,7 @@ def change_password(request):
         logger.exception("Password change error")
         return error_response(
             request,
-            "An error occurred while changing password",
+            gettext("An error occurred while changing password"),
             code="server_error",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
@@ -1213,14 +1215,14 @@ def update_profile(request):
             if not first_name:
                 return error_response(
                     request,
-                    "First name is required",
+                    gettext("First name is required"),
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
             if not surname:
                 return error_response(
                     request,
-                    "Surname is required",
+                    gettext("Surname is required"),
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
@@ -1229,14 +1231,14 @@ def update_profile(request):
             if not is_latin_script_text(first_name):
                 return error_response(
                     request,
-                    f"First name: {LATIN_SCRIPT_ERROR}",
+                    gettext("First name: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
             if not is_latin_script_text(surname):
                 return error_response(
                     request,
-                    f"Surname: {LATIN_SCRIPT_ERROR}",
+                    gettext("Surname: %(error)s") % {"error": LATIN_SCRIPT_ERROR},
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
@@ -1249,7 +1251,7 @@ def update_profile(request):
             if not email:
                 return error_response(
                     request,
-                    "Email is required",
+                    gettext("Email is required"),
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                     field="email",
@@ -1259,7 +1261,7 @@ def update_profile(request):
                 if "@" not in email or "." not in email.split("@")[-1]:
                     return error_response(
                         request,
-                        "Please provide a valid email address",
+                        gettext("Please provide a valid email address"),
                         code="validation_error",
                         status_code=status.HTTP_400_BAD_REQUEST,
                         field="email",
@@ -1268,7 +1270,7 @@ def update_profile(request):
                 if CustomUser.objects.filter(email__iexact=email).exclude(id=user.id).exists():
                     return error_response(
                         request,
-                        "A user with this email already exists",
+                        gettext("A user with this email already exists"),
                         code="email_exists",
                         status_code=status.HTTP_400_BAD_REQUEST,
                         field="email",
@@ -1281,7 +1283,7 @@ def update_profile(request):
         except ValidationError as exc:
             return error_response(
                 request,
-                " ".join(exc.messages) or "Please check the details you entered",
+                " ".join(exc.messages) or gettext("Please check the details you entered"),
                 code="validation_error",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -1289,7 +1291,7 @@ def update_profile(request):
             # Lost a uniqueness race on the e-mail (the pre-check passed for both requests).
             return error_response(
                 request,
-                "A user with this email already exists",
+                gettext("A user with this email already exists"),
                 code="email_exists",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 field="email",
@@ -1326,7 +1328,7 @@ def update_profile(request):
             if street_errors:
                 return error_response(
                     request,
-                    "Please fix address fields.",
+                    gettext("Please fix address fields."),
                     code="validation_error",
                     status_code=status.HTTP_400_BAD_REQUEST,
                     errors=street_errors,
@@ -1376,7 +1378,7 @@ def update_profile(request):
                 if street_errors:
                     return error_response(
                         request,
-                        "Please fix billing address fields.",
+                        gettext("Please fix billing address fields."),
                         code="validation_error",
                         status_code=status.HTTP_400_BAD_REQUEST,
                         errors=street_errors,
@@ -1390,7 +1392,7 @@ def update_profile(request):
         profile_data = user_profile_payload(user)
 
         return Response(
-            {"message": "Profile updated successfully", "profile": profile_data},
+            {"message": gettext("Profile updated successfully"), "profile": profile_data},
             status=status.HTTP_200_OK,
         )
 
@@ -1400,13 +1402,22 @@ def update_profile(request):
         logger.exception("Profile update error")
         return error_response(
             request,
-            "An error occurred while updating profile",
+            gettext("An error occurred while updating profile"),
             code="server_error",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
 
-def _enqueue_after_commit(request, op, task, arg, *, user=None) -> None:
+def _page_language_kwargs() -> dict:
+    """``{"language": "ru"}`` when the request came from a page in that language, else {}.
+
+    An email task told nothing writes in the account's ``preferred_language``.
+    """
+    language = explicit_language()
+    return {"language": language} if language else {}
+
+
+def _enqueue_after_commit(request, op, task, arg, *, user=None, **task_kwargs) -> None:
     """Publish a Celery task once the surrounding transaction commits.
 
     Never sync-sends mail on the request path (django-ses has no timeouts) and a
@@ -1415,7 +1426,7 @@ def _enqueue_after_commit(request, op, task, arg, *, user=None) -> None:
 
     def _publish() -> None:
         try:
-            task.delay(arg)
+            task.delay(arg, **task_kwargs)
         except Exception as exc:
             logger.exception("Failed to enqueue %s", op)
             log_auth_event(request, op, "error", stage="enqueue", user=user, error=exc)
@@ -1529,7 +1540,7 @@ def request_password_reset(request):
         # Always return success message regardless of whether user exists
         return Response(
             {
-                "message": "If the email exists, a password reset link has been sent",
+                "message": gettext("If the email exists, a password reset link has been sent"),
                 "cooldown_total": cooldown_seconds,
                 "next_request_allowed_in": cooldown_seconds,
             },
@@ -1569,7 +1580,7 @@ def confirm_password_reset(request):
         if not token or not new_password:
             return error_response(
                 request,
-                "Token and new password are required",
+                gettext("Token and new password are required"),
                 code="validation_error",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 field="new_password" if token else None,
@@ -1589,7 +1600,7 @@ def confirm_password_reset(request):
                 )
                 return error_response(
                     request,
-                    "Invalid or expired reset token",
+                    gettext("Invalid or expired reset token"),
                     code="token_invalid",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
@@ -1601,7 +1612,7 @@ def confirm_password_reset(request):
                 )
                 return error_response(
                     request,
-                    "Invalid or expired reset token",
+                    gettext("Invalid or expired reset token"),
                     code="token_expired",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
@@ -1640,7 +1651,12 @@ def confirm_password_reset(request):
             logger.warning("Session revocation after password reset failed", exc_info=True)
 
         _enqueue_after_commit(
-            request, op, send_password_reset_confirmation_email_task, user.pk, user=user
+            request,
+            op,
+            send_password_reset_confirmation_email_task,
+            user.pk,
+            user=user,
+            **_page_language_kwargs(),
         )
 
         log_auth_event(
@@ -1654,7 +1670,7 @@ def confirm_password_reset(request):
         )
 
         return Response(
-            {"message": "Password has been reset successfully"},
+            {"message": gettext("Password has been reset successfully")},
             status=status.HTTP_200_OK,
         )
 
@@ -1679,7 +1695,7 @@ def validate_password_reset_token(request):
         if not token:
             return error_response(
                 request,
-                "Token is required",
+                gettext("Token is required"),
                 code="token_invalid",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -1691,7 +1707,7 @@ def validate_password_reset_token(request):
             log_auth_event(request, op, "rejected", stage="token_invalid", status=400)
             return error_response(
                 request,
-                "Invalid or expired reset token",
+                gettext("Invalid or expired reset token"),
                 code="token_invalid",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -1704,7 +1720,7 @@ def validate_password_reset_token(request):
             )
             return error_response(
                 request,
-                "Invalid or expired reset token",
+                gettext("Invalid or expired reset token"),
                 code="token_expired",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -1780,7 +1796,7 @@ def payment_methods(request):
     except Exception as e:
         logger.error(f"Payment methods error: {str(e)}")
         return Response(
-            {"error": "An error occurred while processing payment methods"},
+            {"error": gettext("An error occurred while processing payment methods")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -1796,7 +1812,7 @@ def payment_method_detail(request, payment_id):
             )
         except PaymentInformation.DoesNotExist:
             return Response(
-                {"error": "Payment method not found"},
+                {"error": gettext("Payment method not found")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -1836,14 +1852,14 @@ def payment_method_detail(request, payment_id):
                 f"Payment method deleted for user: {request.user.pk} from IP: {get_client_ip(request)}"
             )
             return Response(
-                {"message": "Payment method deleted successfully"},
+                {"message": gettext("Payment method deleted successfully")},
                 status=status.HTTP_200_OK,
             )
 
     except Exception as e:
         logger.error(f"Payment method detail error: {str(e)}")
         return Response(
-            {"error": "An error occurred while processing the payment method"},
+            {"error": gettext("An error occurred while processing the payment method")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -1859,7 +1875,7 @@ def set_default_payment_method(request, payment_id):
             )
         except PaymentInformation.DoesNotExist:
             return Response(
-                {"error": "Payment method not found"},
+                {"error": gettext("Payment method not found")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -1877,14 +1893,14 @@ def set_default_payment_method(request, payment_id):
         )
 
         return Response(
-            {"message": "Default payment method updated successfully"},
+            {"message": gettext("Default payment method updated successfully")},
             status=status.HTTP_200_OK,
         )
 
     except Exception as e:
         logger.error(f"Set default payment method error: {str(e)}")
         return Response(
-            {"error": "An error occurred while setting default payment method"},
+            {"error": gettext("An error occurred while setting default payment method")},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
@@ -1903,7 +1919,7 @@ def verify_email(request):
             log_auth_event(request, op, "rejected", stage="no_token", status=400)
             return error_response(
                 request,
-                "Verification token is required",
+                gettext("Verification token is required"),
                 code="token_invalid",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 can_resend=False,
@@ -1921,7 +1937,7 @@ def verify_email(request):
                 log_auth_event(request, op, "rejected", stage="token_invalid", status=400)
                 return error_response(
                     request,
-                    "Invalid or expired verification token",
+                    gettext("Invalid or expired verification token"),
                     code="token_invalid",
                     status_code=status.HTTP_400_BAD_REQUEST,
                     can_resend=False,
@@ -1942,7 +1958,7 @@ def verify_email(request):
                 )
                 return error_response(
                     request,
-                    "Verification token has expired or has already been used",
+                    gettext("Verification token has expired or has already been used"),
                     code="token_expired",
                     status_code=status.HTTP_400_BAD_REQUEST,
                     email=user.email,
@@ -1956,9 +1972,13 @@ def verify_email(request):
 
         if not already_verified:
 
+            confirmation_language = _page_language_kwargs()
+
             def _enqueue_confirmation() -> None:
                 try:
-                    send_verification_confirmation_email_task.delay(user.pk)
+                    send_verification_confirmation_email_task.delay(
+                        user.pk, **confirmation_language
+                    )
                 except Exception:
                     logger.exception(
                         "Failed to enqueue confirmation email for user %s — "
@@ -1985,7 +2005,7 @@ def verify_email(request):
         )
         return Response(
             {
-                "message": "Email verified successfully",
+                "message": gettext("Email verified successfully"),
                 "already_verified": already_verified,
                 "user": user_payload(user),
             },
@@ -2026,7 +2046,7 @@ def resend_verification_email(request):
 
         def _queued_body(email_queued: bool) -> dict:
             return {
-                "message": "If the email exists and is unverified, a verification email has been sent",
+                "message": gettext("If the email exists and is unverified, a verification email has been sent"),
                 "cooldown_total": cooldown_seconds,
                 "next_request_allowed_in": cooldown_seconds,
                 "email_queued": email_queued,
@@ -2051,7 +2071,7 @@ def resend_verification_email(request):
                 email=email,
             )
             return Response(
-                {"message": "Email is already verified", "already_verified": True},
+                {"message": gettext("Email is already verified"), "already_verified": True},
                 status=status.HTTP_200_OK,
             )
 
@@ -2159,7 +2179,7 @@ def check_verification_status(request):
         if not token:
             return error_response(
                 request,
-                "Token is required",
+                gettext("Token is required"),
                 code="token_invalid",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -2172,7 +2192,7 @@ def check_verification_status(request):
         except EmailVerificationToken.DoesNotExist:
             return error_response(
                 request,
-                "Invalid verification token",
+                gettext("Invalid verification token"),
                 code="token_invalid",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -2181,7 +2201,7 @@ def check_verification_status(request):
         if not verification_token.is_valid():
             return error_response(
                 request,
-                "Verification token has expired or has already been used",
+                gettext("Verification token has expired or has already been used"),
                 code="token_expired",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -2201,7 +2221,7 @@ def check_verification_status(request):
         logger.exception("Check verification status error")
         return error_response(
             request,
-            "An error occurred while checking verification status",
+            gettext("An error occurred while checking verification status"),
             code="server_error",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )

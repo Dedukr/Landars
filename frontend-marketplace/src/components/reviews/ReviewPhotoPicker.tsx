@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import { ImagePlus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { MAX_REVIEW_PHOTOS } from "@/utils/uploadReviewImage";
 
 export interface ReviewPhotoDraft {
@@ -28,6 +29,7 @@ export default function ReviewPhotoPicker({
   disabled = false,
   error,
 }: ReviewPhotoPickerProps) {
+  const t = useTranslations("reviews.photos");
   const inputRef = useRef<HTMLInputElement>(null);
   const remaining = Math.max(0, max - photos.length);
 
@@ -58,9 +60,9 @@ export default function ReviewPhotoPicker({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <label className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-          Photos{" "}
+          {t("label")}{" "}
           <span className="font-normal" style={{ color: "var(--muted-foreground)" }}>
-            (optional, up to {max})
+            {t("optional", { max: String(max) })}
           </span>
         </label>
         <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
@@ -86,7 +88,7 @@ export default function ReviewPhotoPicker({
               onClick={() => removeAt(index)}
               disabled={disabled}
               className="absolute top-1 right-1 rounded-full p-0.5 bg-black/60 text-white hover:bg-black/80 disabled:opacity-40"
-              aria-label="Remove photo"
+              aria-label={t("remove")}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -106,7 +108,7 @@ export default function ReviewPhotoPicker({
             }}
           >
             <ImagePlus className="w-5 h-5" aria-hidden />
-            Add
+            {t("add")}
           </button>
         )}
       </div>
@@ -137,6 +139,7 @@ interface ReviewPhotoGalleryProps {
 
 /** Read-only thumbnail strip for review cards. */
 export function ReviewPhotoGallery({ images, size = "sm" }: ReviewPhotoGalleryProps) {
+  const t = useTranslations("reviews.photos");
   if (!images?.length) return null;
   const dim = size === "md" ? "w-24 h-24" : "w-16 h-16";
 
@@ -154,7 +157,7 @@ export function ReviewPhotoGallery({ images, size = "sm" }: ReviewPhotoGalleryPr
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={img.image_url}
-            alt={img.alt_text || "Review photo"}
+            alt={img.alt_text || t("alt")}
             className="w-full h-full object-cover"
           />
         </a>

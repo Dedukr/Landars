@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 interface ProductImageCollageProps {
@@ -16,6 +17,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
   className = "",
   onImageClick,
 }) => {
+  const t = useTranslations("productCard");
   // Filter out null/undefined images
   const validImages = images.filter((img) => img && img.trim() !== "");
 
@@ -78,7 +80,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
           >
             <Image
               src={image}
-              alt={`${alt} - Image ${index + 1}`}
+              alt={t("imageAlt", { name: alt, number: String(index + 1) })}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
@@ -103,7 +105,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
         >
           <Image
             src={validImages[0]}
-            alt={`${alt} - Image 1`}
+            alt={t("imageAlt", { name: alt, number: "1" })}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -119,7 +121,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
         >
           <Image
             src={validImages[1]}
-            alt={`${alt} - Image 2`}
+            alt={t("imageAlt", { name: alt, number: "2" })}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -135,7 +137,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
         >
           <Image
             src={validImages[2]}
-            alt={`${alt} - Image 3`}
+            alt={t("imageAlt", { name: alt, number: "3" })}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -161,7 +163,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
           >
             <Image
               src={image}
-              alt={`${alt} - Image ${index + 1}`}
+              alt={t("imageAlt", { name: alt, number: String(index + 1) })}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
@@ -187,7 +189,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
         >
           <Image
             src={validImages[0]}
-            alt={`${alt} - Image 1`}
+            alt={t("imageAlt", { name: alt, number: "1" })}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -207,7 +209,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
           >
             <Image
               src={image}
-              alt={`${alt} - Image ${index + 2}`}
+              alt={t("imageAlt", { name: alt, number: String(index + 2) })}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
@@ -216,7 +218,7 @@ const ProductImageCollage: React.FC<ProductImageCollageProps> = ({
             {index === 3 && validImages.length > 5 && (
               <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                 <span className="text-white font-semibold text-sm">
-                  +{validImages.length - 5} more
+                  {t("morePhotos", { count: validImages.length - 5 })}
                 </span>
               </div>
             )}

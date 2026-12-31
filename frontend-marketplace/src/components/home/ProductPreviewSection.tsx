@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight, Package } from "lucide-react";
 import HomeProductCard from "./HomeProductCard";
 import { scopeProductsQueryString } from "@/utils/catalogScope";
@@ -52,6 +53,7 @@ export default function ProductPreviewSection({
   background = "default",
   className = "",
 }: ProductPreviewSectionProps) {
+  const t = useTranslations("home.previewSection");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -96,7 +98,7 @@ export default function ProductPreviewSection({
       background={background}
       className={className}
       seeAllHref="/shop"
-      seeAllLabel="See all"
+      seeAllLabel={t("seeAll")}
     >
         {/* Loading skeleton */}
         {loading && (
@@ -131,10 +133,13 @@ export default function ProductPreviewSection({
               className="text-sm"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Products unavailable right now.{" "}
-              <Link href="/shop" className="underline" style={{ color: "var(--accent)" }}>
-                Browse the shop
-              </Link>
+              {t.rich("unavailable", {
+                link: (chunks) => (
+                  <Link href="/shop" className="underline" style={{ color: "var(--accent)" }}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           </div>
         )}
@@ -143,10 +148,13 @@ export default function ProductPreviewSection({
         {!loading && !error && products.length === 0 && (
           <div className="text-center py-12">
             <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-              No products available yet.{" "}
-              <Link href="/shop" className="underline" style={{ color: "var(--accent)" }}>
-                Check the full shop
-              </Link>
+              {t.rich("empty", {
+                link: (chunks) => (
+                  <Link href="/shop" className="underline" style={{ color: "var(--accent)" }}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           </div>
         )}
@@ -174,7 +182,7 @@ export default function ProductPreviewSection({
                 className="inline-flex items-center gap-1.5 text-sm font-medium"
                 style={{ color: "var(--accent)" }}
               >
-                See all products
+                {t("seeAllProducts")}
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>

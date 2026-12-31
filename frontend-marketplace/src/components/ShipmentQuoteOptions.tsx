@@ -3,9 +3,11 @@
  */
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import type { ShipmentQuoteOption } from "@/hooks/useShipmentQuoteOptions";
 import { parseShipmentMethodName } from "@/lib/shipmentMethodDisplay";
+import { useShipmentMethodText } from "@/hooks/useShipmentMethodText";
 import LoadingSpinner from "./LoadingSpinner";
 
 interface ShipmentQuoteOptionsProps {
@@ -65,6 +67,8 @@ export default function ShipmentQuoteOptions({
   error = null,
   assignmentMode = false,
 }: ShipmentQuoteOptionsProps) {
+  const t = useTranslations("shipping.options");
+  const methodHeadlineOf = useShipmentMethodText();
   if (loading) {
     return (
       <div
@@ -78,12 +82,12 @@ export default function ShipmentQuoteOptions({
           className="text-xl font-semibold mb-6"
           style={{ color: "var(--foreground)" }}
         >
-          Shipping Options
+          {t("title")}
         </h2>
         <div className="flex items-center justify-center py-8">
           <LoadingSpinner />
           <span className="ml-3" style={{ color: "var(--foreground)" }}>
-            Loading delivery options…
+            {t("loading")}
           </span>
         </div>
       </div>
@@ -103,7 +107,7 @@ export default function ShipmentQuoteOptions({
           className="text-xl font-semibold mb-6"
           style={{ color: "var(--foreground)" }}
         >
-          Shipping Options
+          {t("title")}
         </h2>
         <div
           className="p-4 rounded-md"
@@ -133,7 +137,7 @@ export default function ShipmentQuoteOptions({
           className="text-xl font-semibold mb-6"
           style={{ color: "var(--foreground)" }}
         >
-          Shipping Options
+          {t("title")}
         </h2>
         <div
           className="p-4 rounded-md"
@@ -143,8 +147,7 @@ export default function ShipmentQuoteOptions({
           }}
         >
           <p className="text-sm" style={{ color: "var(--info-text)" }}>
-            Please complete your shipping address to view available delivery
-            options.
+            {t("addressNeeded")}
           </p>
         </div>
       </div>
@@ -156,11 +159,11 @@ export default function ShipmentQuoteOptions({
     maxDays?: number | null
   ) => {
     if (!minDays && !maxDays) return null;
-    if (minDays === maxDays)
-      return `${minDays} ${minDays === 1 ? "day" : "days"}`;
-    if (minDays && maxDays) return `${minDays}-${maxDays} days`;
-    if (minDays) return `${minDays}+ days`;
-    if (maxDays) return `Up to ${maxDays} days`;
+    if (minDays === maxDays) return t("days", { count: minDays ?? 0 });
+    if (minDays && maxDays)
+      return t("dayRange", { min: String(minDays), max: String(maxDays) });
+    if (minDays) return t("daysAtLeast", { min: String(minDays) });
+    if (maxDays) return t("daysUpTo", { count: maxDays });
     return null;
   };
 
@@ -198,7 +201,7 @@ export default function ShipmentQuoteOptions({
         className="text-xl font-semibold mb-6"
         style={{ color: "var(--foreground)" }}
       >
-        {assignmentMode ? "Delivery method" : "Shipping Options"}
+        {assignmentMode ? t("assignedTitle") : t("title")}
       </h2>
 
       <div className="space-y-3">
@@ -209,8 +212,9 @@ export default function ShipmentQuoteOptions({
             option.max_delivery_days
           );
           const carrierDisplayName = getCarrierDisplayName(option.carrier);
-          const { headline: methodHeadline, subtitle: methodSubtitle } =
-            parseShipmentMethodName(option.name);
+          const method = parseShipmentMethodName(option.name);
+          const methodHeadline = methodHeadlineOf(method);
+          const methodSubtitle = method.subtitle;
           const logoUrl = option.logo_url || "";
 
           return (
@@ -261,7 +265,7 @@ export default function ShipmentQuoteOptions({
                     {logoUrl ? (
                       <LogoImage
                         src={logoUrl}
-                        alt={`${carrierDisplayName} logo`}
+                        alt={t("logoAlt", { carrier: carrierDisplayName })}
                         fallbackText={carrierDisplayName}
                       />
                     ) : (
@@ -328,7 +332,7 @@ export default function ShipmentQuoteOptions({
                         }}
                       >
                         <span className="mr-1">🚚</span>
-                        {deliveryTime} delivery
+                        {t("deliveryTime", { time: deliveryTime })}
                       </p>
                     )}
                   </div>
@@ -368,9 +372,7 @@ export default function ShipmentQuoteOptions({
           }}
         >
           <p className="text-sm" style={{ color: "var(--success-text)" }}>
-            {assignmentMode
-              ? "✓ Delivery service assigned for your parcel weight"
-              : "✓ Shipping method selected"}
+            {assignmentMode ? t("assigned") : t("selected")}
           </p>
         </div>
       )}

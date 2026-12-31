@@ -87,8 +87,9 @@ PROD_LIKE = dict(
 # (CI and Docker run Redis as the default cache, where those patches would not take effect).
 LOCMEM_CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "auth-flow-tests"}}
 
-VERIFY_LINK = re.compile(r"https://shop\.example\.test/verify-email\?token=([A-Za-z0-9_\-]+)")
-RESET_LINK = re.compile(r"https://shop\.example\.test/reset-password\?token=([A-Za-z0-9_\-]+)")
+# Links carry the language prefix of the page the email is written for (/en, /ru, /ua).
+VERIFY_LINK = re.compile(r"https://shop\.example\.test/(?:en|ru|ua)/verify-email\?token=([A-Za-z0-9_\-]+)")
+RESET_LINK = re.compile(r"https://shop\.example\.test/(?:en|ru|ua)/reset-password\?token=([A-Za-z0-9_\-]+)")
 REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 # One mailbox, spelled the way real customers (and copy/paste) spell it.

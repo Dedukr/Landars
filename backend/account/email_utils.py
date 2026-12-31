@@ -5,7 +5,9 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.html import format_html
+from django.utils.translation import gettext
 
 from .observability import hash_email, scrub_text
 
@@ -24,8 +26,20 @@ def safe_greeting_name(name) -> str:
     victim's. Keep only leading words made of letters/marks/apostrophes/hyphens/dots
     (at most three, 40 characters each); anything else falls back to "there".
     """
+    return greeting_words(name) or "there"
+
+
+SUPPORT_EMAIL = "support@landarsfood.com"
+
+
+def greeting_words(name) -> str:
+    """The safe part of ``name`` for a greeting, or "" when nothing is safe to print.
+
+    Emails choose the greeting from this: "Hello Ana," with a name, a language's own
+    nameless greeting without one (Russian has no "Hello there").
+    """
     if not isinstance(name, str):
-        return "there"
+        return ""
     kept = []
     for word in name.split():
         if len(word) > _GREETING_WORD_MAX:
@@ -37,7 +51,7 @@ def safe_greeting_name(name) -> str:
         kept.append(word)
         if len(kept) == _GREETING_WORDS_MAX:
             break
-    return " ".join(kept) or "there"
+    return " ".join(kept)
 
 
 def _render_email_bodies(
@@ -60,6 +74,24 @@ def _render_email_bodies(
         html_body = ""
 
     return {"text": text_body, "html": html_body}
+
+
+def _email_language(language: Optional[str]) -> str:
+    from localization.languages import normalize_language
+
+    return normalize_language(language) or "en"
+
+
+def _base_context(*, to_email: str, user_name, language: str) -> Dict[str, Any]:
+    return {
+        "user_name": safe_greeting_name(user_name),
+        "greeting_name": greeting_words(user_name),
+        "user_email": to_email,
+        "support_email": SUPPORT_EMAIL,
+        "support_link": format_html('<a href="mailto:{0}">{0}</a>', SUPPORT_EMAIL),
+        "current_year": timezone.now().year,
+        "language": language,
+    }
 
 
 def send_templated_email(
@@ -129,76 +161,75 @@ def send_templated_email(
         return False
 
 
+# Customer emails are written in the customer's site language (``language``: en/ru/uk,
+# English when unknown). The subject and both bodies are rendered inside one
+# ``translation.override`` so they never mix languages.
+
+
 def send_email_verification_email(
-    *, to_email: str, user_name: str, verification_url: str
+    *, to_email: str, user_name: str, verification_url: str, language: Optional[str] = None
 ) -> bool:
     """Send email verification email to new user. Returns True if SMTP accepted."""
-    context = {
-        "user_name": safe_greeting_name(user_name),
-        "user_email": to_email,
-        "verification_url": verification_url,
-        "current_year": timezone.now().year,
-    }
-
-    return send_templated_email(
-        to=[to_email],
-        subject="Verify Your Email Address",
-        template_base="email_verification",
-        context=context,
-    )
+    language = _email_language(language)
+    with translation.override(language):
+        return send_templated_email(
+            to=[to_email],
+            subject=gettext("Verify Your Email Address"),
+            template_base="email_verification",
+            context={
+                **_base_context(to_email=to_email, user_name=user_name, language=language),
+                "verification_url": verification_url,
+            },
+        )
 
 
 def send_email_verification_confirmation_email(
-    *, to_email: str, user_name: str, home_url: str
+    *, to_email: str, user_name: str, home_url: str, language: Optional[str] = None
 ) -> bool:
     """Send email verification confirmation email. Returns True if SMTP accepted."""
-    context = {
-        "user_name": safe_greeting_name(user_name),
-        "user_email": to_email,
-        "home_url": home_url,
-        "current_year": timezone.now().year,
-    }
-
-    return send_templated_email(
-        to=[to_email],
-        subject="Email Verified - Welcome to Landars Food!",
-        template_base="email_verification_confirmation",
-        context=context,
-    )
+    language = _email_language(language)
+    with translation.override(language):
+        return send_templated_email(
+            to=[to_email],
+            subject=gettext("Email Verified - Welcome to Landars Food!"),
+            template_base="email_verification_confirmation",
+            context={
+                **_base_context(to_email=to_email, user_name=user_name, language=language),
+                "home_url": home_url,
+            },
+        )
 
 
-def send_password_reset_email(*, to_email: str, user_name: str, reset_url: str) -> bool:
+def send_password_reset_email(
+    *, to_email: str, user_name: str, reset_url: str, language: Optional[str] = None
+) -> bool:
     """High-level helper dedicated to password reset emails."""
-    context = {
-        "user_name": safe_greeting_name(user_name),
-        "user_email": to_email,
-        "reset_url": reset_url,
-        "login_url": None,
-        "current_year": timezone.now().year,
-    }
-
-    return send_templated_email(
-        to=[to_email],
-        subject="Password Reset Request",
-        template_base="password_reset",
-        context=context,
-    )
+    language = _email_language(language)
+    with translation.override(language):
+        return send_templated_email(
+            to=[to_email],
+            subject=gettext("Password Reset Request"),
+            template_base="password_reset",
+            context={
+                **_base_context(to_email=to_email, user_name=user_name, language=language),
+                "reset_url": reset_url,
+                "login_url": None,
+            },
+        )
 
 
 def send_password_reset_confirmation_email(
-    *, to_email: str, user_name: str, login_url: str
+    *, to_email: str, user_name: str, login_url: str, language: Optional[str] = None
 ) -> bool:
     """High-level helper dedicated to password reset confirmation emails."""
-    context = {
-        "user_name": safe_greeting_name(user_name),
-        "user_email": to_email,
-        "login_url": login_url,
-        "current_year": timezone.now().year,
-    }
-
-    return send_templated_email(
-        to=[to_email],
-        subject="Password Reset Confirmation",
-        template_base="password_reset_confirmation",
-        context=context,
-    )
+    language = _email_language(language)
+    with translation.override(language):
+        return send_templated_email(
+            to=[to_email],
+            subject=gettext("Password Reset Confirmation"),
+            template_base="password_reset_confirmation",
+            context={
+                **_base_context(to_email=to_email, user_name=user_name, language=language),
+                "login_url": login_url,
+            },
+        )

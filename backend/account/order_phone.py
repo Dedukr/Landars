@@ -3,6 +3,8 @@
 from rest_framework import status
 from rest_framework.response import Response
 
+from django.utils.translation import gettext
+
 from .models import Profile
 from .phone_utils import is_valid_phone, normalize_phone
 
@@ -19,7 +21,10 @@ def require_customer_phone(user, phone_from_request=None) -> Response | None:
         if candidate:
             if not is_valid_phone(candidate):
                 return Response(
-                    {"error": "Please provide a valid phone number"},
+                    {
+                        "error": gettext("Please provide a valid phone number"),
+                        "field": "phone",
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             profile.phone = candidate
@@ -27,7 +32,10 @@ def require_customer_phone(user, phone_from_request=None) -> Response | None:
 
     if not is_valid_phone(profile.phone):
         return Response(
-            {"error": "Phone number is required to place an order"},
+            {
+                "error": gettext("Phone number is required to place an order"),
+                "field": "phone",
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 

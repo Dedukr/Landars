@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import unicodedata
 
-LATIN_SCRIPT_ERROR = "Use Latin characters only"
+from django.utils.translation import gettext_lazy
+
+# Customers on the Russian / Ukrainian site type Cyrillic most often: this must reach them
+# in their language (lazy, so the admin's import-time copy stays English).
+LATIN_SCRIPT_ERROR = gettext_lazy("Use Latin characters only")
 
 
 def is_latin_script_text(value: str | None) -> bool:

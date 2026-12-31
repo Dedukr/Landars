@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from django.utils.translation import gettext
+
 UK_POSTCODE_RE = re.compile(
     r"^[A-Z]{1,2}[0-9]{1,2}[A-Z]?[0-9][A-Z]{2}$",
     re.IGNORECASE,
@@ -49,17 +51,17 @@ def validate_street_address(
 
     if require_complete:
         if not line:
-            errors["address_line"] = "Address line 1 is required"
+            errors["address_line"] = gettext("Address line 1 is required")
         if require_line2 and not line2:
-            errors["address_line2"] = "Address line 2 is required"
+            errors["address_line2"] = gettext("Address line 2 is required")
         if not city_val:
-            errors["city"] = "City is required"
+            errors["city"] = gettext("City is required")
         if not postal:
-            errors["postal_code"] = "Postal code is required"
+            errors["postal_code"] = gettext("Postal code is required")
         elif check_uk_postcode and not is_valid_uk_postal_code(postal):
-            errors["postal_code"] = "Please enter a valid UK postal code"
+            errors["postal_code"] = gettext("Please enter a valid UK postal code")
     elif postal and check_uk_postcode and not is_valid_uk_postal_code(postal):
-        errors["postal_code"] = "Please enter a valid UK postal code"
+        errors["postal_code"] = gettext("Please enter a valid UK postal code")
 
     for key, value in (
         ("address_line", line),

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -91,10 +92,11 @@ export default function CategoryDisplayGrid({
   activeStorage = "",
   onStorageSelect,
   onCategorySelect,
-  ariaLabel = "Browse categories",
+  ariaLabel,
   className,
   mobileScrollbar = false,
 }: CategoryDisplayGridProps) {
+  const t = useTranslations("categories");
   const config = GRID_CONFIG[size];
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -183,7 +185,7 @@ export default function CategoryDisplayGrid({
     return (
       <CategorySectionShell className={className}>
         <p className="text-sm text-center py-4" style={{ color: "var(--muted-foreground)" }}>
-          No categories available right now.
+          {t("empty")}
         </p>
       </CategorySectionShell>
     );
@@ -216,7 +218,7 @@ export default function CategoryDisplayGrid({
           <>
             <button
               type="button"
-              aria-label="Scroll categories left"
+              aria-label={t("scrollLeft")}
               onClick={() => scrollCarousel(-1)}
               disabled={!canScrollLeft}
               className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full border shadow-md disabled:pointer-events-none disabled:opacity-30"
@@ -230,7 +232,7 @@ export default function CategoryDisplayGrid({
             </button>
             <button
               type="button"
-              aria-label="Scroll categories right"
+              aria-label={t("scrollRight")}
               onClick={() => scrollCarousel(1)}
               disabled={!canScrollRight}
               className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full border shadow-md disabled:pointer-events-none disabled:opacity-30"
@@ -250,7 +252,7 @@ export default function CategoryDisplayGrid({
           className="w-full max-w-full min-w-0 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ WebkitOverflowScrolling: "touch" }}
           role="region"
-          aria-label={ariaLabel}
+          aria-label={ariaLabel ?? t("browse")}
         >
           <div className={cn("flex w-max", config.gap)}>
             {categories.map((cat) =>

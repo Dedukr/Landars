@@ -1,6 +1,7 @@
 "use client";
 import React, { memo } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import SubtotalDisplay from "./SubtotalDisplay";
 import TotalDisplay from "./TotalDisplay";
 import DiscountDisplay from "./DiscountDisplay";
@@ -54,6 +55,7 @@ const CartSummary = memo<CartSummaryProps>(
     deliveryCalculation,
     onClearCart,
   }) => {
+    const t = useTranslations("cart");
     const {
       allPostDelivery,
       qualifiesForFreeHomeDelivery,
@@ -61,8 +63,12 @@ const CartSummary = memo<CartSummaryProps>(
       dependsOnCourier,
       overweight,
       totalWeight,
-      reasoning,
+      reason,
     } = deliveryCalculation;
+    const reasoning =
+      "values" in reason
+        ? t(`deliveryReason.${reason.key}`, reason.values)
+        : t(`deliveryReason.${reason.key}`);
 
     const amountToFreeHomeDelivery =
       FREE_HOME_DELIVERY_THRESHOLD - subtotal;
@@ -101,7 +107,9 @@ const CartSummary = memo<CartSummaryProps>(
             className="text-sm font-semibold"
             style={{ color: "var(--foreground)" }}
           >
-            {isHoliday ? `Your ${holidayEvent?.name} order` : "Order summary"}
+            {isHoliday
+              ? t("summary.holidayTitle", { event: holidayEvent?.name ?? "" })
+              : t("summary.title")}
           </h2>
         </div>
 
@@ -126,21 +134,20 @@ const CartSummary = memo<CartSummaryProps>(
                     className="text-xs font-semibold"
                     style={{ color: "var(--info-text)" }}
                   >
-                    Post delivery
+                    {t("summary.postTitle")}
                   </p>
                   <p
                     className="text-xs mt-0.5 leading-relaxed"
                     style={{ color: "var(--info-text)", opacity: 0.85 }}
                   >
-                    All items in your basket are suitable for Royal Mail post
-                    delivery.
+                    {t("summary.postText")}
                   </p>
                   {totalWeight > 0 && (
                     <p
                       className="text-xs mt-1"
                       style={{ color: "var(--info-text)", opacity: 0.75 }}
                     >
-                      Est. parcel weight: {totalWeight.toFixed(1)}kg
+                      {t("summary.parcelWeight", { weight: totalWeight.toFixed(1) })}
                     </p>
                   )}
                 </div>
@@ -162,8 +169,7 @@ const CartSummary = memo<CartSummaryProps>(
                   className="text-xs leading-relaxed"
                   style={{ color: "var(--info-text)", opacity: 0.85 }}
                 >
-                  This order contains chilled sausages and marinated products.
-                  Please ensure someone is available to receive delivery promptly.
+                  {t("summary.chilledWarning")}
                 </p>
               </div>
             </>
@@ -186,14 +192,16 @@ const CartSummary = memo<CartSummaryProps>(
                     className="text-xs font-semibold"
                     style={{ color: "var(--info-text)" }}
                   >
-                    Home delivery
+                    {t("summary.homeTitle")}
                   </p>
                   <p
                     className="text-xs mt-0.5 leading-relaxed whitespace-pre-line"
                     style={{ color: "var(--info-text)", opacity: 0.85 }}
                   >
-                    A £{HOME_DELIVERY_FEE} delivery fee applies.{"\n"}Free delivery
-                    is available on orders of £{FREE_HOME_DELIVERY_THRESHOLD} or more.
+                    {t("summary.homeText", {
+                      fee: `£${HOME_DELIVERY_FEE}`,
+                      threshold: `£${FREE_HOME_DELIVERY_THRESHOLD}`,
+                    })}
                   </p>
                 </div>
               </div>
@@ -215,10 +223,11 @@ const CartSummary = memo<CartSummaryProps>(
                     className="text-xs leading-relaxed"
                     style={{ color: "var(--info-text)" }}
                   >
-                    Spend{" "}
-                    <span className="font-semibold">£{spendMoreForFreeDelivery}</span>{" "}
-                    more for free delivery (orders of £
-                    {FREE_HOME_DELIVERY_THRESHOLD} or more).
+                    {t.rich("summary.spendMore", {
+                      amount: `£${spendMoreForFreeDelivery}`,
+                      threshold: `£${FREE_HOME_DELIVERY_THRESHOLD}`,
+                      strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+                    })}
                   </p>
                 </div>
               ) : null}
@@ -258,7 +267,7 @@ const CartSummary = memo<CartSummaryProps>(
               className="text-xs leading-relaxed"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Post delivery cost is confirmed at checkout from live courier rates.
+              {t("summary.postConfirmedAtCheckout")}
             </p>
           ) : null}
 
@@ -271,9 +280,9 @@ const CartSummary = memo<CartSummaryProps>(
               href="/checkout"
               className="flex items-center justify-center gap-2 w-full py-3 px-5 rounded-xl font-semibold text-sm transition-all active:scale-[0.98]"
               style={{ background: "var(--btn-primary)", color: "white" }}
-              aria-label={`Review order — ${totalItems} ${totalItems === 1 ? "item" : "items"}`}
+              aria-label={t("summary.reviewLabel", { count: totalItems })}
             >
-              Review order
+              {t("summary.review")}
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </Link>
 
@@ -285,16 +294,16 @@ const CartSummary = memo<CartSummaryProps>(
                 color: "var(--foreground)",
               }}
             >
-              Continue shopping
+              {t("summary.continueShopping")}
             </Link>
 
             <button
               onClick={onClearCart}
               className="w-full py-2.5 px-5 rounded-xl text-sm font-medium transition-opacity hover:opacity-70"
               style={{ color: "var(--destructive)" }}
-              aria-label="Clear all items from your basket"
+              aria-label={t("summary.clearLabel")}
             >
-              Clear basket
+              {t("summary.clear")}
             </button>
           </div>
 
@@ -307,8 +316,7 @@ const CartSummary = memo<CartSummaryProps>(
               className="text-xs leading-relaxed"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Review your items before sending your order request. You can
-              adjust quantities before submitting.
+              {t("summary.trust")}
             </p>
           </div>
         </div>

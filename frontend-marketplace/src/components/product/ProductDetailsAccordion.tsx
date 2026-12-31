@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Info, Leaf, Package } from "lucide-react";
 import type { ProductDetail } from "./types";
 
@@ -54,6 +55,7 @@ function AccordionSection({
 }
 
 export default function ProductDetailsAccordion({ product }: { product: ProductDetail }) {
+  const t = useTranslations("product.details");
   const specs = product.specifications;
   const specEntries = specs ? Object.entries(specs).filter(([, v]) => v != null && String(v).trim() !== "") : [];
   const ingredients = product.ingredients?.filter((s) => s && String(s).trim());
@@ -86,15 +88,15 @@ export default function ProductDetailsAccordion({ product }: { product: ProductD
     >
       <div className="px-4 sm:px-5 pt-4 pb-1">
         <h2 id="product-details-heading" className="text-lg font-semibold" style={{ color: "var(--foreground)" }}>
-          Product details
+          {t("title")}
         </h2>
         <p className="text-xs mt-1 mb-3" style={{ color: "var(--muted-foreground)" }}>
-          Tap a section to expand
+          {t("hint")}
         </p>
       </div>
       <div className="px-2 sm:px-3 pb-2">
         {specEntries.length > 0 && (
-          <AccordionSection title="Specifications" icon={<Package className="h-4 w-4" />} defaultOpen>
+          <AccordionSection title={t("specifications")} icon={<Package className="h-4 w-4" />} defaultOpen>
             <dl className="space-y-2">
               {specEntries.map(([key, value]) => (
                 <div key={key} className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4">
@@ -109,13 +111,13 @@ export default function ProductDetailsAccordion({ product }: { product: ProductD
         )}
 
         {showNutrition && product.nutrition_info && (
-          <AccordionSection title="Nutrition" icon={<Info className="h-4 w-4" />}>
+          <AccordionSection title={t("nutrition")} icon={<Info className="h-4 w-4" />}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                ["Calories", product.nutrition_info.calories, ""],
-                ["Protein", product.nutrition_info.protein, "g"],
-                ["Carbs", product.nutrition_info.carbs, "g"],
-                ["Fat", product.nutrition_info.fat, "g"],
+                [t("calories"), product.nutrition_info.calories, ""],
+                [t("protein"), product.nutrition_info.protein, t("gramsSuffix")],
+                [t("carbs"), product.nutrition_info.carbs, t("gramsSuffix")],
+                [t("fat"), product.nutrition_info.fat, t("gramsSuffix")],
               ].map(([label, val, suffix]) =>
                 val != null && Number(val) > 0 ? (
                   <div
@@ -140,7 +142,7 @@ export default function ProductDetailsAccordion({ product }: { product: ProductD
             {ingredients && ingredients.length > 0 && (
               <div className="mt-4 pt-3 border-t" style={{ borderColor: "var(--sidebar-border)" }}>
                 <p className="font-medium text-foreground mb-1" style={{ color: "var(--foreground)" }}>
-                  Ingredients
+                  {t("ingredients")}
                 </p>
                 <p>{ingredients.join(", ")}</p>
               </div>
@@ -149,15 +151,15 @@ export default function ProductDetailsAccordion({ product }: { product: ProductD
         )}
 
         {!showNutrition && ingredients && ingredients.length > 0 && (
-          <AccordionSection title="Ingredients" icon={<Leaf className="h-4 w-4" />}>
+          <AccordionSection title={t("ingredients")} icon={<Leaf className="h-4 w-4" />}>
             <p>{ingredients.join(", ")}</p>
           </AccordionSection>
         )}
 
         {allergens && allergens.length > 0 && (
-          <AccordionSection title="Allergens" icon={<AlertTriangle className="h-4 w-4" />}>
+          <AccordionSection title={t("allergens")} icon={<AlertTriangle className="h-4 w-4" />}>
             <p className="mb-2" style={{ color: "var(--foreground)" }}>
-              Contains or may contain:
+              {t("mayContain")}
             </p>
             <ul className="flex flex-wrap gap-2">
               {allergens.map((a) => (
@@ -177,14 +179,14 @@ export default function ProductDetailsAccordion({ product }: { product: ProductD
         )}
 
         {showStorage && (
-          <AccordionSection title="Storage & shelf life" icon={<Package className="h-4 w-4" />}>
+          <AccordionSection title={t("storage")} icon={<Package className="h-4 w-4" />}>
             {product.storage_instructions?.trim() && (
               <p className="mb-3">{product.storage_instructions}</p>
             )}
             {product.shelf_life?.trim() && (
               <p>
                 <span className="font-medium" style={{ color: "var(--foreground)" }}>
-                  Shelf life:{" "}
+                  {t("shelfLife")}{" "}
                 </span>
                 {product.shelf_life}
               </p>

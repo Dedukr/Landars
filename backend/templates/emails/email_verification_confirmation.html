@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email Verified - Landars Food</title>
+    <title>{% translate "Email Verified" %} - Landars Food</title>
     <style>
         body {
             margin: 0;
@@ -168,8 +168,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>✅ Email Verified Successfully!</h1>
-            <p style="margin: 10px 0 0 0; font-size: 16px;">Welcome to Landars Food</p>
+            <h1>✅ {% translate "Email Verified Successfully!" %}</h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px;">{% translate "Welcome to Landars Food" %}</p>
         </div>
 
         <div class="content">
@@ -181,44 +181,41 @@
                 </div>
             </div>
 
-            <div class="greeting">Hello {{ user_name }},</div>
+            <div class="greeting">{% if greeting_name %}{% blocktranslate trimmed with name=greeting_name %}Hello {{ name }},{% endblocktranslate %}{% else %}{% translate "Hello there," %}{% endif %}</div>
 
             <div class="message">
-                Great news! Your email address has been successfully verified.
-                Your Landars Food account is now fully activated and you can start using all our features.
+                {% translate "Great news! Your email address has been successfully verified." %}
+                {% translate "Your Landars Food account is now fully activated and you can start using all our features." %}
             </div>
 
             <div style="text-align: center;">
-                <a href="{{ home_url }}" class="cta-button">Go to Home</a>
+                <a href="{{ home_url }}" class="cta-button">{% translate "Go to Home" %}</a>
             </div>
 
             <div class="features-list">
-                <h3>🎉 What you can do now:</h3>
+                <h3>🎉 {% translate "What you can do now:" %}</h3>
                 <ul>
-                    <li>Browse our food marketplace</li>
-                    <li>Place orders and track deliveries</li>
-                    <li>Manage your profile and preferences</li>
-                    <li>Save your favorite restaurants</li>
-                    <li>Leave reviews and ratings</li>
-                    <li>Access exclusive deals and promotions</li>
+                    <li>{% translate "Browse our food marketplace" %}</li>
+                    <li>{% translate "Place orders and track deliveries" %}</li>
+                    <li>{% translate "Manage your profile and preferences" %}</li>
+                    <li>{% translate "Leave reviews and ratings" %}</li>
+                    <li>{% translate "Access exclusive deals and promotions" %}</li>
                 </ul>
             </div>
 
             <div class="message">
-                <strong>Welcome to the Landars Food community!</strong> We're excited to serve you the best food
-                experience.
+                <strong>{% translate "Welcome to the Landars Food community!" %}</strong> {% translate "We're excited to serve you the best food experience." %}
             </div>
         </div>
 
         <div class="footer">
-            <p><strong>Landars Food Team</strong></p>
+            <p><strong>{% translate "Landars Food Team" %}</strong></p>
             <p>
-                Need help? Contact us at
-                <a href="mailto:support@landarsfood.com">support@landarsfood.com</a>
+                {% blocktranslate trimmed with support=support_link %}Need help? Contact us at {{ support }}{% endblocktranslate %}
             </p>
             <p style="font-size: 12px; color: #999999;">
-                This email was sent to {{ user_email }}.
-                <br>© {{ current_year }} Landars Food. All rights reserved.
+                {% blocktranslate trimmed %}This email was sent to {{ user_email }}.{% endblocktranslate %}
+                <br>{% blocktranslate trimmed %}© {{ current_year }} Landars Food. All rights reserved.{% endblocktranslate %}
             </p>
         </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Package } from "lucide-react";
 
@@ -14,6 +15,7 @@ interface ShopProductImageProps {
  * re-renders (filters, cart, wishlist) do not reload already-fetched images.
  */
 function ShopProductImage({ src, alt }: ShopProductImageProps) {
+  const t = useTranslations("shop");
   if (!src) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2 p-3 sm:p-4 text-center">
@@ -22,7 +24,7 @@ function ShopProductImage({ src, alt }: ShopProductImageProps) {
           className="text-[10px] sm:text-xs font-medium"
           style={{ color: "var(--muted-foreground)" }}
         >
-          Photo coming soon
+          {t("photoComingSoon")}
         </span>
       </div>
     );

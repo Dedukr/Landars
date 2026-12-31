@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { OrderListEntry } from "@/lib/orderTypes";
 import OrderHistoryCard from "./OrderHistoryCard";
 
@@ -14,8 +15,9 @@ export default function OrdersList({
   reorderingId,
   onReorder,
 }: OrdersListProps) {
+  const t = useTranslations("orders.list");
   return (
-    <ul className="space-y-4 sm:space-y-5" aria-label="Your orders">
+    <ul className="space-y-4 sm:space-y-5" aria-label={t("label")}>
       {orders.map((order) => (
         <li key={order.id}>
           <OrderHistoryCard

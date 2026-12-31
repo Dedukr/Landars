@@ -49,3 +49,6 @@ celery[redis]==5.4.0
 # kombu is a celery dependency with a loose range; 5.6+ requires redis-py>=6.1, which conflicts with the redis pin below.
 kombu==5.4.2
 redis==5.2.1
+# Machine translation of the storefront (localization app) and .po file handling.
+anthropic==2.21.0
+polib==1.2.0

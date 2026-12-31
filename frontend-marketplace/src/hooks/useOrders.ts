@@ -71,7 +71,8 @@ export function useOrders(filters: UseOrdersFilters): UseOrdersReturn {
         setHasMore(nextOffset < count);
       } catch (err: unknown) {
         console.error("Error fetching orders:", err);
-        setError("We could not load your orders. Please try again.");
+        // Internal code; OrdersErrorState shows the translated message.
+        setError("load_failed");
       } finally {
         setLoading(false);
         setLoadingMore(false);

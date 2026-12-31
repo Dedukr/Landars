@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Leaf, Search, ShoppingBag, Sparkles } from "lucide-react";
 
 /**
  * Decorative marketplace hero — UI-focused overview only (no promises).
  */
 export function ShopHeroSidePanel() {
+  const t = useTranslations("shop.sidePanel");
   return (
     <div className="relative w-full overflow-hidden lg:max-w-[min(100%,420px)] xl:max-w-[440px] mx-auto lg:mx-0 lg:ml-auto">
       {/* Ambient — kept inside bounds so mobile layout does not widen the page */}
@@ -57,20 +59,19 @@ export function ShopHeroSidePanel() {
                 className="text-xs font-semibold uppercase tracking-[0.18em] mb-2"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Shop flow
+                {t("eyebrow")}
               </p>
               <p
                 className="text-lg sm:text-xl font-bold leading-snug mb-2"
                 style={{ color: "var(--foreground)" }}
               >
-                Browse, refine, fill your basket
+                {t("title")}
               </p>
               <p
                 className="hidden sm:block text-sm leading-relaxed"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Narrow the list with search and filters, reorder it with sorting, then add products from each card or
-                the product detail page.
+                {t("text")}
               </p>
             </div>
           </div>
@@ -100,7 +101,7 @@ export function ShopHeroSidePanel() {
         </div>
 
       <span className="sr-only">
-        Decorative panel: overview of browsing, refining, and basket behaviour on the shop page.
+        {t("srDescription")}
       </span>
     </div>
   );

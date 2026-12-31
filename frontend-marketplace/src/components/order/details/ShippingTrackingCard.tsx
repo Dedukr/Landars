@@ -1,30 +1,34 @@
 "use client";
 
 import { Truck, ExternalLink, AlertCircle, CalendarCheck, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
+import { useShipmentStatusText } from "@/hooks/useShipmentStatusText";
 import type { MarketplaceOrderDetail } from "@/lib/orderDetailTypes";
 import { formatOrderDateShort, formatOrderDateTime } from "@/lib/orderFormat";
 import { OrderSectionCard } from "./OrderSectionCard";
 import { OrderShipmentMethodLines } from "./OrderShipmentMethodLines";
 
-function shipmentStatusText(order: MarketplaceOrderDetail): string | null {
-  const raw = order.shipment_status ?? order.shipping_status;
-  if (!raw?.trim()) return null;
-  return raw.trim();
-}
-
 export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail }) {
+  const t = useTranslations("orderDetails.shipping");
+  const localeTag = useLocaleTag();
+  const shipmentStatusText = useShipmentStatusText();
+
   if (order.is_home_delivery) {
     return null;
   }
 
-  const statusText = shipmentStatusText(order);
+  const statusText = shipmentStatusText(
+    order.shipment_status_code,
+    order.shipment_status ?? order.shipping_status
+  );
   const hasTracking = !!order.shipping_tracking_number?.trim();
   const hasCarrier = !!(
     order.shipping_carrier?.trim() || order.shipping_service_name?.trim()
   );
 
-  const expectedDateFormatted = formatOrderDateShort(order.expected_delivery_date);
-  const deliveredAtFormatted = formatOrderDateTime(order.delivered_at);
+  const expectedDateFormatted = formatOrderDateShort(order.expected_delivery_date, localeTag);
+  const deliveredAtFormatted = formatOrderDateTime(order.delivered_at, localeTag);
 
   const isDelivered = !!order.delivered_at;
 
@@ -57,7 +61,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
           className="text-lg font-bold sm:text-xl"
           style={{ color: "var(--foreground)" }}
         >
-          Shipping &amp; tracking
+          {t("title")}
         </h2>
       </div>
 
@@ -65,7 +69,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
         {hasCarrier ? (
           <div>
             <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-              Service
+              {t("service")}
             </p>
             <OrderShipmentMethodLines
               carrier={order.shipping_carrier}
@@ -77,7 +81,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
         {statusText ? (
           <div>
             <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-              Shipment status
+              {t("shipmentStatus")}
             </p>
             <p
               className="mt-1 text-sm"
@@ -91,7 +95,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
         {hasTracking ? (
           <div>
             <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-              Tracking
+              {t("tracking")}
             </p>
             {order.shipping_tracking_url?.trim() ? (
               <a
@@ -130,7 +134,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
             />
             <div className="min-w-0">
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Delivered
+                {t("delivered")}
               </p>
               <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
                 {deliveredAtFormatted}
@@ -146,7 +150,7 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
             />
             <div className="min-w-0">
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Expected delivery
+                {t("expectedDelivery")}
               </p>
               <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
                 {expectedDateFormatted}
@@ -170,15 +174,14 @@ export function ShippingTrackingCard({ order }: { order: MarketplaceOrderDetail 
               aria-hidden
             />
             <p className="text-sm leading-relaxed" style={{ color: "var(--foreground)" }}>
-              {order.shipping_error_message.trim()}
+              {t("problem")}
             </p>
           </div>
         ) : null}
 
         {showPrepareOnly && !hasCarrier && !statusText ? (
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-            We&apos;re preparing your shipment. Tracking will appear here when it&apos;s
-            available.
+            {t("preparing")}
           </p>
         ) : null}
       </div>

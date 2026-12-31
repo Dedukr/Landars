@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ArrowLeft, ChevronRight, ClipboardList, Home, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -16,16 +17,16 @@ export default function OrdersPageHeader({
   isLoading = false,
   className,
 }: OrdersPageHeaderProps) {
+  const t = useTranslations("orders.header");
   const showCount =
     !isLoading && totalCount !== undefined && totalCount > 0;
-  const countLabel =
-    totalCount === 1 ? "1 order" : `${totalCount} orders`;
+  const countLabel = t("count", { count: totalCount ?? 0 });
 
   return (
     <header className={cn("mb-6 sm:mb-8", className)}>
       <nav
         className="mb-3 flex flex-wrap items-center gap-1 text-xs font-medium sm:text-sm"
-        aria-label="Breadcrumb"
+        aria-label={t("breadcrumb")}
       >
         <Link
           href="/"
@@ -33,10 +34,10 @@ export default function OrdersPageHeader({
           style={{ color: "var(--muted-foreground)" }}
         >
           <Home className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Home
+          {t("home")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden />
-        <span style={{ color: "var(--foreground)" }}>Orders</span>
+        <span style={{ color: "var(--foreground)" }}>{t("orders")}</span>
       </nav>
 
       <section
@@ -67,8 +68,8 @@ export default function OrdersPageHeader({
                 style={{ color: "var(--primary)" }}
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="sm:hidden">Shop</span>
-                <span className="hidden sm:inline">Browse the shop</span>
+                <span className="sm:hidden">{t("shop")}</span>
+                <span className="hidden sm:inline">{t("browse")}</span>
               </Link>
 
               <div className="flex flex-wrap items-start gap-3 gap-y-2">
@@ -77,7 +78,7 @@ export default function OrdersPageHeader({
                   className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Your orders
+                  {t("title")}
                 </h1>
                 {showCount ? (
                   <span
@@ -97,8 +98,7 @@ export default function OrdersPageHeader({
                 className="mt-2 max-w-2xl text-sm leading-relaxed sm:text-[0.9375rem]"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Review your previous LandarsFood orders and check their current status.
-                Track your order requests and view details in one place.
+                {t("intro")}
               </p>
 
               <div className="mt-5">
@@ -110,7 +110,7 @@ export default function OrdersPageHeader({
                 >
                   <Link href="/shop" className="inline-flex items-center justify-center gap-2">
                     <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-                    Start a new order
+                    {t("startNew")}
                   </Link>
                 </Button>
               </div>
@@ -137,17 +137,17 @@ export default function OrdersPageHeader({
                 className="text-center text-sm font-semibold"
                 style={{ color: "var(--foreground)" }}
               >
-                Order history
+                {t("history")}
               </p>
               <p
                 className="mt-1 text-center text-xs leading-relaxed"
                 style={{ color: "var(--muted-foreground)" }}
               >
                 {isLoading
-                  ? "Loading your orders…"
+                  ? t("loading")
                   : showCount
-                    ? "Tap any order to see full details and delivery updates."
-                    : "Your past orders will show up here after checkout."}
+                    ? t("tapHint")
+                    : t("emptyHint")}
               </p>
             </div>
           </div>

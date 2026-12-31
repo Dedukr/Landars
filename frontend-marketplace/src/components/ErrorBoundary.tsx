@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 interface Props {
   children: ReactNode;
@@ -10,6 +11,25 @@ interface Props {
 interface State {
   hasError: boolean;
   error?: Error;
+}
+
+/** Default fallback; a function component so it can read the translations. */
+function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations("errorBoundary");
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold text-foreground mb-4">{t("title")}</h1>
+        <p className="text-muted-foreground mb-4">{t("text")}</p>
+        <button
+          onClick={onRetry}
+          className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90 transition-colors"
+        >
+          {t("tryAgain")}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -29,24 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         this.props.fallback || (
-          <div className="min-h-screen flex items-center justify-center bg-background">
-            <div className="text-center">
-              <h1 className="text-2xl font-bold text-foreground mb-4">
-                Something went wrong
-              </h1>
-              <p className="text-muted-foreground mb-4">
-                We&apos;re sorry, but something unexpected happened.
-              </p>
-              <button
-                onClick={() =>
-                  this.setState({ hasError: false, error: undefined })
-                }
-                className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90 transition-colors"
-              >
-                Try again
-              </button>
-            </div>
-          </div>
+          <ErrorFallback onRetry={() => this.setState({ hasError: false, error: undefined })} />
         )
       );
     }

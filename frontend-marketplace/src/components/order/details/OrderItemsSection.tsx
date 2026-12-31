@@ -1,6 +1,7 @@
 "use client";
 
 import { ClipboardList } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { OrderDetailItem } from "@/lib/orderDetailTypes";
 import { OrderSectionCard } from "./OrderSectionCard";
 import { OrderDetailItemCard } from "./OrderDetailItemCard";
@@ -12,6 +13,7 @@ export function OrderItemsSection({
   items: OrderDetailItem[];
   totalItems: number;
 }) {
+  const t = useTranslations("orderDetails");
   return (
     <OrderSectionCard aria-labelledby="order-items-heading">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -26,7 +28,7 @@ export function OrderItemsSection({
             className="text-lg font-bold sm:text-xl"
             style={{ color: "var(--foreground)" }}
           >
-            Items
+            {t("items.title")}
           </h2>
         </div>
         <span
@@ -37,7 +39,7 @@ export function OrderItemsSection({
             border: "1px solid var(--sidebar-border)",
           }}
         >
-          {totalItems} {totalItems === 1 ? "item" : "items"}
+          {t("header.itemCount", { count: totalItems })}
         </span>
       </div>
       <ul className="space-y-3">

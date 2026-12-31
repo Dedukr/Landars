@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 import { useSeason } from "@/contexts/SeasonContext";
 import { percentOf } from "@/lib/holidayApi";
 import { FirBranch, GiftBow, Glint, Sparkles } from "./SeasonArt";
@@ -15,6 +15,8 @@ const PICKER_PAGES = ["/shop", "/cart", "/checkout"];
  * the picker. Shown on every customer page while a festive order type is chosen.
  */
 export default function OrderTypeBand() {
+  const t = useTranslations("holiday.band");
+  const tOccasion = useTranslations("occasion");
   const pathname = usePathname();
   const { occasion, occasionTheme } = useSeason();
   if (!occasion || !occasionTheme) return null;
@@ -26,7 +28,7 @@ export default function OrderTypeBand() {
   return (
     <aside
       className={`occ-band occ-band--${occasionTheme}`}
-      aria-label={`You are ordering for ${occasion.name}`}
+      aria-label={t("label", { event: occasion.name })}
     >
       <Art className="occ-band-art occ-band-art--l" />
       <div className="occ-band-inner">
@@ -35,7 +37,7 @@ export default function OrderTypeBand() {
         ) : (
           <Glint className="occ-band-icon" />
         )}
-        <span className="occ-band-name">{occasion.name} order</span>
+        <span className="occ-band-name">{t("order", { event: occasion.name })}</span>
         {occasion.delivery_window_label && (
           <span className="occ-band-part">
             <i className="occ-band-sep" aria-hidden="true" />
@@ -45,11 +47,13 @@ export default function OrderTypeBand() {
         {percent > 0 && (
           <span className="occ-band-part">
             <i className="occ-band-sep" aria-hidden="true" />
-            <span className="occ-band-meta">+{percent}% holiday rate</span>
+            <span className="occ-band-meta">
+              {tOccasion("rate", { percent: String(percent) })}
+            </span>
           </span>
         )}
         <Link href="/shop/#order-type" className="occ-band-change">
-          Change
+          {t("change")}
         </Link>
       </div>
       <Art className="occ-band-art occ-band-art--r" />

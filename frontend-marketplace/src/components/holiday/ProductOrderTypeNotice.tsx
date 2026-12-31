@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useSeason } from "@/contexts/SeasonContext";
 import {
   eventsForProduct,
-  festiveAvailabilityLabel,
+  festiveAvailabilityKey,
   productAvailableForOccasion,
   type ProductAvailability,
 } from "@/lib/holidayApi";
@@ -28,6 +29,7 @@ export default function ProductOrderTypeNotice({
   availableFor,
   className = "",
 }: ProductOrderTypeNoticeProps) {
+  const t = useTranslations("holiday");
   const { events, occasion, occasionReady, setOccasion } = useSeason();
   const [pendingId, setPendingId] = useState<number | null>(null);
 
@@ -36,7 +38,8 @@ export default function ProductOrderTypeNotice({
   }
 
   const regularOnly = availableFor === "regular";
-  const label = regularOnly ? "regular" : (festiveAvailabilityLabel(availableFor) ?? "festive");
+  const kind = regularOnly ? "regular" : (festiveAvailabilityKey(availableFor) ?? "festive");
+  const availability = t(`availableOnly.${kind}`);
   const targets = eventsForProduct(availableFor, events);
 
   /** ``eventId`` null switches back to a regular order. */
@@ -59,12 +62,13 @@ export default function ProductOrderTypeNotice({
       }}
     >
       <p className="font-semibold">
-        Available for {label} orders only
-        {occasion ? ` — you are ordering for ${occasion.name}.` : "."}
+        {occasion
+          ? t("notice.withOccasion", { availability, event: occasion.name })
+          : t("notice.withoutOccasion", { availability })}
       </p>
       {regularOnly ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span>Switch to a regular order to add it to your basket:</span>
+          <span>{t("notice.switchToRegular")}</span>
           <button
             type="button"
             disabled={pendingId !== null}
@@ -75,12 +79,12 @@ export default function ProductOrderTypeNotice({
               color: "var(--btn-primary-fg)",
             }}
           >
-            {pendingId === REGULAR_PENDING ? "Switching…" : "Order as regular"}
+            {pendingId === REGULAR_PENDING ? t("notice.switching") : t("notice.orderAsRegular")}
           </button>
         </div>
       ) : targets.length > 0 ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span>Switch your order type to add it to your basket:</span>
+          <span>{t("notice.switchType")}</span>
           {targets.map((event) => (
             <button
               key={event.id}
@@ -93,12 +97,16 @@ export default function ProductOrderTypeNotice({
                 color: "var(--btn-primary-fg)",
               }}
             >
-              {pendingId === event.id ? "Switching…" : `Order for ${event.name}`}
+              {pendingId === event.id
+                ? t("notice.switching")
+                : t("notice.orderFor", { event: event.name })}
             </button>
           ))}
         </div>
       ) : (
-        <p className="mt-1">{label} ordering isn&apos;t open right now.</p>
+        <p className="mt-1">
+          {t(`notice.notOpen.${kind === "regular" ? "festive" : kind}`)}
+        </p>
       )}
     </div>
   );

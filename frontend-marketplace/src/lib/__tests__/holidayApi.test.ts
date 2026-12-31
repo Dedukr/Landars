@@ -1,7 +1,7 @@
 import {
   eventsForProduct,
   isOccasionDecorated,
-  festiveAvailabilityLabel,
+  festiveAvailabilityKey,
   holidayFeeAmount,
   orderTypeErrorMessage,
   percentOf,
@@ -98,11 +98,12 @@ describe("product availability by order type", () => {
   });
 
   it("labels festive products only", () => {
-    expect(festiveAvailabilityLabel("all")).toBeNull();
-    expect(festiveAvailabilityLabel(undefined)).toBeNull();
-    expect(festiveAvailabilityLabel("christmas")).toBe("Christmas");
-    expect(festiveAvailabilityLabel("new_year")).toBe("New Year");
-    expect(festiveAvailabilityLabel("christmas_new_year")).toBe("Christmas & New Year");
+    expect(festiveAvailabilityKey("all")).toBeNull();
+    expect(festiveAvailabilityKey("regular")).toBeNull();
+    expect(festiveAvailabilityKey(undefined)).toBeNull();
+    expect(festiveAvailabilityKey("christmas")).toBe("christmas");
+    expect(festiveAvailabilityKey("new_year")).toBe("new_year");
+    expect(festiveAvailabilityKey("christmas_new_year")).toBe("christmas_new_year");
   });
 
   it("reads the server's refusal message", () => {

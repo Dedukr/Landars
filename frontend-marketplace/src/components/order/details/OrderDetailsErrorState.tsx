@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ export function OrderDetailsErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const t = useTranslations("orderDetails");
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center px-4 pb-28 pt-12"
@@ -41,7 +43,7 @@ export function OrderDetailsErrorState({
           />
         </div>
         <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-          Something went wrong
+          {t("error.title")}
         </h1>
         <p
           className="mt-2 text-sm leading-relaxed"
@@ -52,17 +54,17 @@ export function OrderDetailsErrorState({
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           {onRetry ? (
             <Button type="button" variant="primary" size="lg" onClick={onRetry}>
-              Try again
+              {t("common.tryAgain")}
             </Button>
           ) : null}
           <Link href="/orders" className={cn(linkOutline)}>
-            My orders
+            {t("common.myOrders")}
           </Link>
           <Link
             href="/shop"
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-[var(--btn-primary)] transition-colors hover:bg-[var(--btn-primary)]/10 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2 sm:w-auto"
           >
-            Back to shop
+            {t("common.backToShop")}
           </Link>
         </div>
       </div>

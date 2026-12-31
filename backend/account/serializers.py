@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from .models import Address, BillingAddress, CustomUser, PaymentInformation, Profile
@@ -125,19 +126,19 @@ class PaymentInformationSerializer(serializers.ModelSerializer):
     def validate_card_number(self, value):
         """Validate card number format"""
         if value and len(value.replace(" ", "")) < 13:
-            raise serializers.ValidationError("Card number must be at least 13 digits")
+            raise serializers.ValidationError(gettext("Card number must be at least 13 digits"))
         return value
 
     def validate_expiry_month(self, value):
         """Validate expiry month"""
         if value and (value < 1 or value > 12):
-            raise serializers.ValidationError("Expiry month must be between 1 and 12")
+            raise serializers.ValidationError(gettext("Expiry month must be between 1 and 12"))
         return value
 
     def validate_expiry_year(self, value):
         """Validate expiry year"""
         if value and value < 2024:
-            raise serializers.ValidationError("Expiry year must be 2024 or later")
+            raise serializers.ValidationError(gettext("Expiry year must be 2024 or later"))
         return value
 
     def validate(self, data):
@@ -151,7 +152,7 @@ class PaymentInformationSerializer(serializers.ModelSerializer):
                 .exists()
             ):
                 raise serializers.ValidationError(
-                    "Another payment method is already set as default"
+                    gettext("Another payment method is already set as default")
                 )
         return data
 

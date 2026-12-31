@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { HolidayEvent } from "@/lib/holidayApi";
 
 interface OccasionBadgeProps {
@@ -12,14 +13,15 @@ export default function OccasionBadge({
   size = "sm",
   className = "",
 }: OccasionBadgeProps) {
+  const t = useTranslations("holiday");
   if (!event) return null;
   return (
     <span
       className={`season-tag season-tag--${event.theme} season-tag--${size} ${className}`.trim()}
-      title={`${event.name} order`}
+      title={t("occasionOrder", { label: event.name })}
     >
       <span className="season-tag-hole" aria-hidden="true" />
-      {event.label} order
+      {t("occasionOrder", { label: event.label })}
     </span>
   );
 }

@@ -136,6 +136,12 @@ export interface EmailValidationResult {
   suggestions?: string[];
 }
 
+/** `useTranslations("emailValidation")`; messages follow the page's language. */
+export type EmailValidationTranslator = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
 export interface EmailValidationOptions {
   allowDisposable?: boolean;
   checkTypos?: boolean;
@@ -148,6 +154,7 @@ export interface EmailValidationOptions {
  */
 export function validateEmail(
   email: string,
+  t: EmailValidationTranslator,
   options: EmailValidationOptions = {}
 ): EmailValidationResult {
   const {
@@ -161,7 +168,7 @@ export function validateEmail(
   if (!email || typeof email !== "string") {
     return {
       isValid: false,
-      error: "Email address is required",
+      error: t("required"),
     };
   }
 
@@ -172,14 +179,14 @@ export function validateEmail(
   if (trimmedEmail.length < minLength) {
     return {
       isValid: false,
-      error: `Email address must be at least ${minLength} characters long`,
+      error: t("tooShort", { min: String(minLength) }),
     };
   }
 
   if (trimmedEmail.length > maxLength) {
     return {
       isValid: false,
-      error: `Email address must be no more than ${maxLength} characters long`,
+      error: t("tooLong", { max: String(maxLength) }),
     };
   }
 
@@ -187,7 +194,7 @@ export function validateEmail(
   if (!trimmedEmail.includes("@")) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -196,7 +203,7 @@ export function validateEmail(
   if (atCount > 1) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -207,7 +214,7 @@ export function validateEmail(
   if (!localPart || localPart.length === 0) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -215,7 +222,7 @@ export function validateEmail(
     // RFC 5321 limit
     return {
       isValid: false,
-      error: "Local part of email address is too long (max 64 characters)",
+      error: t("localPartTooLong"),
     };
   }
 
@@ -223,7 +230,7 @@ export function validateEmail(
   if (!domain || domain.length === 0) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -231,7 +238,7 @@ export function validateEmail(
     // RFC 5321 limit
     return {
       isValid: false,
-      error: "Domain part of email address is too long (max 253 characters)",
+      error: t("domainTooLong"),
     };
   }
 
@@ -239,7 +246,7 @@ export function validateEmail(
   if (trimmedEmail.includes("..")) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -247,7 +254,7 @@ export function validateEmail(
   if (localPart.startsWith(".") || localPart.endsWith(".")) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -255,7 +262,7 @@ export function validateEmail(
   if (domain.startsWith(".") || domain.endsWith(".")) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -263,7 +270,7 @@ export function validateEmail(
   if (!domain.includes(".")) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -271,7 +278,7 @@ export function validateEmail(
   if (!EMAIL_REGEX.test(trimmedEmail)) {
     return {
       isValid: false,
-      error: "Enter a valid email address",
+      error: t("invalid"),
     };
   }
 
@@ -279,8 +286,8 @@ export function validateEmail(
   if (!allowDisposable && isDisposableEmail(trimmedEmail)) {
     return {
       isValid: false,
-      error: "Disposable email addresses are not allowed",
-      warning: "Please use a permanent email address",
+      error: t("disposable"),
+      warning: t("disposableHint"),
     };
   }
 
@@ -290,7 +297,7 @@ export function validateEmail(
     if (typoSuggestion) {
       return {
         isValid: true,
-        warning: `Did you mean ${typoSuggestion}?`,
+        warning: t("didYouMean", { suggestion: typoSuggestion }),
         suggestions: [typoSuggestion],
       };
     }
@@ -381,9 +388,12 @@ export function isMajorEmailProvider(email: string): boolean {
 /**
  * Real-time email validation for form inputs
  */
-export function createEmailValidator(options: EmailValidationOptions = {}) {
+export function createEmailValidator(
+  t: EmailValidationTranslator,
+  options: EmailValidationOptions = {}
+) {
   return (email: string): EmailValidationResult => {
-    return validateEmail(email, options);
+    return validateEmail(email, t, options);
   };
 }
 
@@ -392,6 +402,7 @@ export function createEmailValidator(options: EmailValidationOptions = {}) {
  */
 export function createDebouncedEmailValidator(
   callback: (result: EmailValidationResult) => void,
+  t: EmailValidationTranslator,
   delay: number = 500,
   options: EmailValidationOptions = {}
 ) {
@@ -400,7 +411,7 @@ export function createDebouncedEmailValidator(
   return (email: string) => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => {
-      const result = validateEmail(email, options);
+      const result = validateEmail(email, t, options);
       callback(result);
     }, delay);
   };

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import {
   type ShopListingFilters,
   type ShopStorageFilter,
@@ -23,10 +25,13 @@ export interface ShopCategoryRecord extends ShopFilterGroupRowFields {
   top_seller_sold_quantity?: number | null;
 }
 
-const STORAGE_OPTIONS: Array<{ value: ShopStorageFilter; label: string }> = [
-  { value: "", label: "All products" },
-  { value: "frozen", label: "Frozen" },
-  { value: "ready", label: "Fresh" },
+const STORAGE_OPTIONS: Array<{
+  value: ShopStorageFilter;
+  labelKey: "storageAll" | "storageFrozen" | "storageFresh";
+}> = [
+  { value: "", labelKey: "storageAll" },
+  { value: "frozen", labelKey: "storageFrozen" },
+  { value: "ready", labelKey: "storageFresh" },
 ];
 
 interface ShopFilterPanelContentProps {
@@ -42,6 +47,8 @@ export function ShopFilterPanelContent({
   categories,
   categoriesLoading,
 }: ShopFilterPanelContentProps) {
+  const t = useTranslations("shop.filters");
+  const localeTag = useLocaleTag();
   const [collapseCategory, setCollapseCategory] = useState(true);
   const [collapseStorage, setCollapseStorage] = useState(true);
   const [collapsePrice, setCollapsePrice] = useState(true);
@@ -68,10 +75,10 @@ export function ShopFilterPanelContent({
       map[parentId].push(cat);
     }
     for (const parentId of Object.keys(map)) {
-      map[Number(parentId)].sort((a, b) => a.name.localeCompare(b.name));
+      map[Number(parentId)].sort((a, b) => a.name.localeCompare(b.name, localeTag));
     }
     return map;
-  }, [categories]);
+  }, [categories, localeTag]);
 
   const rootCategories = useMemo(
     () =>
@@ -81,9 +88,9 @@ export function ShopFilterPanelContent({
           const aGroup = isShopFilterGroupHeaderRow(a.id);
           const bGroup = isShopFilterGroupHeaderRow(b.id);
           if (aGroup !== bGroup) return aGroup ? -1 : 1;
-          return a.name.localeCompare(b.name);
+          return a.name.localeCompare(b.name, localeTag);
         }),
-    [categories]
+    [categories, localeTag]
   );
 
   /** Category ids a row stands for: a group's categories, a parent's children. */
@@ -225,12 +232,14 @@ export function ShopFilterPanelContent({
           onClick={() => setCollapseStorage((v) => !v)}
           aria-expanded={collapseStorage}
         >
-          Fresh or frozen
-          <span className="text-xs font-normal opacity-70">{collapseStorage ? "Hide" : "Show"}</span>
+          {t("storageTitle")}
+          <span className="text-xs font-normal opacity-70">
+            {collapseStorage ? t("hide") : t("show")}
+          </span>
         </button>
         {collapseStorage && (
           <fieldset className="flex flex-col gap-0.5 pl-1 py-1">
-            <legend className="sr-only">Fresh or frozen</legend>
+            <legend className="sr-only">{t("storageTitle")}</legend>
             {STORAGE_OPTIONS.map((option) => (
               <label
                 key={option.value || "all"}
@@ -246,7 +255,7 @@ export function ShopFilterPanelContent({
                     setFilters((prev) => ({ ...prev, storage: option.value, storageTile: false }))
                   }
                 />
-                <span>{option.label}</span>
+                <span>{t(option.labelKey)}</span>
               </label>
             ))}
             <label className="flex items-center gap-2.5 cursor-pointer py-1.5 mt-1 text-sm">
@@ -259,7 +268,7 @@ export function ShopFilterPanelContent({
                   setFilters((prev) => ({ ...prev, shipsByPost: e.target.checked }))
                 }
               />
-              <span>Can be sent by post</span>
+              <span>{t("byPost")}</span>
             </label>
           </fieldset>
         )}
@@ -275,18 +284,20 @@ export function ShopFilterPanelContent({
           onClick={() => setCollapseCategory((v) => !v)}
           aria-expanded={collapseCategory}
         >
-          Categories
-          <span className="text-xs font-normal opacity-70">{collapseCategory ? "Hide" : "Show"}</span>
+          {t("categoriesTitle")}
+          <span className="text-xs font-normal opacity-70">
+            {collapseCategory ? t("hide") : t("show")}
+          </span>
         </button>
         {collapseCategory && (
           <div className="flex flex-col gap-0.5 pl-1 rounded-lg py-2">
             {categoriesLoading ? (
               <p className="text-sm animate-pulse" style={{ color: "var(--muted-foreground)" }}>
-                Loading categories…
+                {t("categoriesLoading")}
               </p>
             ) : categories.length === 0 ? (
               <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                No categories available.
+                {t("categoriesEmpty")}
               </p>
             ) : (
               rootCategories.map((cat) => {
@@ -313,18 +324,20 @@ export function ShopFilterPanelContent({
           onClick={() => setCollapsePrice((v) => !v)}
           aria-expanded={collapsePrice}
         >
-          Price (GBP)
-          <span className="text-xs font-normal opacity-70">{collapsePrice ? "Hide" : "Show"}</span>
+          {t("priceTitle")}
+          <span className="text-xs font-normal opacity-70">
+            {collapsePrice ? t("hide") : t("show")}
+          </span>
         </button>
         {collapsePrice && (
           <div className="space-y-3">
             <p className="text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-              Uses product price from the catalogue. Leave max empty for no upper limit.
+              {t("priceHint")}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="shop-price-min" className="text-xs font-medium block mb-1" style={{ color: "var(--muted-foreground)" }}>
-                  Min
+                  {t("priceMin")}
                 </label>
                 <input
                   id="shop-price-min"
@@ -345,7 +358,7 @@ export function ShopFilterPanelContent({
               </div>
               <div>
                 <label htmlFor="shop-price-max" className="text-xs font-medium block mb-1" style={{ color: "var(--muted-foreground)" }}>
-                  Max
+                  {t("priceMax")}
                 </label>
                 <input
                   id="shop-price-max"
@@ -353,7 +366,7 @@ export function ShopFilterPanelContent({
                   inputMode="decimal"
                   min={0}
                   step={0.01}
-                  placeholder="Any"
+                  placeholder={t("priceAny")}
                   value={maxStr}
                   onChange={(e) => setMaxStr(e.target.value)}
                   className="w-full rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -367,11 +380,11 @@ export function ShopFilterPanelContent({
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="primary" onClick={applyPrice}>
-                Apply price
+                {t("applyPrice")}
               </Button>
               {priceFiltered && (
                 <Button type="button" size="sm" variant="outline" onClick={clearPriceFilter}>
-                  Clear price
+                  {t("clearPrice")}
                 </Button>
               )}
             </div>

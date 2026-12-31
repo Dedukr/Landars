@@ -30,6 +30,8 @@ from django.db.models import (
 )
 from django.db.models.functions import RowNumber
 
+from localization.content import storage_label, tr
+
 DESCRIPTION_PREVIEW_CHARS = 240
 
 
@@ -153,20 +155,28 @@ def search_filter(term: str) -> Q:
     """
     from api.models import Product
 
-    match = (
-        Q(name__icontains=term)
-        | Q(family__name__icontains=term)
-        | Q(filling__icontains=term)
-        | Q(
-            pk__in=Product.categories.through.objects.filter(
-                productcategory__name__icontains=term
-            ).values("product_id")
+    # Every language is searched whatever the page's language: a Russian speaker on the
+    # English page who types "пельмени" still finds the dumplings.
+    match = Q()
+    for suffix in ("", "_ru", "_uk"):
+        match |= (
+            Q(**{f"name{suffix}__icontains": term})
+            | Q(**{f"family__name{suffix}__icontains": term})
+            | Q(**{f"filling{suffix}__icontains": term})
+            | Q(
+                pk__in=Product.categories.through.objects.filter(
+                    **{f"productcategory__name{suffix}__icontains": term}
+                ).values("product_id")
+            )
         )
-    )
     # "frozen" / "fresh" (the labels) and "ready" (the stored value) match by storage.
     word = term.strip().lower()
     by_word = {v: v for v in Product.Storage.values}
     by_word.update({label.lower(): value for value, label in Product.Storage.choices})
+    for language in ("ru", "uk"):
+        by_word.update(
+            {storage_label(value, language).lower(): value for value in Product.Storage.values}
+        )
     if word in by_word:
         match |= Q(storage=by_word[word])
     return match
@@ -180,7 +190,12 @@ def search_relevance(terms: list[str]):
     """
     name_match = Q()
     for term in terms:
-        name_match &= Q(name__icontains=term) | Q(family__name__icontains=term)
+        term_match = Q()
+        for suffix in ("", "_ru", "_uk"):
+            term_match |= Q(**{f"name{suffix}__icontains": term}) | Q(
+                **{f"family__name{suffix}__icontains": term}
+            )
+        name_match &= term_match
     return Case(
         When(name_match, then=Value(0)),
         default=Value(1),
@@ -217,9 +232,11 @@ def _preview(text: str | None) -> str:
 
 
 def _option_sort_key(entry: dict) -> tuple:
+    # Ordered by the English source, so a card lists its versions in the same order in
+    # every language.
     return (
-        entry["filling"].lower(),
-        entry["size"].lower(),
+        entry["_sort"][0].lower(),
+        entry["_sort"][1].lower(),
         0 if entry["storage"] == "ready" else 1,
         entry["id"],
     )
@@ -280,13 +297,14 @@ def build_options_map(
             {
                 "id": member.id,
                 "slug": member.slug,
-                "name": member.name,
-                "filling": member.filling,
-                "size": member.size,
+                "name": tr(member, "name"),
+                "filling": tr(member, "filling"),
+                "size": tr(member, "size"),
                 "storage": member.storage,
-                "storage_label": member.get_storage_display(),
+                "storage_label": storage_label(member.storage),
                 "price": str(member.price),
-                "description": _preview(member.description),
+                "description": _preview(tr(member, "description")),
+                "_sort": (member.filling, member.size),
                 "primary_image": images[0].image_url if images else None,
                 "promo_group": member.promo_group,
                 "ships_by_post": member.ships_by_post,
@@ -316,12 +334,15 @@ def build_options_map(
         result[product.id] = {
             "family": {
                 "id": family.id,
-                "name": family.name,
-                "filling_label": family.filling_label,
-                "size_label": family.size_label,
+                "name": tr(family, "name"),
+                "filling_label": tr(family, "filling_label"),
+                "size_label": tr(family, "size_label"),
                 "fallback_image": family.image_url or None,
             },
-            "options": sorted(options, key=_option_sort_key),
+            "options": [
+                {k: v for k, v in o.items() if k != "_sort"}
+                for o in sorted(options, key=_option_sort_key)
+            ],
         }
     return result
 

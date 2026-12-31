@@ -1,13 +1,11 @@
+import { useTranslations } from "next-intl";
 import { CheckCircle2 } from "lucide-react";
 
-const ITEMS = [
-  "Simple ordering process",
-  "Clear product information",
-  "Fresh selection",
-  "Easy to browse",
-] as const;
+const ITEM_KEYS = ["ordering", "information", "fresh", "browse"] as const;
 
 export default function ProductTrustStrip() {
+  const t = useTranslations("product.trust");
+  const ITEMS = ITEM_KEYS.map((key) => t(key));
   return (
     <div
       className="rounded-xl border p-4 sm:p-5"
@@ -20,7 +18,7 @@ export default function ProductTrustStrip() {
         className="text-xs font-semibold uppercase tracking-wider mb-3"
         style={{ color: "var(--muted-foreground)" }}
       >
-        Why shop with us
+        {t("title")}
       </p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {ITEMS.map((label) => (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 function SkeletonBlock({
   className,
   style,
@@ -49,11 +51,12 @@ function CartItemSkeleton() {
 }
 
 export default function CartLoadingState() {
+  const t = useTranslations("cart");
   return (
     <div
       className="lg:grid lg:grid-cols-12 lg:gap-x-8 lg:items-start"
       aria-busy="true"
-      aria-label="Loading your basket"
+      aria-label={t("loading")}
     >
       {/* Items skeleton */}
       <div className="lg:col-span-8">

@@ -1,5 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import { Award, ShieldCheck, Package, ChevronRight } from "lucide-react";
 import { StarDisplay } from "./StarRating";
 import ReviewTypeBadge from "./ReviewTypeBadge";
@@ -20,17 +22,23 @@ function getInitials(name: string): string {
   );
 }
 
-export function formatReviewDate(iso: string): string {
+/**
+ * "Today", "Yesterday", "3 days ago", "2 weeks ago", "5 months ago", then "Mar 2024".
+ * Intl supplies the wording and plural forms for each language (CLDR), e.g. "позавчера".
+ */
+export function formatReviewDate(iso: string, locale = "en-GB"): string {
   const d = new Date(iso);
-  const diff = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  if (diff < 7) return `${diff} days ago`;
-  if (diff < 30)
-    return `${Math.floor(diff / 7)} week${Math.floor(diff / 7) > 1 ? "s" : ""} ago`;
-  if (diff < 365)
-    return `${Math.floor(diff / 30)} month${Math.floor(diff / 30) > 1 ? "s" : ""} ago`;
-  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  // A clock a little ahead of the server must not read as "in 1 day".
+  const diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 86_400_000));
+  if (diff >= 365) return d.toLocaleDateString(locale, { month: "short", year: "numeric" });
+  const text =
+    diff < 7
+      ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-diff, "day")
+      : new Intl.RelativeTimeFormat(locale, { numeric: "always" }).format(
+          diff < 30 ? -Math.floor(diff / 7) : -Math.floor(diff / 30),
+          diff < 30 ? "week" : "month"
+        );
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
@@ -66,6 +74,8 @@ interface ReviewCardProps {
 }
 
 export default function ReviewCard({ review, maxCommentLength = 200 }: ReviewCardProps) {
+  const t = useTranslations("reviews");
+  const localeTag = useLocaleTag();
   const hasProductLink = review.review_type === "product" && review.product_slug;
   const comment =
     maxCommentLength > 0 && review.comment.length > maxCommentLength
@@ -88,14 +98,14 @@ export default function ReviewCard({ review, maxCommentLength = 200 }: ReviewCar
             {review.user_name}
           </p>
           <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-            {formatReviewDate(review.created_at)}
+            {formatReviewDate(review.created_at, localeTag)}
           </p>
         </div>
         {review.is_featured && (
           <Award
             className="w-4 h-4 shrink-0"
             style={{ color: "#f59e0b" }}
-            aria-label="Featured review"
+            aria-label={t("featured")}
           />
         )}
       </div>
@@ -114,7 +124,7 @@ export default function ReviewCard({ review, maxCommentLength = 200 }: ReviewCar
             }}
           >
             <ShieldCheck className="w-3 h-3" aria-hidden />
-            Verified
+            {t("verified")}
           </span>
         )}
       </div>
@@ -131,7 +141,7 @@ export default function ReviewCard({ review, maxCommentLength = 200 }: ReviewCar
         className={`text-sm leading-relaxed flex-1 ${!comment ? "italic" : ""}`}
         style={{ color: comment ? "var(--foreground)" : "var(--muted-foreground)" }}
       >
-        {comment || "No comment provided."}
+        {comment || t("noComment")}
       </p>
 
       <ReviewPhotoGallery images={review.images} />

@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 import { Heart, ShoppingCart, X } from "lucide-react";
 import { getAuthUrl } from "@/utils/authHelpers";
 
@@ -15,22 +15,10 @@ interface SignInPopupProps {
   variant?: SignInPopupVariant;
 }
 
-const COPY: Record<
-  SignInPopupVariant,
-  { title: string; description: string; Icon: typeof Heart }
-> = {
-  wishlist: {
-    title: "Sign in to save favorites",
-    description:
-      "Create an account or sign in to add items to your wishlist and keep track of your favorite products.",
-    Icon: Heart,
-  },
-  cart: {
-    title: "Sign in to add to your basket",
-    description:
-      "Create an account or sign in to add items to your basket and checkout when you are ready.",
-    Icon: ShoppingCart,
-  },
+/** Text comes from `signInPopup.<variant>.*`. */
+const ICONS: Record<SignInPopupVariant, typeof Heart> = {
+  wishlist: Heart,
+  cart: ShoppingCart,
 };
 
 const SignInPopup: React.FC<SignInPopupProps> = ({
@@ -38,10 +26,13 @@ const SignInPopup: React.FC<SignInPopupProps> = ({
   onClose,
   variant = "wishlist",
 }) => {
+  const t = useTranslations("signInPopup");
   const pathname = usePathname();
   const signInUrl = getAuthUrl({ mode: "signin", next: pathname });
   const signUpUrl = getAuthUrl({ mode: "signup", next: pathname });
-  const { title, description, Icon } = COPY[variant];
+  const title = t(`${variant}.title`);
+  const description = t(`${variant}.description`);
+  const Icon = ICONS[variant];
 
   if (!isOpen) return null;
 
@@ -82,7 +73,7 @@ const SignInPopup: React.FC<SignInPopupProps> = ({
             background: "var(--sidebar-bg)",
             border: "1px solid var(--sidebar-border)",
           }}
-          aria-label="Close"
+          aria-label={t("close")}
         >
           <X className="h-5 w-5" aria-hidden />
         </button>
@@ -142,7 +133,7 @@ const SignInPopup: React.FC<SignInPopupProps> = ({
               }}
               onClick={onClose}
             >
-              Sign In
+              {t("signIn")}
             </Link>
 
             <Link
@@ -162,7 +153,7 @@ const SignInPopup: React.FC<SignInPopupProps> = ({
               }}
               onClick={onClose}
             >
-              Create Account
+              {t("createAccount")}
             </Link>
           </div>
         </div>

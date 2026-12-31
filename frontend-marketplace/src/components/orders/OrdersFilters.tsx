@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { CalendarRange, RotateCcw, Search } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import SortList, { type SortOption } from "@/components/SortList";
@@ -29,12 +30,6 @@ interface OrdersFiltersProps {
   onReset: () => void;
 }
 
-const sortOptions: SortOption[] = ORDER_SORT_OPTIONS.map((o) => ({
-  value: o.value,
-  label: o.label,
-  icon: o.value.startsWith("-") ? "↓" : "↑",
-}));
-
 const OrdersFilters = memo(function OrdersFilters({
   searchQuery,
   statusChip,
@@ -50,6 +45,16 @@ const OrdersFilters = memo(function OrdersFilters({
   onDateToChange,
   onReset,
 }: OrdersFiltersProps) {
+  const t = useTranslations("orders");
+  const sortOptions: SortOption[] = useMemo(
+    () =>
+      ORDER_SORT_OPTIONS.map((o) => ({
+        value: o.value,
+        label: t(`sort.${o.labelKey}`),
+        icon: o.value.startsWith("-") ? "↓" : "↑",
+      })),
+    [t]
+  );
   const handleSearch = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onSearchChange(e.target.value);
@@ -65,12 +70,12 @@ const OrdersFilters = memo(function OrdersFilters({
     dateTo !== "";
 
   return (
-    <section aria-label="Filter orders" className="mb-4 sm:mb-5">
+    <section aria-label={t("list.filtersLabel")} className="mb-4 sm:mb-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <Input
             type="search"
-            placeholder="Search by order number…"
+            placeholder={t("filters.searchPlaceholder")}
             value={searchQuery}
             onChange={handleSearch}
             fullWidth
@@ -78,7 +83,7 @@ const OrdersFilters = memo(function OrdersFilters({
             autoComplete="off"
             className="rounded-xl"
             inputMode="numeric"
-            aria-label="Search by order number"
+            aria-label={t("filters.searchLabel")}
           />
         </div>
         <div className="sm:w-[14rem] sm:shrink-0">
@@ -86,7 +91,7 @@ const OrdersFilters = memo(function OrdersFilters({
             options={sortOptions}
             value={sort}
             onChange={onSortChange}
-            placeholder="Sort orders…"
+            placeholder={t("filters.sortPlaceholder")}
             className="w-full min-h-[44px]"
           />
         </div>
@@ -95,7 +100,7 @@ const OrdersFilters = memo(function OrdersFilters({
       <div
         className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scroll-smooth"
         role="tablist"
-        aria-label="Filter by order status"
+        aria-label={t("filters.statusLabel")}
       >
         {ORDER_STATUS_CHIP_OPTIONS.map((chip) => {
           const selected = statusChip === chip.value;
@@ -116,7 +121,7 @@ const OrdersFilters = memo(function OrdersFilters({
                 borderColor: selected ? "var(--btn-primary)" : "var(--sidebar-border)",
               }}
             >
-              {chip.label}
+              {t(chip.labelKey)}
             </button>
           );
         })}
@@ -128,8 +133,8 @@ const OrdersFilters = memo(function OrdersFilters({
           style={{ color: "var(--primary)" }}
         >
           <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="group-open:hidden">Date range</span>
-          <span className="hidden group-open:inline">Hide date range</span>
+          <span className="group-open:hidden">{t("filters.dateRange")}</span>
+          <span className="hidden group-open:inline">{t("filters.hideDateRange")}</span>
         </summary>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -138,7 +143,7 @@ const OrdersFilters = memo(function OrdersFilters({
               className="mb-1.5 block text-xs font-medium"
               style={{ color: "var(--foreground)" }}
             >
-              From
+              {t("filters.from")}
             </label>
             <input
               id="orders-date-from"
@@ -159,7 +164,7 @@ const OrdersFilters = memo(function OrdersFilters({
               className="mb-1.5 block text-xs font-medium"
               style={{ color: "var(--foreground)" }}
             >
-              To
+              {t("filters.to")}
             </label>
             <input
               id="orders-date-to"
@@ -185,8 +190,8 @@ const OrdersFilters = memo(function OrdersFilters({
             role="status"
           >
             {resultCount === totalCount && !hasActiveFilters
-              ? `${totalCount} order${totalCount === 1 ? "" : "s"}`
-              : `Showing ${resultCount} of ${totalCount} order${totalCount === 1 ? "" : "s"}`}
+              ? t("filters.count", { count: totalCount })
+              : t("filters.showing", { total: totalCount, shown: resultCount })}
           </p>
         ) : (
           <span aria-hidden />
@@ -199,7 +204,7 @@ const OrdersFilters = memo(function OrdersFilters({
             style={{ color: "var(--primary)" }}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-            Reset filters
+            {t("filters.reset")}
           </button>
         ) : null}
       </div>

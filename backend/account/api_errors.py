@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import math
 
+from django.utils.translation import ngettext
 from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -49,9 +50,17 @@ def error_response(request, message: str, *, code: str, status_code: int, **extr
 def throttled_message(wait: int) -> str:
     """Human wording; clients must branch on ``code``/``retry_after``, never on this."""
     if wait >= 120:
-        return f"Too many attempts. Please wait about {math.ceil(wait / 60)} minutes and try again."
-    unit = "second" if wait == 1 else "seconds"
-    return f"Too many attempts. Please wait {wait} {unit} and try again."
+        minutes = math.ceil(wait / 60)
+        return ngettext(
+            "Too many attempts. Please wait about %(minutes)d minute and try again.",
+            "Too many attempts. Please wait about %(minutes)d minutes and try again.",
+            minutes,
+        ) % {"minutes": minutes}
+    return ngettext(
+        "Too many attempts. Please wait %(seconds)d second and try again.",
+        "Too many attempts. Please wait %(seconds)d seconds and try again.",
+        wait,
+    ) % {"seconds": wait}
 
 
 def _friendly_throttled(exc: Throttled, request, response: Response) -> Response:

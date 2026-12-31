@@ -1,7 +1,8 @@
 "use client";
 
 import React, { memo } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Heart } from "lucide-react";
 import ShopProductImage from "@/components/shop/ShopProductImage";
 import { Button } from "@/components/ui/Button";
@@ -80,6 +81,7 @@ function ShopProductCard({
   onRemoveFromCart,
   onOptionSelect,
 }: ShopProductCardProps) {
+  const t = useTranslations("productCard");
   const urls = collectImageUrls(product);
   const mainImage = urls[0] ?? product.family?.fallback_image ?? null;
   const categoryLabel =
@@ -91,7 +93,7 @@ function ShopProductCard({
   const priceNum = product.price ? parseFloat(String(product.price)) : NaN;
   const priceDisplay = Number.isFinite(priceNum)
     ? `£${priceNum.toFixed(2)}`
-    : "See details";
+    : t("seeDetails");
 
   // A size card stands for the whole dish, so it is titled by the dish, not by the size
   // that happens to be selected; every other card is one product.
@@ -134,9 +136,9 @@ function ShopProductCard({
           aria-label={
             user
               ? inWishlist
-                ? "Remove from wishlist"
-                : "Save to wishlist"
-              : "Sign in to save to wishlist"
+                ? t("wishlistRemove")
+                : t("wishlistSave")
+              : t("wishlistSignIn")
           }
           aria-pressed={inWishlist}
         >
@@ -152,7 +154,7 @@ function ShopProductCard({
         href={productHref(product)}
         prefetch={false}
         className="relative block shrink-0 aspect-square w-full outline-none bg-[var(--sidebar-bg)]"
-        aria-label={`View ${product.name}`}
+        aria-label={t("view", { name: product.name })}
       >
         <ShopProductImage src={mainImage} alt={product.name} />
         <StorageBadge
@@ -190,7 +192,7 @@ function ShopProductCard({
                 color: "var(--muted-foreground)",
               }}
             >
-              {urls.length} photos
+              {t("photos", { count: urls.length })}
             </span>
           )}
         </div>
@@ -246,7 +248,7 @@ function ShopProductCard({
                 className="hidden sm:block text-[10px] font-semibold uppercase tracking-wider mb-0.5"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Price
+                {t("price")}
               </p>
               <p
                 className="text-base sm:text-xl font-bold tabular-nums"
@@ -263,7 +265,7 @@ function ShopProductCard({
               className="hidden sm:inline text-sm font-medium underline-offset-4 hover:underline shrink-0"
               style={{ color: "var(--accent)" }}
             >
-              View details
+              {t("viewDetails")}
             </Link>
             <div className="flex-1 min-w-0 flex justify-end">
               {cartItemQuantity > 0 ? (
@@ -282,7 +284,7 @@ function ShopProductCard({
                   onClick={onAddToCart}
                   className="w-full sm:w-auto min-h-[36px] sm:min-h-[44px] text-xs sm:text-sm px-2 sm:px-3"
                 >
-                  {outOfStock ? "Unavailable" : "Add to basket"}
+                  {outOfStock ? t("unavailable") : t("addToBasket")}
                 </Button>
               )}
             </div>

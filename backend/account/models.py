@@ -10,6 +10,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from localization.languages import LANGUAGE_CHOICES
+
 from .email_normalization import normalize_email
 from .name_utils import display_name_from_parts, split_legacy_name
 
@@ -135,6 +137,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         db_index=True,
     )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    preferred_language = models.CharField(
+        max_length=8,
+        choices=LANGUAGE_CHOICES,
+        default="en",
+        db_default="en",
+        help_text="Website language the customer last used; account emails are written in it.",
+    )
     objects = CustomUserManager()
 
     USERNAME_FIELD = "email"  # field used to log in
@@ -173,6 +182,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         # fails full_clean() (e.g. its lowercase twin exists) must not turn
         # login / verify / password reset into HTTP 500.
         update_fields = kwargs.get("update_fields")
+        if self._state.adding:
+            from localization.content import explicit_language
+
+            # An account opened from the Russian site gets Russian emails from the first one.
+            self.preferred_language = explicit_language() or self.preferred_language
         if update_fields and set(update_fields) <= SYSTEM_UPDATE_FIELDS:
             super().save(*args, **kwargs)
         else:
@@ -398,6 +412,8 @@ class PasswordResetToken(models.Model):
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(null=True, blank=True)
     used_at = models.DateTimeField(null=True, blank=True)
+    # Site language of the page the request came from: the email is written in it.
+    language = models.CharField(max_length=8, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["-created_at"]
@@ -413,6 +429,12 @@ class PasswordResetToken(models.Model):
         if not self.token:
             # Generate cryptographically secure token
             self.token = secrets.token_urlsafe(32)
+        if not self.language:
+            from localization.content import explicit_language
+
+            # The page the customer asked from; empty when not asked from a page (admin,
+            # a background reissue): the email then uses the account's language.
+            self.language = explicit_language() or ""
         if not self.expires_at:
             from django.conf import settings
             from django.utils import timezone
@@ -473,6 +495,8 @@ class EmailVerificationToken(models.Model):
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(null=True, blank=True)
     used_at = models.DateTimeField(null=True, blank=True)
+    # Site language of the page the request came from: the email is written in it.
+    language = models.CharField(max_length=8, blank=True, default="", db_default="")
     email_sent_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
@@ -489,6 +513,12 @@ class EmailVerificationToken(models.Model):
         if not self.token:
             # Generate cryptographically secure token
             self.token = secrets.token_urlsafe(32)
+        if not self.language:
+            from localization.content import explicit_language
+
+            # The page the customer asked from; empty when not asked from a page (admin,
+            # a background reissue): the email then uses the account's language.
+            self.language = explicit_language() or ""
         if not self.expires_at:
             from django.conf import settings
             from django.utils import timezone

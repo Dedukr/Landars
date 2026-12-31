@@ -1,0 +1,1084 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Landar's Food storefront\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 15:20+0000\n"
+"PO-Revision-Date: 2026-12-18 15:20+0000\n"
+"Last-Translator: localization app (backend/localization)\n"
+"Language-Team: Russian <support@landarsfood.com>\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: account/address_validation.py:54
+msgid "Address line 1 is required"
+msgstr "Укажите первую строку адреса"
+
+#: account/address_validation.py:56
+msgid "Address line 2 is required"
+msgstr "Укажите вторую строку адреса"
+
+#: account/address_validation.py:58
+msgid "City is required"
+msgstr "Укажите город"
+
+#: account/address_validation.py:60
+msgid "Postal code is required"
+msgstr "Укажите почтовый индекс"
+
+#: account/address_validation.py:62 account/address_validation.py:64
+msgid "Please enter a valid UK postal code"
+msgstr "Введите корректный почтовый индекс UK"
+
+#: account/api_errors.py:55
+#, python-format
+msgid "Too many attempts. Please wait about %(minutes)d minute and try again."
+msgid_plural ""
+"Too many attempts. Please wait about %(minutes)d minutes and try again."
+msgstr[0] ""
+"Слишком много попыток. Подождите около %(minutes)d минуты и попробуйте ещё "
+"раз."
+msgstr[1] ""
+"Слишком много попыток. Подождите около %(minutes)d минут и попробуйте ещё "
+"раз."
+msgstr[2] ""
+"Слишком много попыток. Подождите около %(minutes)d минут и попробуйте ещё "
+"раз."
+msgstr[3] ""
+"Слишком много попыток. Подождите около %(minutes)d минуты и попробуйте ещё "
+"раз."
+
+#: account/api_errors.py:60
+#, python-format
+msgid "Too many attempts. Please wait %(seconds)d second and try again."
+msgid_plural ""
+"Too many attempts. Please wait %(seconds)d seconds and try again."
+msgstr[0] ""
+"Слишком много попыток. Подождите %(seconds)d секунду и попробуйте ещё раз."
+msgstr[1] ""
+"Слишком много попыток. Подождите %(seconds)d секунды и попробуйте ещё раз."
+msgstr[2] ""
+"Слишком много попыток. Подождите %(seconds)d секунд и попробуйте ещё раз."
+msgstr[3] ""
+"Слишком много попыток. Подождите %(seconds)d секунды и попробуйте ещё раз."
+
+#: account/email_utils.py:177
+msgid "Verify Your Email Address"
+msgstr "Подтвердите адрес электронной почты"
+
+#: account/email_utils.py:194
+msgid "Email Verified - Welcome to Landars Food!"
+msgstr "Почта подтверждена — добро пожаловать в Landars Food!"
+
+#: account/email_utils.py:211
+msgid "Password Reset Request"
+msgstr "Запрос на сброс пароля"
+
+#: account/email_utils.py:229
+#: templates/emails/password_reset_confirmation.html:7
+#: templates/emails/password_reset_confirmation.txt:1
+msgid "Password Reset Confirmation"
+msgstr "Пароль изменён"
+
+#: account/latin_validation.py:11
+msgid "Use Latin characters only"
+msgstr "Используйте только латиницу"
+
+#: account/order_names.py:25 account/order_names.py:70
+msgid "First name is required to place an order"
+msgstr "Чтобы оформить заказ, укажите имя"
+
+#: account/order_names.py:33 account/order_names.py:86 account/views.py:743
+#: account/views.py:1234
+#, python-format
+msgid "First name: %(error)s"
+msgstr "Имя: %(error)s"
+
+#: account/order_names.py:46 account/order_names.py:78
+msgid "Surname is required to place an order"
+msgstr "Чтобы оформить заказ, укажите фамилию"
+
+#: account/order_names.py:54 account/order_names.py:94 account/views.py:751
+#: account/views.py:1241
+#, python-format
+msgid "Surname: %(error)s"
+msgstr "Фамилия: %(error)s"
+
+#: account/order_phone.py:25
+msgid "Please provide a valid phone number"
+msgstr "Укажите корректный номер телефона"
+
+#: account/order_phone.py:36
+msgid "Phone number is required to place an order"
+msgstr "Чтобы оформить заказ, укажите номер телефона"
+
+#: account/serializers.py:129
+msgid "Card number must be at least 13 digits"
+msgstr "Номер карты должен содержать не меньше 13 цифр"
+
+#: account/serializers.py:135
+msgid "Expiry month must be between 1 and 12"
+msgstr "Месяц окончания срока действия должен быть от 1 до 12"
+
+#: account/serializers.py:141
+msgid "Expiry year must be 2024 or later"
+msgstr "Год окончания срока действия должен быть не раньше 2024"
+
+#: account/serializers.py:155
+msgid "Another payment method is already set as default"
+msgstr "Другой способ оплаты уже выбран основным"
+
+#: account/validators.py:30
+#, python-format
+msgid "This password must contain at least %(min_length)d characters."
+msgstr "Пароль должен содержать не меньше %(min_length)d символов."
+
+#: account/validators.py:38
+msgid "This password must contain at least one letter."
+msgstr "Пароль должен содержать хотя бы одну букву."
+
+#: account/validators.py:45
+msgid "This password must contain at least one number."
+msgstr "Пароль должен содержать хотя бы одну цифру."
+
+#: account/validators.py:51
+#, python-format
+msgid ""
+"Your password must be at least %(min_length)d characters long and contain at "
+"least one letter and one number."
+msgstr ""
+"Пароль должен содержать не меньше %(min_length)d символов, хотя бы одну букву"
+" и одну цифру."
+
+#: account/views.py:309
+msgid "Please verify your email address before logging in."
+msgstr "Подтвердите адрес электронной почты, прежде чем входить."
+
+#: account/views.py:910
+msgid ""
+"No account found with this email address. Would you like to create an "
+"account?"
+msgstr ""
+"Аккаунт с этим адресом электронной почты не найден. Хотите создать аккаунт?"
+
+#: account/views.py:950
+msgid ""
+"This account is inactive. Please contact support if you think this is a "
+"mistake."
+msgstr ""
+"Этот аккаунт неактивен. Если вы считаете, что это ошибка, обратитесь в "
+"поддержку."
+
+#: account/views.py:964
+msgid "Invalid password for this email address"
+msgstr "Неверный пароль для этого адреса электронной почты"
+
+#: account/views.py:982
+msgid "Please verify your email address before logging in"
+msgstr "Подтвердите адрес электронной почты, прежде чем входить"
+
+#: account/views.py:1012
+msgid "Login successful"
+msgstr "Вход выполнен"
+
+#: account/views.py:1092
+msgid "Logout successful"
+msgstr "Выход выполнен"
+
+#: account/views.py:1107
+msgid "Failed to retrieve user profile"
+msgstr "Не удалось получить профиль пользователя"
+
+#: account/views.py:1126
+msgid "Both old and new passwords are required"
+msgstr "Укажите старый и новый пароли"
+
+#: account/views.py:1137
+msgid "Old password is incorrect"
+msgstr "Старый пароль указан неверно"
+
+#: account/views.py:1173
+msgid "Password changed successfully"
+msgstr "Пароль изменён"
+
+#: account/views.py:1183
+msgid "An error occurred while changing password"
+msgstr "При смене пароля произошла ошибка"
+
+#: account/views.py:1218
+msgid "First name is required"
+msgstr "Укажите имя"
+
+#: account/views.py:1225
+msgid "Surname is required"
+msgstr "Укажите фамилию"
+
+#: account/views.py:1254
+msgid "Email is required"
+msgstr "Укажите адрес электронной почты"
+
+#: account/views.py:1264
+msgid "Please provide a valid email address"
+msgstr "Укажите корректный адрес электронной почты"
+
+#: account/views.py:1273 account/views.py:1294
+msgid "A user with this email already exists"
+msgstr "Пользователь с таким адресом электронной почты уже существует"
+
+#: account/views.py:1286
+msgid "Please check the details you entered"
+msgstr "Проверьте введённые данные"
+
+#: account/views.py:1331
+msgid "Please fix address fields."
+msgstr "Исправьте поля адреса."
+
+#: account/views.py:1381 api/views.py:1379
+msgid "Please fix billing address fields."
+msgstr "Исправьте поля платёжного адреса."
+
+#: account/views.py:1395
+msgid "Profile updated successfully"
+msgstr "Профиль обновлён"
+
+#: account/views.py:1405
+msgid "An error occurred while updating profile"
+msgstr "При обновлении профиля произошла ошибка"
+
+#: account/views.py:1543
+msgid "If the email exists, a password reset link has been sent"
+msgstr "Если такой адрес есть, мы отправили на него ссылку для сброса пароля"
+
+#: account/views.py:1583
+msgid "Token and new password are required"
+msgstr "Нужны токен и новый пароль"
+
+#: account/views.py:1603 account/views.py:1615 account/views.py:1710
+#: account/views.py:1723
+msgid "Invalid or expired reset token"
+msgstr "Ссылка для сброса недействительна или устарела"
+
+#: account/views.py:1673
+msgid "Password has been reset successfully"
+msgstr "Пароль сброшен"
+
+#: account/views.py:1698 account/views.py:2182
+msgid "Token is required"
+msgstr "Нужен токен"
+
+#: account/views.py:1799
+msgid "An error occurred while processing payment methods"
+msgstr "При обработке способов оплаты произошла ошибка"
+
+#: account/views.py:1815 account/views.py:1878
+msgid "Payment method not found"
+msgstr "Способ оплаты не найден"
+
+#: account/views.py:1855
+msgid "Payment method deleted successfully"
+msgstr "Способ оплаты удалён"
+
+#: account/views.py:1862
+msgid "An error occurred while processing the payment method"
+msgstr "При обработке способа оплаты произошла ошибка"
+
+#: account/views.py:1896
+msgid "Default payment method updated successfully"
+msgstr "Основной способ оплаты обновлён"
+
+#: account/views.py:1903
+msgid "An error occurred while setting default payment method"
+msgstr "При выборе основного способа оплаты произошла ошибка"
+
+#: account/views.py:1922
+msgid "Verification token is required"
+msgstr "Нужен токен подтверждения"
+
+#: account/views.py:1940
+msgid "Invalid or expired verification token"
+msgstr "Ссылка для подтверждения недействительна или устарела"
+
+#: account/views.py:1961 account/views.py:2204
+msgid "Verification token has expired or has already been used"
+msgstr "Срок действия ссылки для подтверждения истёк, или она уже использована"
+
+#: account/views.py:2008
+msgid "Email verified successfully"
+msgstr "Адрес электронной почты подтверждён"
+
+#: account/views.py:2049
+msgid ""
+"If the email exists and is unverified, a verification email has been sent"
+msgstr ""
+"Если такой адрес есть и он не подтверждён, мы отправили письмо для "
+"подтверждения"
+
+#: account/views.py:2074
+msgid "Email is already verified"
+msgstr "Адрес электронной почты уже подтверждён"
+
+#: account/views.py:2195
+msgid "Invalid verification token"
+msgstr "Недействительная ссылка для подтверждения"
+
+#: account/views.py:2224
+msgid "An error occurred while checking verification status"
+msgstr "При проверке статуса подтверждения произошла ошибка"
+
+#: api/cache_utils.py:221 api/views.py:449 api/views.py:462 api/views.py:473
+#: api/views.py:508 api/views.py:533 api/views.py:1608 api/views.py:1678
+#: api/views.py:1793 api/views.py:2359
+msgid "Product not found"
+msgstr "Товар не найден"
+
+#: api/checkout_security.py:98
+msgid "Selected shipping method is not available for this cart/address"
+msgstr "Выбранный способ доставки недоступен для этой корзины или адреса"
+
+#: api/checkout_security.py:119
+msgid "Invalid payment intent"
+msgstr "Недействительный платёж"
+
+#: api/checkout_security.py:126
+msgid "Unable to verify payment"
+msgstr "Не удалось проверить платёж"
+
+#: api/checkout_security.py:131
+msgid "Payment does not belong to this user"
+msgstr "Этот платёж не принадлежит данному пользователю"
+
+#: api/checkout_security.py:135
+msgid "Payment not completed"
+msgstr "Оплата не завершена"
+
+#: api/checkout_security.py:146
+msgid "Payment amount does not match order total"
+msgstr "Сумма платежа не совпадает с суммой заказа"
+
+#: api/checkout_security.py:150
+msgid "Unsupported payment currency"
+msgstr "Валюта платежа не поддерживается"
+
+#: api/payments.py:47 api/views.py:1128 api/views.py:1918 api/views.py:2004
+#: api/views.py:2155
+msgid "Cart not found"
+msgstr "Корзина не найдена"
+
+#: api/payments.py:59 api/views.py:1163 localization/tests/test_po.py:106
+msgid "Cart is empty"
+msgstr "Корзина пуста"
+
+#: api/payments.py:76
+msgid "Invalid cart total"
+msgstr "Неверная сумма корзины"
+
+#: api/payments.py:115
+msgid "We could not start the payment. Please try again."
+msgstr "Не удалось начать оплату. Попробуйте ещё раз."
+
+#: api/payments.py:121 api/payments.py:333 api/payments.py:372
+msgid "Internal server error"
+msgstr "Внутренняя ошибка сервера"
+
+#: api/payments.py:311
+msgid "Payment not found"
+msgstr "Платёж не найден"
+
+#: api/payments.py:327
+msgid "We could not check the payment. Please try again."
+msgstr "Не удалось проверить платёж. Попробуйте ещё раз."
+
+#: api/payments.py:366
+msgid "We could not set up the payment. Please try again."
+msgstr "Не удалось подготовить оплату. Попробуйте ещё раз."
+
+#: api/serializers.py:122
+msgid "Sort order must be non-negative"
+msgstr "Порядок сортировки не может быть отрицательным"
+
+#: api/serializers.py:144
+msgid "Images must be a list of URLs or objects."
+msgstr "Изображения должны быть списком URL или объектов."
+
+#: api/serializers.py:168
+msgid "Sort order must be non-negative."
+msgstr "Порядок сортировки не может быть отрицательным."
+
+#: api/serializers.py:181
+msgid "Each image must be a URL string or an object with image_url."
+msgstr "Каждое изображение должно быть строкой с URL или объектом с image_url."
+
+#: api/serializers.py:450
+msgid "Please select a rating."
+msgstr "Выберите оценку."
+
+#: api/serializers.py:455
+msgid "Please write a short review."
+msgstr "Напишите короткий отзыв."
+
+#: api/serializers.py:726
+msgid "Price must be non-negative"
+msgstr "Цена не может быть отрицательной"
+
+#: api/serializers.py:891 api/serializers.py:1409
+msgid "Deleted product"
+msgstr "Удалённый товар"
+
+#: api/serializers.py:915 api/views.py:1614 api/views.py:1781
+msgid "Quantity must be greater than 0"
+msgstr "Количество должно быть больше 0"
+
+#: api/services/holidays.py:25
+msgid "Holiday delivery isn't available for parcel (post) orders."
+msgstr "Праздничная доставка недоступна для заказов почтой."
+
+#: api/services/holidays.py:79
+msgid "Holiday orders are closed. Please choose regular delivery."
+msgstr "Приём праздничных заказов закрыт. Выберите обычную доставку."
+
+#: api/services/holidays.py:80
+#, python-format
+msgid "%(holiday)s orders are closed. Please choose regular delivery."
+msgstr "Приём заказов на %(holiday)s закрыт. Выберите обычную доставку."
+
+#: api/services/holidays.py:168
+#, python-format
+msgid "Not available for regular orders: %(products)s."
+msgstr "Недоступно для обычных заказов: %(products)s."
+
+#: api/services/holidays.py:169
+#, python-format
+msgid "Not available for %(holiday)s orders: %(products)s."
+msgstr "Недоступно для заказов на %(holiday)s: %(products)s."
+
+#: api/services/holidays.py:193
+#, python-format
+msgid "%(product)s isn't available for regular orders."
+msgstr "«%(product)s» недоступен для обычных заказов."
+
+#: api/services/holidays.py:197
+#, python-format
+msgid "%(product)s isn't available for %(holiday)s orders."
+msgstr "«%(product)s» недоступен для заказов на %(holiday)s."
+
+#: api/services/promotions.py:76
+msgctxt "promotion name"
+msgid "Jerky 5+1"
+msgstr "Вяленое мясо 5+1"
+
+#: api/services/promotions.py:77
+msgctxt "promotion description"
+msgid "Buy any 5 Jerky, get 1 free"
+msgstr "Купите любые 5 упаковок вяленого мяса — 6-я в подарок"
+
+#: api/services/promotions.py:197
+#, python-format
+msgid "%(paid)s + %(free)s FREE"
+msgstr "%(paid)s + %(free)s БЕСПЛАТНО"
+
+#: api/views.py:573 api/views.py:741
+msgid "You need to place at least one order before leaving a shop review."
+msgstr "Чтобы оставить отзыв о магазине, сначала оформите хотя бы один заказ."
+
+#: api/views.py:579 api/views.py:747
+msgid "You have already left a shop review."
+msgstr "Вы уже оставили отзыв о магазине."
+
+#: api/views.py:1037 api/views.py:1119 api/views.py:1563 api/views.py:1650
+#: api/views.py:1663 api/views.py:1701 api/views.py:1738 api/views.py:1762
+#: api/views.py:1846 api/views.py:1930 api/views.py:2121
+msgid "Authentication required"
+msgstr "Нужно войти в аккаунт"
+
+#: api/views.py:1140
+msgid "We could not create your order. Please try again or contact us."
+msgstr "Не удалось создать ваш заказ. Попробуйте ещё раз или свяжитесь с нами."
+
+#: api/views.py:1235
+msgid "Please fix delivery address fields."
+msgstr "Исправьте поля адреса доставки."
+
+#: api/views.py:1267
+msgid "Unable to verify shipping price. Please try again."
+msgstr "Не удалось проверить стоимость доставки. Попробуйте ещё раз."
+
+#: api/views.py:1420
+msgid "Payment verification failed"
+msgstr "Не удалось подтвердить платёж"
+
+#: api/views.py:1544 api/views.py:1556 api/views.py:1573 api/views.py:1581
+#: api/views.py:1597 shipping/views.py:119
+msgid "Order not found"
+msgstr "Заказ не найден"
+
+#: api/views.py:1639
+msgid "Order or item not found"
+msgstr "Заказ или товар не найден"
+
+#: api/views.py:1671 api/views.py:1709 api/views.py:1772
+msgid "product_id is required"
+msgstr "Нужно указать product_id"
+
+#: api/views.py:1694
+msgid "Product already in wishlist"
+msgstr "Товар уже в избранном"
+
+#: api/views.py:1719
+msgid "Product removed from wishlist"
+msgstr "Товар удалён из избранного"
+
+#: api/views.py:1723
+msgid "Wishlist not found"
+msgstr "Избранное не найдено"
+
+#: api/views.py:1727
+msgid "Product not in wishlist"
+msgstr "Товара нет в избранном"
+
+#: api/views.py:1786 api/views.py:1871
+msgid "Invalid quantity"
+msgstr "Неверное количество"
+
+#: api/views.py:1856
+msgid "product_id and quantity are required"
+msgstr "Нужно указать product_id и quantity"
+
+#: api/views.py:1866
+msgid "Quantity cannot be negative"
+msgstr "Количество не может быть отрицательным"
+
+#: api/views.py:1887
+msgid "Item removed from cart"
+msgstr "Товар удалён из корзины"
+
+#: api/views.py:1922
+msgid "Item not in cart"
+msgstr "Этого товара нет в корзине"
+
+#: api/views.py:2141
+msgid "Product removed from cart"
+msgstr "Товар удалён из корзины"
+
+#: api/views.py:2151
+msgid "Cart cleared"
+msgstr "Корзина очищена"
+
+#: api/views.py:2159
+msgid "Product not in cart"
+msgstr "Этого товара нет в корзине"
+
+#: api/views.py:2173
+msgid "Permission denied. Admin access required."
+msgstr "Доступ запрещён. Нужны права администратора."
+
+#: api/views.py:2273
+msgid "User not found"
+msgstr "Пользователь не найден"
+
+#: api/views.py:2317
+msgid "filename is required"
+msgstr "Нужно указать filename"
+
+#: api/views.py:2323
+msgid "content_type is required"
+msgstr "Нужно указать content_type"
+
+#: api/views.py:2415
+msgid "No image file provided. Use 'image' field in multipart/form-data."
+msgstr ""
+"Файл изображения не передан. Используйте поле 'image' в multipart/form-data."
+
+#: api/views.py:2465
+msgid "Invalid folder. Use a reviews/ or products/ prefix."
+msgstr "Недопустимая папка. Используйте префикс reviews/ или products/."
+
+#: api/views.py:2476
+msgid "Invalid product_id"
+msgstr "Неверный product_id"
+
+#: api/views.py:2486
+msgid "Quality must be between 1 and 100"
+msgstr "Качество должно быть от 1 до 100"
+
+#: api/views.py:2493
+msgid ""
+"Invalid compression parameters. max_width, max_height, and quality must be "
+"integers."
+msgstr ""
+"Неверные параметры сжатия. max_width, max_height и quality должны быть целыми"
+" числами."
+
+#: contact/serializers.py:18 contact/serializers.py:19
+#: contact/serializers.py:56
+msgid "Please enter your name."
+msgstr "Укажите ваше имя."
+
+#: contact/serializers.py:20
+#, python-brace-format
+msgid "Please keep your name under {max_length} characters."
+msgstr "Имя должно быть короче {max_length} символов."
+
+#: contact/serializers.py:26 contact/serializers.py:27
+msgid "Please enter your email address."
+msgstr "Укажите адрес электронной почты."
+
+#: contact/serializers.py:28
+msgid "Please enter a valid email address."
+msgstr "Введите корректный адрес электронной почты."
+
+#: contact/serializers.py:34 contact/serializers.py:35
+#: contact/serializers.py:36
+msgid "Please choose a topic."
+msgstr "Выберите тему."
+
+#: contact/serializers.py:42 contact/serializers.py:43
+msgid "Please write your message."
+msgstr "Напишите ваше сообщение."
+
+#: contact/serializers.py:44
+#, python-brace-format
+msgid "Please keep your message under {max_length} characters."
+msgstr "Сообщение должно быть короче {max_length} символов."
+
+#: contact/serializers.py:72
+#, python-format
+msgid "Please tell us a little more (at least %(count)d characters)."
+msgstr "Расскажите чуть подробнее (не меньше %(count)d символов)."
+
+#: localization/content.py:21
+msgctxt "product storage badge"
+msgid "Frozen"
+msgstr "Заморожено"
+
+#: localization/content.py:22
+msgctxt "product storage badge"
+msgid "Fresh"
+msgstr "Свежее"
+
+#: localization/content.py:27
+msgctxt ""
+"storage note appended to a product name on an order line, e.g. 'Pelmeni "
+"(Frozen)'"
+msgid "Frozen"
+msgstr "заморожено"
+
+#: localization/content.py:31
+msgctxt ""
+"storage note appended to a product name on an order line, e.g. 'Cutlets "
+"(Fresh)'"
+msgid "Fresh"
+msgstr "свежее"
+
+#: shipping/views.py:51
+#, python-format
+msgid "Missing required address fields: %(fields)s"
+msgstr "Не заполнены обязательные поля адреса: %(fields)s"
+
+#: shipping/views.py:78
+msgid "Failed to retrieve shipping options. Please try again later."
+msgstr "Не удалось получить варианты доставки. Попробуйте позже."
+
+#: shipping/views.py:86 shipping/views.py:181 shipping/views.py:221
+msgid "An unexpected error occurred."
+msgstr "Произошла непредвиденная ошибка."
+
+#: shipping/views.py:110
+msgid "Both order_id and shipping_method_id are required."
+msgstr "Нужно указать order_id и shipping_method_id."
+
+#: shipping/views.py:127
+msgid "You don't have permission to create shipment for this order."
+msgstr "У вас нет прав создавать отправление для этого заказа."
+
+#: shipping/views.py:136
+msgid "Order must be paid before creating shipment."
+msgstr "Прежде чем создавать отправление, заказ должен быть оплачен."
+
+#: shipping/views.py:173
+msgid "Failed to create shipment. Please try again later."
+msgstr "Не удалось создать отправление. Попробуйте позже."
+
+#: shipping/views.py:197
+msgid "Permission denied."
+msgstr "Доступ запрещён."
+
+#: shipping/views.py:202
+msgid "Shipment not found."
+msgstr "Отправление не найдено."
+
+#: shipping/views.py:214
+msgid "Failed to retrieve shipment status."
+msgstr "Не удалось получить статус отправления."
+
+#: templates/emails/email_verification.html:7
+msgid "Verify Your Email"
+msgstr "Подтвердите почту"
+
+#: templates/emails/email_verification.html:176
+msgid "Welcome to Landars Food!"
+msgstr "Добро пожаловать в Landars Food!"
+
+#: templates/emails/email_verification.html:177
+msgid "Please verify your email address"
+msgstr "Подтвердите адрес электронной почты"
+
+#: templates/emails/email_verification.html:191
+#: templates/emails/email_verification.txt:1
+#: templates/emails/email_verification_confirmation.html:184
+#: templates/emails/email_verification_confirmation.txt:1
+#: templates/emails/password_reset.html:165
+#: templates/emails/password_reset.txt:4
+#: templates/emails/password_reset_confirmation.html:184
+#: templates/emails/password_reset_confirmation.txt:4
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Здравствуйте, %(name)s!"
+
+#: templates/emails/email_verification.html:191
+#: templates/emails/email_verification.txt:1
+#: templates/emails/email_verification_confirmation.html:184
+#: templates/emails/email_verification_confirmation.txt:1
+#: templates/emails/password_reset.html:165
+#: templates/emails/password_reset.txt:4
+#: templates/emails/password_reset_confirmation.html:184
+#: templates/emails/password_reset_confirmation.txt:4
+msgid "Hello there,"
+msgstr "Здравствуйте!"
+
+#: templates/emails/email_verification.html:194
+#: templates/emails/email_verification.txt:3
+msgid "Welcome to Landars Food! We're excited to have you join our platform."
+msgstr "Добро пожаловать в Landars Food! Мы рады, что вы с нами."
+
+#: templates/emails/email_verification.html:195
+msgid ""
+"To complete your registration and start using your account, please verify "
+"your email address."
+msgstr ""
+"Чтобы завершить регистрацию и начать пользоваться аккаунтом, подтвердите "
+"адрес электронной почты."
+
+#: templates/emails/email_verification.html:199
+msgid "Verify My Email Address"
+msgstr "Подтвердить адрес почты"
+
+#: templates/emails/email_verification.html:203
+#: templates/emails/password_reset.html:177
+#: templates/emails/password_reset_confirmation.html:206
+msgid "Important:"
+msgstr "Важно:"
+
+#: templates/emails/email_verification.html:203
+#: templates/emails/email_verification.txt:9
+msgid "This verification link will expire in 24 hours for security reasons."
+msgstr "В целях безопасности эта ссылка для подтверждения действует 24 часа."
+
+#: templates/emails/email_verification.html:207
+#: templates/emails/password_reset.html:181
+msgid "Security Information"
+msgstr "Информация о безопасности"
+
+#: templates/emails/email_verification.html:209
+#: templates/emails/email_verification.txt:11
+msgid ""
+"If you didn't create an account with Landars Food, please ignore this email."
+msgstr ""
+"Если вы не создавали аккаунт в Landars Food, просто проигнорируйте это "
+"письмо."
+
+#: templates/emails/email_verification.html:210
+msgid "Your account will not be activated without email verification."
+msgstr "Без подтверждения почты аккаунт не будет активирован."
+
+#: templates/emails/email_verification.html:215
+#: templates/emails/password_reset.html:190
+msgid "Alternative method:"
+msgstr "Другой способ:"
+
+#: templates/emails/email_verification.html:215
+#: templates/emails/password_reset.html:190
+msgid "If the button doesn't work, copy and paste this link into your browser:"
+msgstr ""
+"Если кнопка не работает, скопируйте эту ссылку и вставьте её в браузер:"
+
+#: templates/emails/email_verification.html:222
+#: templates/emails/email_verification_confirmation.html:212
+#: templates/emails/password_reset.html:197
+#: templates/emails/password_reset.txt:24
+#: templates/emails/password_reset_confirmation.html:211
+#: templates/emails/password_reset_confirmation.txt:21
+msgid "Landars Food Team"
+msgstr "Команда Landars Food"
+
+#: templates/emails/email_verification.html:224
+#: templates/emails/email_verification.txt:13
+#: templates/emails/email_verification_confirmation.html:214
+#: templates/emails/password_reset.html:199
+#: templates/emails/password_reset.txt:21
+#: templates/emails/password_reset_confirmation.html:213
+#: templates/emails/password_reset_confirmation.txt:18
+#, python-format
+msgid "Need help? Contact us at %(support)s"
+msgstr "Нужна помощь? Напишите нам: %(support)s"
+
+#: templates/emails/email_verification.html:227
+#: templates/emails/email_verification.txt:19
+#: templates/emails/email_verification_confirmation.html:217
+#: templates/emails/email_verification_confirmation.txt:19
+#: templates/emails/password_reset.html:202
+#: templates/emails/password_reset.txt:27
+#: templates/emails/password_reset_confirmation.html:216
+#: templates/emails/password_reset_confirmation.txt:24
+#, python-format
+msgid "This email was sent to %(user_email)s."
+msgstr "Это письмо отправлено на %(user_email)s."
+
+#: templates/emails/email_verification.html:228
+#: templates/emails/email_verification.txt:20
+#: templates/emails/email_verification_confirmation.html:218
+#: templates/emails/email_verification_confirmation.txt:20
+#: templates/emails/password_reset.html:203
+#: templates/emails/password_reset.txt:25
+#: templates/emails/password_reset_confirmation.html:217
+#: templates/emails/password_reset_confirmation.txt:22
+#, python-format
+msgid "© %(current_year)s Landars Food. All rights reserved."
+msgstr "© %(current_year)s Landars Food. Все права защищены."
+
+#: templates/emails/email_verification.txt:5
+msgid ""
+"To complete your registration and start using your account, please verify "
+"your email address by clicking the link below:"
+msgstr ""
+"Чтобы завершить регистрацию и начать пользоваться аккаунтом, подтвердите "
+"адрес электронной почты по ссылке ниже:"
+
+#: templates/emails/email_verification.txt:15
+#: templates/emails/email_verification_confirmation.txt:15
+msgid "Best regards,"
+msgstr "С наилучшими пожеланиями,"
+
+#: templates/emails/email_verification.txt:16
+#: templates/emails/email_verification_confirmation.txt:16
+msgid "The Landars Food Team"
+msgstr "Команда Landars Food"
+
+#: templates/emails/email_verification_confirmation.html:7
+msgid "Email Verified"
+msgstr "Почта подтверждена"
+
+#: templates/emails/email_verification_confirmation.html:171
+msgid "Email Verified Successfully!"
+msgstr "Почта успешно подтверждена!"
+
+#: templates/emails/email_verification_confirmation.html:172
+msgid "Welcome to Landars Food"
+msgstr "Добро пожаловать в Landars Food"
+
+#: templates/emails/email_verification_confirmation.html:187
+#: templates/emails/email_verification_confirmation.txt:3
+msgid "Great news! Your email address has been successfully verified."
+msgstr "Отличные новости! Ваш адрес электронной почты подтверждён."
+
+#: templates/emails/email_verification_confirmation.html:188
+#: templates/emails/email_verification_confirmation.txt:5
+msgid ""
+"Your Landars Food account is now fully activated and you can start using all "
+"our features."
+msgstr ""
+"Ваш аккаунт Landars Food полностью активирован — теперь вам доступны все "
+"возможности."
+
+#: templates/emails/email_verification_confirmation.html:192
+msgid "Go to Home"
+msgstr "На главную"
+
+#: templates/emails/email_verification_confirmation.html:196
+msgid "What you can do now:"
+msgstr "Что теперь можно сделать:"
+
+#: templates/emails/email_verification_confirmation.html:198
+#: templates/emails/email_verification_confirmation.txt:8
+msgid "Browse our food marketplace"
+msgstr "Выбирать товары в нашем магазине"
+
+#: templates/emails/email_verification_confirmation.html:199
+msgid "Place orders and track deliveries"
+msgstr "Оформлять заказы и следить за доставкой"
+
+#: templates/emails/email_verification_confirmation.html:200
+msgid "Manage your profile and preferences"
+msgstr "Управлять профилем и настройками"
+
+#: templates/emails/email_verification_confirmation.html:201
+msgid "Leave reviews and ratings"
+msgstr "Оставлять отзывы и оценки"
+
+#: templates/emails/email_verification_confirmation.html:202
+msgid "Access exclusive deals and promotions"
+msgstr "Получать доступ к специальным предложениям и акциям"
+
+#: templates/emails/email_verification_confirmation.html:207
+#: templates/emails/email_verification_confirmation.txt:13
+msgid "Welcome to the Landars Food community!"
+msgstr "Добро пожаловать в сообщество Landars Food!"
+
+#: templates/emails/email_verification_confirmation.html:207
+msgid "We're excited to serve you the best food experience."
+msgstr "Мы рады порадовать вас самой вкусной едой."
+
+#: templates/emails/email_verification_confirmation.txt:7
+msgid "You can now:"
+msgstr "Теперь вы можете:"
+
+#: templates/emails/email_verification_confirmation.txt:9
+msgid "Place orders"
+msgstr "Оформлять заказы"
+
+#: templates/emails/email_verification_confirmation.txt:10
+msgid "Manage your profile"
+msgstr "Управлять профилем"
+
+#: templates/emails/email_verification_confirmation.txt:11
+msgid "And much more!"
+msgstr "И многое другое!"
+
+#: templates/emails/password_reset.html:7
+#: templates/emails/password_reset.html:160
+#: templates/emails/password_reset.txt:1
+msgid "Password Reset"
+msgstr "Сброс пароля"
+
+#: templates/emails/password_reset.html:161
+#: templates/emails/password_reset_confirmation.html:172
+msgid "Landars Food Platform"
+msgstr "Платформа Landars Food"
+
+#: templates/emails/password_reset.html:168
+#: templates/emails/password_reset.txt:6
+msgid ""
+"We received a request to reset your password for your Landars Food account."
+msgstr "Мы получили запрос на сброс пароля для вашего аккаунта Landars Food."
+
+#: templates/emails/password_reset.html:169
+msgid ""
+"If you made this request, click the button below to reset your password."
+msgstr "Если это были вы, нажмите кнопку ниже, чтобы сбросить пароль."
+
+#: templates/emails/password_reset.html:173
+msgid "Reset My Password"
+msgstr "Сбросить пароль"
+
+#: templates/emails/password_reset.html:177
+#: templates/emails/password_reset.txt:11
+msgid "This link will expire in 1 hour for security reasons."
+msgstr "В целях безопасности эта ссылка действует 1 час."
+
+#: templates/emails/password_reset.html:183
+#: templates/emails/password_reset.txt:13
+msgid "If you didn't request this password reset, please ignore this email."
+msgstr "Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо."
+
+#: templates/emails/password_reset.html:184
+#: templates/emails/password_reset.txt:14
+msgid "Your password will remain unchanged."
+msgstr "Ваш пароль останется прежним."
+
+#: templates/emails/password_reset.html:185
+msgid "For security, this link can only be used once."
+msgstr "В целях безопасности ссылкой можно воспользоваться только один раз."
+
+#: templates/emails/password_reset.txt:8
+msgid "To reset your password, please click the link below:"
+msgstr "Чтобы сбросить пароль, перейдите по ссылке ниже:"
+
+#: templates/emails/password_reset.txt:11
+#: templates/emails/password_reset_confirmation.txt:16
+msgid "IMPORTANT:"
+msgstr "ВАЖНО:"
+
+#: templates/emails/password_reset.txt:16
+msgid "Security Information:"
+msgstr "Информация о безопасности:"
+
+#: templates/emails/password_reset.txt:17
+msgid "This link can only be used once"
+msgstr "Ссылкой можно воспользоваться только один раз"
+
+#: templates/emails/password_reset.txt:18
+msgid "The link expires in 1 hour"
+msgstr "Ссылка действует 1 час"
+
+#: templates/emails/password_reset.txt:19
+msgid "If you didn't request this, your account is secure"
+msgstr "Если вы этого не запрашивали, ваш аккаунт в безопасности"
+
+#: templates/emails/password_reset_confirmation.html:171
+msgid "Password Reset Successful"
+msgstr "Пароль успешно сброшен"
+
+#: templates/emails/password_reset_confirmation.html:187
+#: templates/emails/password_reset_confirmation.txt:6
+msgid ""
+"Your password has been successfully reset for your Landars Food account."
+msgstr "Пароль для вашего аккаунта Landars Food успешно сброшен."
+
+#: templates/emails/password_reset_confirmation.html:188
+msgid "You can now log in with your new password."
+msgstr "Теперь можно войти с новым паролем."
+
+#: templates/emails/password_reset_confirmation.html:192
+msgid "Log In to Your Account"
+msgstr "Войти в аккаунт"
+
+#: templates/emails/password_reset_confirmation.html:196
+msgid "Security Tips"
+msgstr "Советы по безопасности"
+
+#: templates/emails/password_reset_confirmation.html:198
+#: templates/emails/password_reset_confirmation.txt:11
+msgid "Use a strong, unique password that you don't use elsewhere"
+msgstr ""
+"Используйте надёжный уникальный пароль, который не используете на других "
+"сайтах"
+
+#: templates/emails/password_reset_confirmation.html:199
+#: templates/emails/password_reset_confirmation.txt:12
+msgid "Log out from shared or public computers"
+msgstr "Выходите из аккаунта на общих и публичных компьютерах"
+
+#: templates/emails/password_reset_confirmation.html:200
+#: templates/emails/password_reset_confirmation.txt:13
+msgid "Never share your password with anyone"
+msgstr "Никогда никому не сообщайте свой пароль"
+
+#: templates/emails/password_reset_confirmation.html:201
+#: templates/emails/password_reset_confirmation.txt:14
+msgid "If you notice any suspicious activity, contact us immediately"
+msgstr "Если заметите подозрительную активность, сразу свяжитесь с нами"
+
+#: templates/emails/password_reset_confirmation.html:206
+#: templates/emails/password_reset_confirmation.txt:16
+#, python-format
+msgid ""
+"If you didn't make this change, please contact our support team immediately "
+"at %(support)s"
+msgstr ""
+"Если это были не вы, немедленно свяжитесь с нашей службой поддержки: "
+"%(support)s"
+
+#: templates/emails/password_reset_confirmation.txt:8
+#, python-format
+msgid "You can now log in with your new password at: %(login_url)s"
+msgstr "Теперь можно войти с новым паролем здесь: %(login_url)s"
+
+#: templates/emails/password_reset_confirmation.txt:10
+msgid "Security Tips:"
+msgstr "Советы по безопасности:"

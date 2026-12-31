@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
+from django.utils.translation import gettext, pgettext_lazy
+
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a models import cycle
     from api.models import Product
 
@@ -66,6 +68,25 @@ JERKY_5_1 = PromoDefinition(
 PROMO_DEFINITIONS: dict[str, PromoDefinition] = {
     JERKY_5_1.group: JERKY_5_1,
 }
+
+# Customer wording of each promotion. ``PromoDefinition.label`` stays the English name
+# that invoices, Telegram and the admin store; the storefront shows these instead.
+CUSTOMER_PROMO_TEXT = {
+    JERKY_5_1.group: {
+        "label": pgettext_lazy("promotion name", "Jerky 5+1"),
+        "description": pgettext_lazy("promotion description", "Buy any 5 Jerky, get 1 free"),
+    },
+}
+
+
+def customer_promo_label(label: str | None) -> str:
+    """The storefront wording of an (English) promotion name, in the request's language."""
+    if not label:
+        return ""
+    for definition in PROMO_DEFINITIONS.values():
+        if definition.label == label:
+            return str(CUSTOMER_PROMO_TEXT[definition.group]["label"])
+    return label
 
 
 def product_has_jerky_promo(product) -> bool:
@@ -165,14 +186,16 @@ def promo_payload_for_product(product: Product | None) -> dict[str, object] | No
     definition = promo_definition_for_product(product)
     if definition is None:
         return None
+    text = CUSTOMER_PROMO_TEXT.get(definition.group, {})
     return {
         "group": definition.group,
-        "label": definition.label,
-        "description": definition.description,
+        "label": str(text.get("label", definition.label)),
+        "description": str(text.get("description", definition.description)),
         "group_size": definition.group_size,
         "free_per_group": definition.free_per_group,
         "paid_per_group": definition.paid_per_group,
-        "badge": f"{definition.paid_per_group} + {definition.free_per_group} FREE",
+        "badge": gettext("%(paid)s + %(free)s FREE")
+        % {"paid": definition.paid_per_group, "free": definition.free_per_group},
     }
 
 

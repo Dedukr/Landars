@@ -1,4 +1,5 @@
 import type { ProductDetail, ProductOption } from "@/components/product/types";
+import { localizeHref } from "@/i18n/siteLanguage";
 import {
   fetchJsonCached,
   jsonAge,
@@ -122,7 +123,7 @@ export function productIdForRef(
 /** Swap the address bar to another version of the card without a Next navigation. */
 export function replaceProductUrl(ref: string | number): void {
   if (typeof window === "undefined") return;
-  const href = `/product/${ref}/`;
+  const href = localizeHref(`/product/${ref}/`);
   if (window.location.pathname === href) return;
   window.history.replaceState(null, "", href);
 }

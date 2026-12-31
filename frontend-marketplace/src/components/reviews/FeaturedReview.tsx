@@ -1,5 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLocaleTag } from "@/i18n/useLocaleTag";
 import { Quote, Package, ChevronRight, Award } from "lucide-react";
 import { StarDisplay } from "./StarRating";
 import ReviewTypeBadge from "./ReviewTypeBadge";
@@ -16,6 +18,8 @@ interface FeaturedReviewProps {
  * Displays at the top of the reviews page, above the grid.
  */
 export default function FeaturedReview({ review }: FeaturedReviewProps) {
+  const t = useTranslations("reviews");
+  const localeTag = useLocaleTag();
   const hasProductLink = review.review_type === "product" && review.product_slug;
 
   return (
@@ -46,7 +50,7 @@ export default function FeaturedReview({ review }: FeaturedReviewProps) {
             }}
           >
             <Award className="w-3.5 h-3.5" aria-hidden />
-            Featured review
+            {t("featured")}
           </span>
           <ReviewTypeBadge type={review.review_type} />
           <StarDisplay value={review.rating} size="sm" />
@@ -95,7 +99,7 @@ export default function FeaturedReview({ review }: FeaturedReviewProps) {
                 {review.user_name}
               </p>
               <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                {formatReviewDate(review.created_at)}
+                {formatReviewDate(review.created_at, localeTag)}
               </p>
             </div>
           </div>

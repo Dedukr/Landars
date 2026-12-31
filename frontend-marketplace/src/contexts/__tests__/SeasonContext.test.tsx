@@ -168,7 +168,7 @@ describe("order type for a signed-in customer", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Christmas Cake")).toBeInTheDocument();
-    expect(within(dialog).getByText(/Switch to Regular orders/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Switch to regular orders?")).toBeInTheDocument();
     // Nothing changed yet: one request, still a Christmas basket.
     expect(put).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenLastCalledWith("/api/cart/", { holiday_event: null });

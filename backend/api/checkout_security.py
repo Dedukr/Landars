@@ -11,6 +11,8 @@ import logging
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
+from django.utils.translation import gettext
+
 import stripe
 from django.conf import settings
 from rest_framework import status
@@ -92,7 +94,14 @@ def resolve_post_delivery_fee(
                 )
         except (TypeError, ValueError, KeyError):
             continue
-    raise ValueError("Selected shipping method is not available for this cart/address")
+    raise ValueError(
+        gettext("Selected shipping method is not available for this cart/address")
+    )
+
+
+class CheckoutPaymentError(Exception):
+    """The payment for a checkout could not be confirmed. ``str()`` is a message for the
+    customer, already in the request's language; it rolls back the order being created."""
 
 
 def verify_stripe_payment_for_checkout(
@@ -104,25 +113,26 @@ def verify_stripe_payment_for_checkout(
     """
     Confirm a PaymentIntent belongs to this user, succeeded, and matches total.
 
-    Returns (ok, error_message).
+    Returns (ok, error_message); the message is shown to the customer (translated).
     """
     if not payment_intent_id or not str(payment_intent_id).startswith("pi_"):
-        return False, "Invalid payment intent"
+        return False, gettext("Invalid payment intent")
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
     try:
         intent = stripe.PaymentIntent.retrieve(str(payment_intent_id))
     except stripe.error.StripeError as exc:
         logger.warning("Stripe retrieve failed for %s: %s", payment_intent_id, exc)
-        return False, "Unable to verify payment"
+        return False, gettext("Unable to verify payment")
 
     metadata = getattr(intent, "metadata", None) or {}
     meta_user = str(metadata.get("user_id") or "")
     if meta_user and meta_user != str(user.id):
-        return False, "Payment does not belong to this user"
+        return False, gettext("Payment does not belong to this user")
 
     if intent.status != "succeeded":
-        return False, f"Payment not completed (status={intent.status})"
+        logger.warning("Payment not completed pi=%s status=%s", payment_intent_id, intent.status)
+        return False, gettext("Payment not completed")
 
     expected_pence = money_to_pence(expected_total)
     if int(intent.amount) != expected_pence:
@@ -133,11 +143,11 @@ def verify_stripe_payment_for_checkout(
             intent.amount,
             user.id,
         )
-        return False, "Payment amount does not match order total"
+        return False, gettext("Payment amount does not match order total")
 
     currency = (intent.currency or "").lower()
     if currency and currency != "gbp":
-        return False, "Unsupported payment currency"
+        return False, gettext("Unsupported payment currency")
 
     return True, None
 

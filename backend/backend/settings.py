@@ -88,6 +88,8 @@ INSTALLED_APPS = [
     "reconciliation",
     "notifications",
     "festival.apps.FestivalConfig",
+    "localization.apps.LocalizationConfig",
+    "contact.apps.ContactConfig",
 ]
 
 MIDDLEWARE = [
@@ -97,6 +99,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Switches the customer API to the page's language (?lang= / X-Site-Language).
+    "localization.middleware.SiteLanguageMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -160,6 +164,7 @@ CORS_ALLOWED_HEADERS = [
     "user-agent",
     "x-csrftoken",
     "x-requested-with",
+    "x-site-language",
 ]
 
 # Allow all methods for API calls
@@ -394,6 +399,28 @@ TIME_ZONE = "Europe/London"
 
 USE_I18N = True
 
+# Customer-facing languages. Nothing activates them except the customer API
+# (localization.middleware.SiteLanguageMiddleware) and customer emails; the admin,
+# Telegram, invoices and Slack stay English. Translations of server messages and
+# emails live in backend/locale (filled by `manage.py translate_po`).
+LANGUAGES = [
+    ("en", "English"),
+    ("ru", "Russian"),
+    ("uk", "Ukrainian"),
+]
+LOCALE_PATHS = [os.path.join(BASE_DIR, "locale")]
+
+# Automatic translation of catalogue content with Claude (localization app).
+# Off unless an API key is configured; the site then shows English for anything untranslated.
+TRANSLATION_ENABLED = os.getenv(
+    "TRANSLATION_ENABLED", "true" if os.getenv("ANTHROPIC_API_KEY") else "false"
+).strip().lower() in ("1", "true", "yes")
+TRANSLATION_MODEL = os.getenv("TRANSLATION_MODEL", "claude-sonnet-5-5")
+TRANSLATION_EFFORT = os.getenv("TRANSLATION_EFFORT", "high")
+# The periodic sweep stops starting new batches after this many seconds (the rest waits
+# for the next run); its Celery limits in localization/tasks.py leave room for one more batch.
+TRANSLATION_SWEEP_BUDGET_SECONDS = int(os.getenv("TRANSLATION_SWEEP_BUDGET_SECONDS", "180"))
+
 USE_TZ = True
 
 
@@ -455,6 +482,15 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
 
 # optional: one place to define a standard reply-to for system emails
 SUPPORT_REPLY_TO = os.getenv("SUPPORT_REPLY_TO")
+
+# Where messages from the storefront's Contact page are mailed (comma-separated). Empty:
+# the support address customers see in emails (account.email_utils.SUPPORT_EMAIL).
+CONTACT_FORM_RECIPIENTS = [
+    address.strip() for address in os.getenv("CONTACT_FORM_RECIPIENTS", "").split(",") if address.strip()
+]
+# Contact form spam guards: per client address, and per (address, email).
+CONTACT_FORM_RATE_LIMIT = os.getenv("CONTACT_FORM_RATE_LIMIT", "10/hour")
+CONTACT_FORM_EMAIL_RATE_LIMIT = os.getenv("CONTACT_FORM_EMAIL_RATE_LIMIT", "5/hour")
 
 # Email Authentication
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
@@ -658,6 +694,7 @@ CELERY_TASK_ROUTES = {
     "account.tasks.send_verification_confirmation_email_task": {"queue": "email"},
     "account.tasks.send_password_reset_email_task": {"queue": "email"},
     "account.tasks.send_password_reset_confirmation_email_task": {"queue": "email"},
+    "contact.tasks.send_contact_message_email_task": {"queue": "email"},
 }
 # Compose: celery-email worker consumes this queue. Beat alerts when it backs up.
 EMAIL_QUEUE_NAME = os.getenv("EMAIL_QUEUE_NAME", "email")
@@ -793,6 +830,15 @@ CELERY_BEAT_SCHEDULE = {
     "auth-alert-unsent-verification-emails": {
         "task": "account.tasks.alert_unsent_verification_emails_task",
         "schedule": crontab(minute="*/10"),
+    },
+    "localization-translate-stale-content": {
+        # Catch-up for catalogue translations (each edit is also queued on save).
+        "task": "localization.tasks.translate_stale_content_task",
+        "schedule": crontab(minute="7,37"),
+    },
+    "contact-requeue-unsent-messages": {
+        "task": "contact.tasks.requeue_unsent_contact_messages_task",
+        "schedule": crontab(minute=20),
     },
     "auth-alert-email-queue-backlog": {
         "task": "account.tasks.alert_email_queue_backlog_task",

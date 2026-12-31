@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
+import { localizeHref } from "@/i18n/siteLanguage";
+import { formatGbpPrice } from "@/lib/formatPrice";
 import {
   PaymentElement,
   useStripe,
@@ -41,6 +44,7 @@ export default function StripePaymentForm({
   billingDetails,
   onValidationRequired,
 }: StripePaymentFormProps) {
+  const t = useTranslations("payment");
   const stripe = useStripe();
   const elements = useElements();
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +59,7 @@ export default function StripePaymentForm({
 
     // Validate checkout (address / courier quote where required) before payment
     if (onValidationRequired && !onValidationRequired()) {
-      setError("Please complete all required fields before proceeding with payment.");
+      setError(t("completeFields"));
       return;
     }
 
@@ -67,26 +71,27 @@ export default function StripePaymentForm({
         {
           elements,
           confirmParams: {
-            return_url: `${window.location.origin}/orders`,
+            // Keep the customer's language after a redirect-based method (Klarna, Clearpay).
+            return_url: `${window.location.origin}${localizeHref("/orders")}`,
           },
           redirect: "if_required",
         }
       );
 
       if (stripeError) {
-        setError(stripeError.message || "Payment failed. Please try again.");
-        onPaymentError(
-          stripeError.message || "Payment failed. Please try again."
-        );
+        // Stripe's message is in the card form's language (see StripeProvider).
+        const message = stripeError.message || t("failed");
+        setError(message);
+        onPaymentError(message);
       } else if (paymentIntent && paymentIntent.status === "succeeded") {
         onPaymentSuccess(paymentIntent);
       } else {
-        setError("Payment was not completed. Please try again.");
-        onPaymentError("Payment was not completed. Please try again.");
+        setError(t("notCompleted"));
+        onPaymentError(t("notCompleted"));
       }
     } catch (err) {
       console.error("Payment error:", err);
-      const errorMessage = "An unexpected error occurred. Please try again.";
+      const errorMessage = t("unexpected");
       setError(errorMessage);
       onPaymentError(errorMessage);
     } finally {
@@ -102,7 +107,7 @@ export default function StripePaymentForm({
           className="text-lg font-medium mb-4"
           style={{ color: "var(--foreground)" }}
         >
-          Payment Method
+          {t("method")}
         </h3>
         <PaymentElement
           options={{
@@ -137,8 +142,8 @@ export default function StripePaymentForm({
         disabled={!stripe || !elements || isLoading || isProcessing}
       >
         {isLoading || isProcessing
-          ? "Processing Payment..."
-          : `Pay £${totalAmount.toFixed(2)}`}
+          ? t("processing")
+          : t("pay", { amount: formatGbpPrice(totalAmount) ?? "" })}
       </Button>
 
       {/* Security Notice */}
@@ -146,8 +151,7 @@ export default function StripePaymentForm({
         className="text-xs text-center"
         style={{ color: "var(--foreground)", opacity: 0.7 }}
       >
-        Your payment information is secure and encrypted. We never store your
-        card details.
+        {t("secure")}
       </div>
     </form>
   );

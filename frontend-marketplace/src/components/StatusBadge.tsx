@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   getOrderStatusPresentation,
@@ -16,7 +17,8 @@ export default function StatusBadge({
   size = "md",
   className,
 }: StatusBadgeProps) {
-  const presentation = getOrderStatusPresentation(status);
+  const tStatus = useTranslations("orders.status");
+  const presentation = getOrderStatusPresentation(status, tStatus);
   const tone = toneSurfaceClass(presentation.tone);
   const Icon = presentation.Icon;
 

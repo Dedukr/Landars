@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ChevronRight, ImageOff } from "lucide-react";
 import { formatGbpPrice } from "@/lib/formatPrice";
 import type { OrderDetailItem } from "@/lib/orderDetailTypes";
@@ -52,12 +53,13 @@ function resolveProductId(item: OrderDetailItem): number | null {
 }
 
 export function OrderDetailItemCard({ item }: { item: OrderDetailItem }) {
+  const t = useTranslations("orderDetails.item");
   const nestedProduct =
     item.product && typeof item.product === "object" ? item.product : null;
   const name =
     item.product_name?.trim() ||
     nestedProduct?.name?.trim() ||
-    "Product";
+    t("fallbackName");
   const imageUrl =
     item.product_image_url?.trim() ||
     nestedProduct?.image_url?.trim() ||
@@ -142,7 +144,7 @@ export function OrderDetailItemCard({ item }: { item: OrderDetailItem }) {
               border: "1px solid var(--sidebar-border)",
             }}
           >
-            Qty {qtyLabel}
+            {t("qty", { qty: String(qtyLabel) })}
           </span>
           {free > 0 ? (
             <span
@@ -153,12 +155,12 @@ export function OrderDetailItemCard({ item }: { item: OrderDetailItem }) {
                 border: "1px solid var(--success-border)",
               }}
             >
-              {free} free
+              {t("free", { count: free })}
             </span>
           ) : null}
           {eachFormatted ? (
             <span style={{ color: "var(--muted-foreground)" }}>
-              {eachFormatted} each
+              {t("each", { price: eachFormatted })}
             </span>
           ) : null}
         </div>
@@ -182,7 +184,7 @@ export function OrderDetailItemCard({ item }: { item: OrderDetailItem }) {
             className="mt-1 text-xs font-semibold tabular-nums"
             style={{ color: "var(--success-text)" }}
           >
-            −£{promoOff.toFixed(2)} (5+1 offer)
+            {t("promoOff", { amount: `−£${promoOff.toFixed(2)}` })}
           </p>
         ) : null}
       </div>
@@ -193,7 +195,7 @@ export function OrderDetailItemCard({ item }: { item: OrderDetailItem }) {
     return (
       <Link
         href={`/product/${productId}`}
-        aria-label={`View ${name}`}
+        aria-label={t("view", { name })}
         className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
       >
         {inner}

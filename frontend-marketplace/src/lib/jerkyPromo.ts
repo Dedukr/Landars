@@ -7,8 +7,6 @@
 export const JERKY_PROMO_GROUP = "jerky_5_1";
 export const JERKY_PROMO_GROUP_SIZE = 6;
 export const JERKY_PROMO_FREE_PER_GROUP = 1;
-export const JERKY_PROMO_LABEL = "Jerky 5+1";
-export const JERKY_PROMO_DESCRIPTION = "Buy any 5 Jerky, get 1 free";
 
 export interface JerkyPromoLine {
   productId: number;
@@ -114,8 +112,12 @@ export function computeJerkyPromo(lines: JerkyPromoLine[]): JerkyPromoResult {
   };
 }
 
-/** Nudge copy for the cart summary, e.g. "Add 2 more for another free jerky". */
-export function jerkyPromoNudge(unitsToNextFree: number): string | null {
+/**
+ * How many more units earn another free one, when that is within reach (the cart
+ * summary's "add N more" nudge); ``null`` otherwise. The wording lives in the
+ * ``promo`` messages (see ``usePromoText``).
+ */
+export function jerkyPromoUnitsToNudge(unitsToNextFree: number): number | null {
   if (
     !Number.isFinite(unitsToNextFree) ||
     unitsToNextFree <= 0 ||
@@ -123,14 +125,14 @@ export function jerkyPromoNudge(unitsToNextFree: number): string | null {
   ) {
     return null;
   }
-  return `Add ${unitsToNextFree} more for another free jerky`;
+  return unitsToNextFree;
 }
 
-/** Badge copy derived from the promo definition, e.g. "5 + 1 FREE". */
-export function jerkyPromoPillLabel(
+/** Paid and free units of one promo group, e.g. 5 and 1 for "5 + 1 FREE". */
+export function jerkyPromoPillCounts(
   groupSize?: number | null,
   freePerGroup?: number | null
-): string {
+): { paid: number; free: number } {
   const size =
     typeof groupSize === "number" && groupSize > 1
       ? groupSize
@@ -139,15 +141,5 @@ export function jerkyPromoPillLabel(
     typeof freePerGroup === "number" && freePerGroup > 0
       ? freePerGroup
       : JERKY_PROMO_FREE_PER_GROUP;
-  return `${size - free} + ${free} FREE`;
-}
-
-/** Line label for a promo discount row, e.g. "Jerky 5+1 offer (2 free)". */
-export function jerkyPromoRowLabel(
-  freeUnits: number,
-  label?: string | null
-): string {
-  const base = label?.trim() || JERKY_PROMO_LABEL;
-  if (!Number.isFinite(freeUnits) || freeUnits <= 0) return `${base} offer`;
-  return `${base} offer (${freeUnits} free)`;
+  return { paid: size - free, free };
 }
