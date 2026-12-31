@@ -1,4 +1,5 @@
-"""Queue a translation whenever a translatable row is saved with new English text."""
+"""When a translatable row is saved with new English text: hide the translations made from
+the old text (customers read English meanwhile) and queue new ones."""
 
 from __future__ import annotations
 
@@ -14,10 +15,10 @@ logger = logging.getLogger("localization")
 
 
 def _queue_translation(sender, instance, created=False, raw=False, update_fields=None, **kwargs):
-    if raw or not getattr(settings, "TRANSLATION_ENABLED", False):
+    if raw:
         return
     from .registry import registered
-    from .services import needs_work
+    from .services import blank_outdated, needs_work
 
     entry = registered(sender)
     if entry is None:
@@ -26,7 +27,9 @@ def _queue_translation(sender, instance, created=False, raw=False, update_fields
         source_fields = {f.name for f in entry.fields}
         if not source_fields.intersection(update_fields):
             return  # counters and flags, no text changed
-    if not needs_work(instance):
+    # Also without an API key: an outdated ingredient list must not stay on the page.
+    blank_outdated(instance, keep=getattr(instance, "_translations_being_typed", frozenset()))
+    if not getattr(settings, "TRANSLATION_ENABLED", False) or not needs_work(instance):
         return
 
     label, pk = entry.label, instance.pk

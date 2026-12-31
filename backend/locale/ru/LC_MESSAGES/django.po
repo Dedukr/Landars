@@ -621,9 +621,9 @@ msgid "Please enter your name."
 msgstr "Укажите ваше имя."
 
 #: contact/serializers.py:20
-#, python-format
-msgid "Please keep your name under %(max_length)s characters."
-msgstr "Имя должно быть короче %(max_length)s символов."
+#, python-brace-format
+msgid "Please keep your name under {max_length} characters."
+msgstr "Имя должно быть короче {max_length} символов."
 
 #: contact/serializers.py:26 contact/serializers.py:27
 msgid "Please enter your email address."
@@ -643,9 +643,9 @@ msgid "Please write your message."
 msgstr "Напишите ваше сообщение."
 
 #: contact/serializers.py:44
-#, python-format
-msgid "Please keep your message under %(max_length)s characters."
-msgstr "Сообщение должно быть короче %(max_length)s символов."
+#, python-brace-format
+msgid "Please keep your message under {max_length} characters."
+msgstr "Сообщение должно быть короче {max_length} символов."
 
 #: contact/serializers.py:72
 #, python-format

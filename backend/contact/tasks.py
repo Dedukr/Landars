@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import logging
+from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
@@ -13,6 +14,10 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 EMAIL_MAX_RETRIES = 6
+# The task's own retries are over well within the first hour.
+REQUEUE_AFTER = timedelta(hours=1)
+REQUEUE_FOR = timedelta(days=7)
+REQUEUE_LIMIT = 50
 LANGUAGE_NAMES = {"en": "English", "ru": "Russian", "uk": "Ukrainian"}
 
 
@@ -68,6 +73,28 @@ def send_contact_message_email_task(self, message_id: int) -> None:
         )
         return
     raise self.retry(countdown=email_retry_delay(self.request.retries))
+
+
+@shared_task(ignore_result=True)
+def requeue_unsent_contact_messages_task() -> None:
+    """Mail messages whose email never went out (broker down, worker replaced, long outage)."""
+    from .models import ContactMessage
+
+    now = timezone.now()
+    pks = list(
+        ContactMessage.objects.filter(
+            emailed_at__isnull=True,
+            is_handled=False,
+            created_at__lt=now - REQUEUE_AFTER,
+            created_at__gt=now - REQUEUE_FOR,
+        )
+        .order_by("created_at")
+        .values_list("pk", flat=True)[:REQUEUE_LIMIT]
+    )
+    for pk in pks:
+        send_contact_message_email_task.delay(pk)
+    if pks:
+        logger.warning("Contact form: %d unsent message(s) queued again", len(pks))
 
 
 def format_contact_message_for_telegram(message) -> str:

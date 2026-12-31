@@ -147,23 +147,56 @@ class TranslationAdminMixin:
 
     # ── Saving: a typed translation is a person's work ──────────────────────
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if formfield is not None and db_field.name in self._translation_field_names():
+            # Compare with the text the page was opened with, not with today's database: a
+            # translation that arrived meanwhile would make an untouched field look edited.
+            formfield.show_hidden_initial = True
+        return formfield
+
     def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
         from .services import record_manual_edit
 
-        changed = set(form.changed_data)
         entry = self._translation_entry()
         if entry is None:
+            super().save_model(request, obj, form, change)
             return
+        changed = set(form.changed_data)
+        typed, untouched = [], []
         for f in entry.fields:
             for lang in TARGET_LANGUAGES:
-                if translated_field_name(f.name, lang) in changed:
-                    record_manual_edit(obj, f.name, lang)
+                name = translated_field_name(f.name, lang)
+                if name in changed:
+                    typed.append((f.name, lang))
+                else:
+                    untouched.append(name)
+        with transaction.atomic():
+            if change and untouched:
+                # The form still holds the text from when the page was opened: keep what
+                # the database has now.
+                current = (
+                    self.model._default_manager.select_for_update()
+                    .filter(pk=obj.pk)
+                    .values(*untouched)
+                    .first()
+                )
+                for name, value in (current or {}).items():
+                    setattr(obj, name, value)
+            obj._translations_being_typed = frozenset(typed)
+            try:
+                super().save_model(request, obj, form, change)
+            finally:
+                del obj._translations_being_typed
+            for field_name, lang in typed:
+                record_manual_edit(obj, field_name, lang)
 
     # ── Actions ──────────────────────────────────────────────────────────────
 
     def get_actions(self, request):
         actions = super().get_actions(request)
+        if not self.has_change_permission(request):
+            return actions  # they replace text and cost money: not for view-only staff
         for name in ("retranslate_selected", "reset_manual_translations"):
             func = getattr(type(self), name)
             actions[name] = (func, name, func.short_description)
@@ -177,19 +210,19 @@ class TranslationAdminMixin:
                 level=messages.ERROR,
             )
             return
-        from .tasks import translate_object_task
+        from .tasks import translate_selected_task
 
         entry = self._translation_entry()
         pks = list(queryset.values_list("pk", flat=True))
-        for pk in pks:
+        if pks:
             transaction.on_commit(
-                lambda pk=pk: translate_object_task.delay(
-                    entry.label, pk, force=True, include_manual=include_manual
+                lambda: translate_selected_task.delay(
+                    entry.label, pks, include_manual=include_manual
                 )
             )
         self.message_user(
             request,
-            f"Queued {len(pks)} row(s) for translation. It takes a minute or two; "
+            f"Queued {len(pks)} row(s) for translation. It takes a few minutes; "
             "reload the page to see the result.",
             level=messages.SUCCESS,
         )

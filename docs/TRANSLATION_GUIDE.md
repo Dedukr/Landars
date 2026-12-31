@@ -100,6 +100,10 @@ corrections with a fresh translation.
   (`?lang=` on catalogue requests, the `X-Site-Language` header elsewhere) and falls
   back to English per field. Cache keys include the language.
 - Saving English text queues a translation (Celery); a sweep every 30 minutes catches up.
+- When the English changes, its machine translations are blanked in the same step (the
+  sweep does it for bulk updates), with or without an API key: customers read the current
+  English until the new translation lands, never an old ingredient or allergen list.
+  Hand-edited text stays; check it yourself when the admin says its English changed.
   First fill or after a bulk import: `python manage.py translate_content`.
 - Django admin shows a collapsed "Translations" block per model. A field edited there is
   marked manual and never overwritten automatically; the admin shows when its English has

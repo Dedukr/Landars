@@ -58,9 +58,16 @@ class ContactMessageView(APIView):
             language=normalize_language(getattr(request, "site_language", "")) or "",
             user=user,
         )
-        transaction.on_commit(lambda: send_contact_message_email_task.delay(message.pk))
-        transaction.on_commit(lambda: send_contact_message_telegram_task.delay(message.pk))
+        transaction.on_commit(lambda: self._queue(send_contact_message_email_task, message.pk))
+        transaction.on_commit(lambda: self._queue(send_contact_message_telegram_task, message.pk))
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
+
+    @staticmethod
+    def _queue(task, message_id: int) -> None:
+        try:
+            task.delay(message_id)
+        except Exception:  # broker down: the message is saved, the hourly requeue mails it later
+            logger.exception("Contact message %s: could not queue a delivery task", message_id)
 
     def handle_exception(self, exc):
         if isinstance(exc, Throttled):

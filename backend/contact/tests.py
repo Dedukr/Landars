@@ -1,14 +1,17 @@
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import ContactMessage
 from .tasks import (
     format_contact_message_for_telegram,
+    requeue_unsent_contact_messages_task,
     send_contact_message_email_task,
     send_contact_message_telegram_task,
 )
@@ -81,6 +84,23 @@ class ContactMessageApiTests(TestCase):
         self.assertEqual(self.post({**VALID, "name": "Olena\r\nBcc: x@evil.test"}).status_code, 201)
         self.assertEqual(ContactMessage.objects.get().name, "Olena Bcc: x@evil.test")
 
+    def test_too_long_texts_are_refused_with_the_limit(self):
+        response = self.post(
+            {**VALID, "name": "A" * 101, "message": "a" * 5001}, HTTP_X_SITE_LANGUAGE="ru"
+        )
+        self.assertEqual(response.status_code, 400)
+        fields = response.json()["fields"]
+        self.assertEqual(fields["name"], "Имя должно быть короче 100 символов.")
+        self.assertEqual(fields["message"], "Сообщение должно быть короче 5000 символов.")
+
+    def test_a_broker_outage_does_not_fail_the_saved_message(self):
+        self.email_task.delay.side_effect = ConnectionError("broker down")
+        with self.assertLogs("contact.views", level="ERROR"):
+            response = self.post(VALID)
+        self.assertEqual(response.status_code, 201)
+        message = ContactMessage.objects.get()
+        self.telegram_task.delay.assert_called_once_with(message.pk)
+
     def test_the_honeypot_drops_bot_messages_silently(self):
         response = self.post({**VALID, "website": "http://spam.test"})
         self.assertEqual(response.status_code, 201)
@@ -144,6 +164,23 @@ class ContactDeliveryTests(TestCase):
         retry.assert_called_once()
         self.message.refresh_from_db()
         self.assertIsNone(self.message.emailed_at)
+
+    def test_only_old_unsent_unanswered_messages_are_queued_again(self):
+        def add(age, **extra):
+            row = ContactMessage.objects.create(
+                name="Olena", email="olena@example.com", topic="order", message="Hello there", **extra
+            )
+            ContactMessage.objects.filter(pk=row.pk).update(created_at=timezone.now() - age)
+            return row
+
+        lost = add(timedelta(hours=2))
+        add(timedelta(minutes=5))  # its own retries are still running
+        add(timedelta(days=30))
+        add(timedelta(hours=2), emailed_at=timezone.now())
+        add(timedelta(hours=2), is_handled=True)
+        with mock.patch("contact.tasks.send_contact_message_email_task.delay") as delay:
+            requeue_unsent_contact_messages_task()
+        delay.assert_called_once_with(lost.pk)
 
     def test_the_telegram_alert_escapes_customer_text(self):
         text = format_contact_message_for_telegram(self.message)

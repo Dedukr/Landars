@@ -46,6 +46,11 @@ describe("getSafeNextRedirect", () => {
     expect(getSafeNextRedirect("%2Fcart%2F")).toBe("/cart/");
   });
 
+  it("refuses another host hidden behind a language prefix", () => {
+    expect(getSafeNextRedirect("/ru//evil.example")).toBeNull();
+    expect(getSafeNextRedirect("/ua//evil.example/cart")).toBeNull();
+  });
+
   it("drops a language prefix the locale-aware router would add again", () => {
     expect(getSafeNextRedirect("/ru/orders/12")).toBe("/orders/12");
     expect(getSafeNextRedirect("%2Fua%2Fwishlist%3Fx%3D1")).toBe("/wishlist?x=1");

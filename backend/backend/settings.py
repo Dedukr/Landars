@@ -836,6 +836,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "localization.tasks.translate_stale_content_task",
         "schedule": crontab(minute="7,37"),
     },
+    "contact-requeue-unsent-messages": {
+        "task": "contact.tasks.requeue_unsent_contact_messages_task",
+        "schedule": crontab(minute=20),
+    },
     "auth-alert-email-queue-backlog": {
         "task": "account.tasks.alert_email_queue_backlog_task",
         "schedule": crontab(minute="*/2"),

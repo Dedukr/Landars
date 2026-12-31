@@ -39,6 +39,8 @@ export function getSafeNextRedirect(next: string | null): string | null {
     // link, an email) would otherwise become "/ru/ru/...". Strip it before the checks
     // below so "/ru/auth" is refused like "/auth".
     decoded = stripLocalePrefix(decoded);
+    // "/ru//evil.com" passes the checks above and becomes "//evil.com" only now.
+    if (decoded.startsWith("//")) return null;
 
     const pathOnly =
       decoded.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";

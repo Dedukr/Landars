@@ -17,7 +17,7 @@ class ContactMessageSerializer(serializers.Serializer):
         error_messages={
             "blank": gettext_lazy("Please enter your name."),
             "required": gettext_lazy("Please enter your name."),
-            "max_length": gettext_lazy("Please keep your name under %(max_length)s characters."),
+            "max_length": gettext_lazy("Please keep your name under {max_length} characters."),
         },
     )
     email = serializers.EmailField(
@@ -41,7 +41,7 @@ class ContactMessageSerializer(serializers.Serializer):
         error_messages={
             "blank": gettext_lazy("Please write your message."),
             "required": gettext_lazy("Please write your message."),
-            "max_length": gettext_lazy("Please keep your message under %(max_length)s characters."),
+            "max_length": gettext_lazy("Please keep your message under {max_length} characters."),
         },
     )
     # Hidden from people; bots that fill every field give themselves away.

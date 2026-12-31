@@ -135,7 +135,9 @@ class Translator:
                 )
             import anthropic
 
-            self._client = anthropic.Anthropic(max_retries=4, timeout=600.0)
+            # Few retries: the SDK takes Celery's soft time limit for a connection error and
+            # would send (and pay for) the request again. The next sweep retries outages.
+            self._client = anthropic.Anthropic(max_retries=1, timeout=600.0)
         return self._client
 
     def _call(self, items: list[dict]) -> dict[str, dict]:

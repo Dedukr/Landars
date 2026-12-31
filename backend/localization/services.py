@@ -7,6 +7,10 @@ For every registered field and target language a translation is
 * **manual** - a person wrote it in the admin: never overwritten automatically,
 * or **current**.
 
+A stale machine translation is blanked as soon as the English changes
+(:func:`blank_outdated`), with or without an API key: until the new text lands customers
+read the current English, never an old ingredient or allergen list.
+
 :func:`translate_instances` sends the missing and stale ones to Claude and writes the
 answers back with ``QuerySet.update`` (no ``save()``: no slug rebuild, no signal loop),
 then drops the storefront caches once. A translation is only written if the English it was
@@ -409,6 +413,58 @@ def _write(entry, pk: int, field_name: str, lang: str, value: str, source: str |
     return True
 
 
+def blank_outdated(obj, *, keep: frozenset[tuple[str, str]] = frozenset()) -> int:
+    """
+    Empty the machine translations of ``obj`` made from English that has since changed, so
+    customers see the current English until a new translation is written. Text a person
+    wrote is kept. ``keep``: ``(field, language)`` pairs being typed in this very save.
+
+    The record stays: its old source hash marks the text as outdated again if something
+    writes it back from a stale copy of the row.
+    """
+    entry = registered(obj)
+    if entry is None or obj.pk is None:
+        return 0
+    if not _outdated(obj, entry, _records_for([obj], entry), keep):
+        return 0
+    with transaction.atomic():
+        row = entry.model.objects.select_for_update().filter(pk=obj.pk).first()
+        if row is None:
+            return 0
+        names = [
+            translated_field_name(field_name, lang)
+            for field_name, lang in _outdated(row, entry, _records_for([row], entry), keep)
+        ]
+        if not names:
+            return 0
+        entry.model.objects.filter(pk=obj.pk).update(**{name: "" for name in names})
+        transaction.on_commit(_invalidate_storefront_caches_safely)
+    for name in names:
+        setattr(obj, name, "")
+    return len(names)
+
+
+def _outdated(obj, entry, records, keep=frozenset()) -> list[tuple[str, str]]:
+    return [
+        (f.name, lang)
+        for f in entry.fields
+        for lang in TARGET_LANGUAGES
+        if (f.name, lang) not in keep
+        and field_state(obj, f.name, lang, records.get((obj.pk, f.name, lang))) == STALE
+    ]
+
+
+def blank_all_outdated() -> int:
+    """``blank_outdated`` for every row: English changed by bulk updates sends no signal."""
+    blanked = 0
+    for entry in REGISTRY:
+        for obj in objects_needing_work(entry):
+            blanked += blank_outdated(obj)
+    if blanked:
+        logger.info("translation: %d outdated field(s) blanked, English shows meanwhile", blanked)
+    return blanked
+
+
 def record_manual_edit(obj, field_name: str, lang: str) -> None:
     """A person typed this translation: remember it, and against which English."""
     ct = ContentType.objects.get_for_model(type(obj))
@@ -488,6 +544,15 @@ def sweep(*, force: bool = False, dry_run: bool = False, models: list[str] | Non
     if report.cooling_down:
         logger.info("translation: %d item(s) skipped after failing recently", report.cooling_down)
     return report
+
+
+def _invalidate_storefront_caches_safely() -> None:
+    try:
+        _invalidate_storefront_caches()
+    except SoftTimeLimitExceeded:
+        raise
+    except Exception:  # noqa: BLE001 - the edit itself is saved; caches expire on their own
+        logger.warning("translation: storefront caches not dropped", exc_info=True)
 
 
 def _invalidate_storefront_caches() -> None:
